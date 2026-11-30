@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Утилиты САПР DipTrace — индексный каталог автономных HTML-инструментов для библиотек, схем, плат, оформления и выпуска документации ЕСКД.">
+<title>Утилиты САПР DipTrace — Вадим Лимарь</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f6f8;
+  --card:#ffffff;
+  --card-alt:#f8fafb;
+  --ink:#182a3a;
+  --muted:#5c6b79;
+  --line:#dce3e9;
+  --accent:#006d77;
+  --accent-hover:#00565e;
+  --soft:#e5f3f2;
+  --warm:#9a520d;
+  --warmbg:#fff3e2;
+  --chip-bg:#edf2f5;
+  --shadow:0 8px 28px rgba(26,51,68,.06);
+  --radius:14px;
+}
+body.dark{
+  color-scheme:dark;
+  --bg:#27282b;
+  --card:#323438;
+  --card-alt:#2d2f33;
+  --ink:#f1f1f3;
+  --muted:#c0c2c9;
+  --line:#494b52;
+  --accent:#81d7cd;
+  --accent-hover:#9be2da;
+  --soft:#354746;
+  --warm:#f2c98e;
+  --warmbg:#494238;
+  --chip-bg:#3b3e44;
+  --shadow:0 8px 26px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid var(--accent);
+  outline-offset:3px;
+}
+.wrap{max-width:1280px;padding:0 28px;margin:auto}
+.skip{position:absolute;top:-80px;left:20px;background:var(--card);padding:10px 14px;border-radius:8px;z-index:20}
+.skip:focus{top:10px}
+
+/* Header */
+header{
+  border-bottom:1px solid var(--line);
+  background:var(--card);
+  position:sticky;
+  top:0;
+  z-index:15;
+}
+body.dark header{background:#2e3033}
+.topbar{
+  min-height:72px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding-block:10px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:var(--ink);
+  font-weight:700;
+  white-space:nowrap;
+}
+.brand:hover{text-decoration:none}
+.monogram{
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  background:var(--soft);
+  color:var(--accent);
+  border-radius:10px;
+  font:700 14px ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  align-items:center;
+  font-size:14px;
+}
+.theme-btn{
+  padding:7px 13px;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  border-radius:8px;
+  font-size:13.5px;
+}
+.theme-btn:hover{border-color:var(--accent)}
+
+/* Hero */
+.hero{padding:44px 0 26px}
+.eyebrow{
+  text-transform:uppercase;
+  font-size:12px;
+  letter-spacing:.16em;
+  color:var(--accent);
+  font-weight:700;
+  margin:0 0 12px;
+}
+h1{
+  font-size:clamp(30px,4vw,46px);
+  line-height:1.1;
+  letter-spacing:-.035em;
+  margin:0 0 14px;
+}
+.lead{
+  max-width:780px;
+  color:var(--muted);
+  font-size:17px;
+  margin:0 0 20px;
+}
+.site-sections{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  margin:0 0 22px;
+  font-size:14px;
+}
+.site-sections a[aria-current="page"]{
+  color:var(--ink);
+  font-weight:700;
+}
+.stats-bar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.stat-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:var(--card);
+  border:1px solid var(--line);
+  font-size:13px;
+  color:var(--muted);
+}
+.stat-pill strong{color:var(--ink)}
+
+/* Control Panel */
+.controls-panel{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  box-shadow:var(--shadow);
+  margin:10px 0 26px;
+}
+.controls-top{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-bottom:14px;
+}
+.mode-switch{
+  display:inline-flex;
+  flex-wrap:wrap;
+  gap:4px;
+  padding:4px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.mode-switch button{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  padding:8px 14px;
+  border-radius:7px;
+  font-size:14px;
+  font-weight:600;
+  transition:background .15s,color .15s;
+}
+.mode-switch button[aria-pressed="true"]{
+  background:var(--card);
+  color:var(--accent);
+  box-shadow:0 1px 4px rgba(0,0,0,.08);
+}
+.search-row{
+  display:grid;
+  grid-template-columns:minmax(220px,1.5fr) minmax(160px,.75fr) minmax(160px,.75fr) auto;
+  gap:10px;
+}
+.searchbox{position:relative}
+.searchbox span{
+  position:absolute;
+  left:13px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--muted);
+  pointer-events:none;
+}
+.searchbox input,
+.filter-select{
+  width:100%;
+  min-height:42px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--bg);
+  color:var(--ink);
+  padding:8px 12px;
+}
+.searchbox input{padding-left:34px}
+.reset-btn{
+  min-height:42px;
+  padding:8px 14px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--card-alt);
+  color:var(--muted);
+  font-size:13.5px;
+  font-weight:600;
+}
+.reset-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Quick jump strip */
+.jump-strip{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+  align-items:center;
+}
+.jump-label{
+  font-size:12.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--muted);
+  margin-right:4px;
+}
+.jump-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 12px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--card-alt);
+  color:var(--ink);
+  font-size:13px;
+  font-weight:500;
+}
+.jump-chip:hover{
+  border-color:var(--accent);
+  color:var(--accent);
+  text-decoration:none;
+}
+.jump-chip .num{
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--accent);
+  background:var(--soft);
+  padding:1px 6px;
+  border-radius:999px;
+}
+.jump-arrow{color:var(--muted);font-size:12px;user-select:none}
+
+.status-line{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin:0 0 18px;
+  font-size:14px;
+  color:var(--muted);
+}
+
+/* Groups & Cards */
+.group-section{
+  margin:0 0 34px;
+  scroll-margin-top:88px;
+}
+.group-header{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px 16px;
+  margin:0 0 14px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--line);
+}
+.group-title-wrap{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.group-code{
+  font:700 12px ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--accent);
+  background:var(--soft);
+  padding:3px 8px;
+  border-radius:6px;
+}
+.group-header h2{
+  margin:0;
+  font-size:21px;
+  letter-spacing:-.02em;
+}
+.group-desc{
+  margin:0;
+  font-size:13.5px;
+  color:var(--muted);
+}
+
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));
+  gap:18px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-top:3px solid var(--tile-accent,var(--accent));
+  border-radius:var(--radius);
+  padding:18px 20px;
+  display:flex;
+  flex-direction:column;
+  box-shadow:var(--shadow);
+  transition:border-color .15s,transform .15s;
+  scroll-margin-top:96px;
+}
+.card:hover{border-color:var(--tile-accent,var(--accent))}
+.card[data-color="0"]{--tile-accent:#006d77}
+.card[data-color="1"]{--tile-accent:#b57b2a}
+.card[data-color="2"]{--tile-accent:#3b6ea5}
+.card[data-color="3"]{--tile-accent:#9a5a44}
+body.dark .card[data-color="0"]{--tile-accent:#76c9bb}
+body.dark .card[data-color="1"]{--tile-accent:#d6b974}
+body.dark .card[data-color="2"]{--tile-accent:#91b7ec}
+body.dark .card[data-color="3"]{--tile-accent:#d59a7a}
+
+.card-meta{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:10px;
+}
+.cross-tag{
+  font-size:12px;
+  font-weight:650;
+  color:var(--tile-accent,var(--accent));
+}
+.badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{
+  font-size:11.5px;
+  font-weight:650;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--soft);
+  color:var(--accent);
+}
+.badge.private{
+  background:var(--warmbg);
+  color:var(--warm);
+}
+.badge.version{
+  background:var(--chip-bg);
+  color:var(--muted);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+
+.card h3{
+  margin:0 0 4px;
+  font-size:18px;
+  line-height:1.3;
+  letter-spacing:-.015em;
+}
+.repo-slug{
+  margin:0 0 10px;
+  font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--muted);
+}
+.card-desc{
+  margin:0 0 12px;
+  font-size:14.5px;
+  color:var(--ink);
+  opacity:.92;
+}
+.formats{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:0 0 14px;
+}
+.fmt{
+  font:11.5px ui-monospace,SFMono-Regular,Consolas,monospace;
+  padding:2px 7px;
+  border-radius:5px;
+  background:var(--chip-bg);
+  color:var(--muted);
+  border:1px solid var(--line);
+}
+.card-note{
+  margin:0 0 12px;
+  font-size:12.5px;
+  color:var(--muted);
+}
+.card-actions{
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.btn-primary,
+.btn-secondary{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 13px;
+  border-radius:8px;
+  font-size:13.5px;
+  font-weight:600;
+  text-decoration:none;
+}
+.btn-primary{
+  background:var(--accent);
+  color:#ffffff;
+}
+body.dark .btn-primary{color:#162426}
+.btn-primary:hover{
+  background:var(--accent-hover);
+  text-decoration:none;
+}
+.btn-secondary{
+  background:var(--card-alt);
+  color:var(--ink);
+  border:1px solid var(--line);
+}
+.btn-secondary:hover{
+  border-color:var(--accent);
+  color:var(--accent);
+  text-decoration:none;
+}
+
+/* Matrix Table */
+.matrix-wrap{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  overflow-x:auto;
+  box-shadow:var(--shadow);
+}
+.matrix-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+.matrix-table th,
+.matrix-table td{
+  text-align:left;
+  padding:12px 14px;
+  border-bottom:1px solid var(--line);
+  vertical-align:top;
+}
+.matrix-table th{
+  background:var(--card-alt);
+  font-size:12.5px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.matrix-table tr:last-child td{border-bottom:0}
+.matrix-table tr:hover td{background:var(--card-alt)}
+.matrix-name{font-weight:700;color:var(--ink)}
+.matrix-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.matrix-links{display:flex;flex-wrap:wrap;gap:6px;white-space:nowrap}
+
+.empty-state{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:32px;
+  text-align:center;
+  color:var(--muted);
+}
+
+/* Footer */
+footer{
+  margin-top:40px;
+  border-top:1px solid var(--line);
+  background:var(--card);
+  padding:22px 0;
+  font-size:14px;
+  color:var(--muted);
+}
+.footer-inner{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.footer-links{display:flex;gap:16px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .search-row{grid-template-columns:1fr 1fr}
+  .searchbox{grid-column:1 / -1}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .search-row{grid-template-columns:1fr}
+  .hero{padding:28px 0 18px}
+}
+@media print{
+  header,.controls-panel,.site-sections,footer{display:none}
+  .card{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#catalog">К списку утилит</a>
+<header>
+  <div class="wrap topbar">
+    <a class="brand" href="index.html">
+      <span class="monogram" aria-hidden="true">VL</span>
+      <span>Вадим Лимарь</span>
+    </a>
+    <nav class="nav" aria-label="Служебная навигация">
+      <a href="projects.html">Каталог проектов</a>
+      <a href="https://github.com/wadi-li" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <button type="button" class="theme-btn" id="theme-toggle" aria-pressed="false">Тёмная тема</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <section class="hero" aria-labelledby="page-title">
+    <p class="eyebrow">Индексный каталог · САПР DipTrace</p>
+    <h1 id="page-title">Утилиты САПР DipTrace</h1>
+    <p class="lead">Быстрый выбор и переход к автономным HTML-утилитам для библиотек, схем, печатных плат, оформления и выпуска конструкторской документации ЕСКД. Все инструменты работают локально в браузере без отправки файлов на сервер.</p>
+    <nav class="site-sections" aria-label="Разделы сайта">
+      <a href="index.html">Главная</a>
+      <a href="projects.html">Каталог проектов</a>
+      <a href="library.html">Техническая библиотека</a>
+      <a href="diptrace_utilities.html" aria-current="page">Утилиты САПР DipTrace</a>
+      <a href="hobby-space.html">Хобби и традиции</a>
+    </nav>
+    <div class="stats-bar" aria-label="Сводка каталога">
+      <span class="stat-pill"><strong>10</strong> инструментов (<strong>11</strong> репозиториев)</span>
+      <span class="stat-pill"><strong>9</strong> веб-версий онлайн</span>
+      <span class="stat-pill"><strong>4</strong> этапа проектирования</span>
+      <span class="stat-pill"><strong>4</strong> функциональные группы</span>
+    </div>
+  </section>
+
+  <section class="controls-panel" aria-label="Навигация и фильтры">
+    <div class="controls-top">
+      <div class="mode-switch" role="group" aria-label="Способ группировки">
+        <button type="button" data-view="stages" aria-pressed="true">По этапам проектирования</button>
+        <button type="button" data-view="functions" aria-pressed="false">По функциям</button>
+        <button type="button" data-view="matrix" aria-pressed="false">Сводная таблица</button>
+      </div>
+    </div>
+    <div class="search-row">
+      <label class="searchbox">
+        <span aria-hidden="true">⌕</span>
+        <input id="search-input" type="search" placeholder="Поиск: название, задача, формат (.elixml, .dchxml, BOM, ГОСТ)…" aria-label="Поиск утилит" autocomplete="off">
+      </label>
+      <select id="format-filter" class="filter-select" aria-label="Фильтр по формату файлов">
+        <option value="all">Все форматы файлов</option>
+        <option value="xml-lib">Библиотеки .elixml / .libxml</option>
+        <option value="dchxml">Схемы .dchxml</option>
+        <option value="dipxml">Платы .dipxml</option>
+        <option value="asc">ASCII .asc / Excel</option>
+        <option value="bom">HTML BOM / CSV / ЕСКД</option>
+      </select>
+      <select id="access-filter" class="filter-select" aria-label="Фильтр по доступу">
+        <option value="all">Любой доступ</option>
+        <option value="online">Есть веб-версия онлайн</option>
+        <option value="public">Публичные репозитории</option>
+        <option value="private">С закрытым исходником</option>
+      </select>
+      <button type="button" id="reset-btn" class="reset-btn" hidden>Сбросить</button>
+    </div>
+    <div id="jump-strip" class="jump-strip" aria-label="Быстрый переход по группам"></div>
+  </section>
+
+  <div class="status-line">
+    <span id="result-status" role="status" aria-live="polite">Показано 10 из 10 инструментов</span>
+    <span id="mode-hint">Маршрут разработки: от библиотек и схемотехники до оформления и выпуска КД.</span>
+  </div>
+
+  <div id="catalog"></div>
+  <div id="empty-state" class="empty-state" hidden>
+    <p>По текущему запросу утилиты не найдены. Измените текст поиска или сбросьте фильтры.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>© <span id="year">2026</span> Вадим Лимарь · LV System / prototype-pcb.ru</span>
+    <div class="footer-links">
+      <a href="projects.html">Каталог проектов</a>
+      <a href="index.html">На главную</a>
+      <a href="#top">Наверх ↑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const STAGES = [
+    {
+      id: 'stage-1',
+      code: 'ЭТАП 01',
+      title: 'Подготовка и ведение библиотек',
+      desc: 'Наполнение баз компонентов и корпусов, стандартизация пользовательских полей, диагностика и восстановление XML-библиотек.',
+      color: '0'
+    },
+    {
+      id: 'stage-2',
+      code: 'ЭТАП 02',
+      title: 'Схемотехника, миграция и проверка связей',
+      desc: 'Перевод существующих схем и плат на новые XML-базы, сверка цепочки зависимостей, 3D-моделей и устранение дублей NetPort.',
+      color: '2'
+    },
+    {
+      id: 'stage-3',
+      code: 'ЭТАП 03',
+      title: 'Оформление схем и печатных плат',
+      desc: 'Устранение пропусков позиционных обозначений (RefDes) и массовая унификация шрифтов по ГОСТ или стандарту предприятия.',
+      color: '1'
+    },
+    {
+      id: 'stage-4',
+      code: 'ЭТАП 04',
+      title: 'Выпуск КД (ЕСКД) и передача в производство',
+      desc: 'Генерация перечня элементов ПЭ3 и спецификации СП в PDF/XLSX/CSV и восстановление интерактивного HTML BOM.',
+      color: '3'
+    }
+  ];
+
+  const FUNCTIONS = [
+    {
+      id: 'fn-lib-edit',
+      code: 'БИБЛИОТЕКИ',
+      title: 'Редактирование и стандартизация библиотек',
+      desc: 'Массовое редактирование баз в форматах XML и ASCII, обмен с Excel/CSV и приведение пользовательских полей к единому стандарту.',
+      color: '0'
+    },
+    {
+      id: 'fn-repair',
+      code: 'ДИАГНОСТИКА',
+      title: 'Диагностика, ремонт и проверка связей',
+      desc: 'Восстановление повреждённых XML-библиотек, адаптация проектов к новым базам, проверка 3D-моделей и устранение дублей NetPort.',
+      color: '2'
+    },
+    {
+      id: 'fn-layout',
+      code: 'ОФОРМЛЕНИЕ',
+      title: 'Оформление схем и плат (RefDes, шрифты)',
+      desc: 'Перенумерация позиционных обозначений без пропусков и массовая замена шрифтов в схемах и платах DipTrace.',
+      color: '1'
+    },
+    {
+      id: 'fn-docs',
+      code: 'КД И BOM',
+      title: 'Документация ЕСКД и производственный BOM',
+      desc: 'Выпуск перечней и спецификаций по ГОСТ из схем .dchxml и исправление интерактивных HTML BOM перед передачей в производство.',
+      color: '3'
+    }
+  ];
+
+  const UTILITIES = [
+    {
+      id: 'diptrace_xml_eli_lib_editor_new',
+      title: 'Редактор баз DipTrace XML (.elixml / .libxml)',
+      slug: 'wadi-li/diptrace_xml_eli_lib_editor_new',
+      version: null,
+      stage: 'stage-1',
+      fn: 'fn-lib-edit',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace_xml_eli_lib_editor_new/dist/%D0%A0%D0%B5%D0%B4%D0%B0%D0%BA%D1%82%D0%BE%D1%80-%D0%B1%D0%B0%D0%B7-DipTrace-XML.html',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace_xml_eli_lib_editor_new' }
+      ],
+      formats: ['.elixml', '.libxml', 'models3d', '.dchxml', '.dipxml'],
+      formatKeys: ['xml-lib', 'dchxml', 'dipxml'],
+      desc: 'Автономный однофайловый HTML-редактор XML-библиотек DipTrace с прямым открытием и сохранением без промежуточного .asc. Подключает рабочие папки lib\\ и models3d\\ через File System Access API, индексирует 3D-модели и выполняет кросс-проверку схем и плат.'
+    },
+    {
+      id: 'diptrace-lib-editor',
+      title: 'Редактор библиотек DipTrace (.asc ⇄ Excel/CSV)',
+      slug: 'wadi-li/diptrace-lib-editor',
+      version: null,
+      stage: 'stage-1',
+      fn: 'fn-lib-edit',
+      visibility: 'private',
+      onlineUrl: null,
+      repos: [
+        { label: 'Репозиторий (закрытый)', url: 'https://github.com/wadi-li/diptrace-lib-editor' }
+      ],
+      formats: ['.asc', '.xlsx', '.csv'],
+      formatKeys: ['asc'],
+      desc: 'Однофайловый офлайн-инструмент для массового заполнения библиотек компонентов DipTrace через таблицу, Excel или CSV и обратной выгрузки в ASCII. Поддерживает пользовательские поля (UF:, PUF:), шаблоны подстановок, массовые правки и проверку перед сохранением без изменения геометрии.',
+      note: 'Автономный файл dist/diptrace_lib_editor.html находится в закрытом репозитории.'
+    },
+    {
+      id: 'diptrace-field-cleaner',
+      title: 'Добавление, удаление, стандартизация полей в базах компонентов DipTrace',
+      slug: 'wadi-li/diptrace-field-cleaner',
+      version: null,
+      stage: 'stage-1',
+      fn: 'fn-lib-edit',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-field-cleaner/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace-field-cleaner' }
+      ],
+      formats: ['.elixml', '.libxml', 'JSON', 'CSV'],
+      formatKeys: ['xml-lib'],
+      desc: 'Приведение пользовательских полей (AddFields) в XML-библиотеках к заданному перечню: раздельные списки для компонентов и корпусов, удаление лишних и добавление недостающих полей, сортировка по шаблону, профили настроек в JSON и отчёт об изменениях в CSV.'
+    },
+    {
+      id: 'diptrace-xml-repair',
+      title: 'Ремонт библиотек DipTrace XML (.libxml / .elixml)',
+      slug: 'wadi-li/diptrace-xml-repair',
+      version: null,
+      stage: 'stage-1',
+      fn: 'fn-repair',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-xml-repair/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace-xml-repair' }
+      ],
+      formats: ['.libxml', '.elixml', '3D', 'CSV'],
+      formatKeys: ['xml-lib'],
+      desc: 'Диагностика и восстановление повреждённых XML-библиотек по спецификациям DipTrace. Терпимый разбор битого XML, поиск зависающего корпуса делением пополам, проверка наличия 3D-моделей и файлов OneDrive «только в облаке», встроенный локальный PowerShell-сервер.'
+    },
+    {
+      id: 'diptrace-project-xml-adapter',
+      title: 'Адаптация проектов и исправление связей',
+      slug: 'wadi-li/diptrace-project-xml-adapter',
+      version: null,
+      stage: 'stage-2',
+      fn: 'fn-repair',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-project-xml-adapter/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace-project-xml-adapter' }
+      ],
+      formats: ['.dchxml', '.dipxml', '.elixml', '.libxml'],
+      formatKeys: ['dchxml', 'dipxml', 'xml-lib'],
+      desc: 'Перевод схем и плат, созданных на старых бинарных библиотеках (.eli/.lib), на новые XML-базы (.elixml/.libxml). Сверка и исправление сквозной цепочки из 6 звеньев: пути к 3D-моделям, посадочные места, компоненты, связи и RefDes.'
+    },
+    {
+      id: 'diptrace_netport_checker',
+      title: 'DipTrace NetPort Checker',
+      slug: 'wadi-li/diptrace_netport_checker',
+      version: '1.0.2',
+      stage: 'stage-2',
+      fn: 'fn-repair',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace_netport_checker/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace_netport_checker' }
+      ],
+      formats: ['.elixml', '.dchxml', '.xml', 'CSV'],
+      formatKeys: ['dchxml', 'xml-lib'],
+      desc: 'Проверка и исправление повторяющихся имён NetPort в библиотеках и схемах DipTrace XML. Находит разные определения с одинаковым именем, добавляет суффиксы _001, _002 с пропуском занятых имён, показывает таблицу переименований и выгружает исправленный XML и CSV-отчёт.'
+    },
+    {
+      id: 'diptrace-refdes-repair',
+      title: 'Перенумерация позиционных обозначений (новый)',
+      slug: 'wadi-li/diptrace-refdes-repair',
+      version: '2.0.0',
+      stage: 'stage-3',
+      fn: 'fn-layout',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-refdes-repair/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace-refdes-repair' }
+      ],
+      formats: ['.dchxml', 'CSV'],
+      formatKeys: ['dchxml'],
+      desc: 'Заполнение пропусков в нумерации позиционных обозначений (RefDes) в схемах DipTrace .dchxml (C1, C2, C4, C7 → C1, C2, C3, C4). Настройка групп и начального номера, подробный журнал замен по секциям и автоматическое скачивание исправленного файла и CSV-протокола.'
+    },
+    {
+      id: 'diptrace-font-manager',
+      title: 'Менеджер шрифтов DipTrace',
+      slug: 'wadi-li/diptrace-font-manager-web · diptrace-font-manager',
+      version: '1.4.1',
+      stage: 'stage-3',
+      fn: 'fn-layout',
+      visibility: 'hybrid',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-font-manager-web/',
+      repos: [
+        { label: 'Репозиторий (веб)', url: 'https://github.com/wadi-li/diptrace-font-manager-web' },
+        { label: 'Исходный (закрытый)', url: 'https://github.com/wadi-li/diptrace-font-manager' }
+      ],
+      formats: ['.dchxml', '.dipxml', 'TTF'],
+      formatKeys: ['dchxml', 'dipxml'],
+      desc: 'Массовая замена шрифтов в схемах .dchxml и платах .dipxml: векторный DipTrace, Tahoma, Arial, ГОСТ 2.304 тип А/Б или произвольное семейство. Глобальная, индивидуальная и принудительная замена, проверка оставшихся шрифтов и экспорт встроенных TTF.',
+      note: 'Публичный веб-репозиторий (diptrace-font-manager-web) — публикация того же проекта; исходный репозиторий закрытый.'
+    },
+    {
+      id: 'eskd-csv-pdf',
+      title: 'Генерация ПЭ3, СП из dchxml сразу в ЕСКД  → PDF, XLSX, CSV',
+      slug: 'wadi-li/eskd-csv-pdf',
+      version: 'v23',
+      stage: 'stage-4',
+      fn: 'fn-docs',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/eskd-csv-pdf/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/eskd-csv-pdf' }
+      ],
+      formats: ['.dchxml', '.csv', '→ PDF', 'XLSX'],
+      formatKeys: ['dchxml', 'bom'],
+      desc: 'Выпуск перечня элементов (ПЭ3 по ГОСТ 2.701-2008) и спецификации (СП по ГОСТ Р 2.106-2019) с основной надписью по ГОСТ Р 2.104-2023 из схемы DipTrace .dchxml (с учётом иерархических блоков) или CSV. Шрифт ГОСТ 2.304, диапазоны RefDes, гибкие правила наименований и примечаний.'
+    },
+    {
+      id: 'diptrace-html-bom-repair',
+      title: 'DipTrace HTML BOM Repair',
+      slug: 'wadi-li/diptrace-html-bom-repair',
+      version: null,
+      stage: 'stage-4',
+      fn: 'fn-docs',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-html-bom-repair/',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace-html-bom-repair' }
+      ],
+      formats: ['HTML BOM', 'JSON', 'CSV'],
+      formatKeys: ['bom'],
+      desc: 'Исправление ошибки «PCB data is incorrect or corrupted» в интерактивном HTML BOM, экспортированном из DipTrace (некорректное экранирование кавычек в поле Name). Пакетная обработка, журнал замен с фильтрацией, выбор формата кавычек и экспорт распакованного JSON.'
+    }
+  ];
+
+  const stageById = Object.fromEntries(STAGES.map(s => [s.id, s]));
+  const fnById = Object.fromEntries(FUNCTIONS.map(f => [f.id, f]));
+
+  const catalogEl = document.getElementById('catalog');
+  const emptyEl = document.getElementById('empty-state');
+  const jumpEl = document.getElementById('jump-strip');
+  const statusEl = document.getElementById('result-status');
+  const hintEl = document.getElementById('mode-hint');
+  const searchInput = document.getElementById('search-input');
+  const formatFilter = document.getElementById('format-filter');
+  const accessFilter = document.getElementById('access-filter');
+  const resetBtn = document.getElementById('reset-btn');
+  const modeButtons = [...document.querySelectorAll('[data-view]')];
+  const themeToggle = document.getElementById('theme-toggle');
+
+  let currentView = 'stages';
+
+  const normalize = s => String(s || '').toLocaleLowerCase().replaceAll('ё', 'е');
+
+  function esc(str) {
+    return String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function matchItem(item, words, fmt, acc) {
+    if (fmt !== 'all' && !item.formatKeys.includes(fmt)) return false;
+    if (acc === 'online' && !item.onlineUrl) return false;
+    if (acc === 'public' && item.visibility === 'private') return false;
+    if (acc === 'private' && item.visibility === 'public') return false;
+    if (!words.length) return true;
+    const hay = normalize([
+      item.title,
+      item.slug,
+      item.desc,
+      item.note || '',
+      item.formats.join(' '),
+      stageById[item.stage].title,
+      fnById[item.fn].title
+    ].join(' '));
+    return words.every(w => hay.includes(w));
+  }
+
+  function renderBadges(item) {
+    const parts = [];
+    if (item.version) {
+      parts.push(`<span class="badge version">${esc(item.version)}</span>`);
+    }
+    if (item.visibility === 'public') {
+      parts.push('<span class="badge">Публичный</span>');
+    } else if (item.visibility === 'hybrid') {
+      parts.push('<span class="badge">Веб + закрытый репо</span>');
+    } else {
+      parts.push('<span class="badge private">Закрытый</span>');
+    }
+    return parts.join('');
+  }
+
+  function renderCard(item, groupColor) {
+    const crossLabel = currentView === 'stages'
+      ? fnById[item.fn].title
+      : `${stageById[item.stage].code} · ${stageById[item.stage].title}`;
+
+    const actions = [];
+    if (item.onlineUrl) {
+      actions.push(`<a class="btn-primary" href="${esc(item.onlineUrl)}" target="_blank" rel="noopener noreferrer">Открыть онлайн ↗</a>`);
+    }
+    for (const r of item.repos) {
+      actions.push(`<a class="btn-secondary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`);
+    }
+
+    return `
+      <article class="card" id="${esc(item.id)}" data-color="${esc(groupColor)}">
+        <div class="card-meta">
+          <span class="cross-tag">${esc(crossLabel)}</span>
+          <div class="badges">${renderBadges(item)}</div>
+        </div>
+        <h3>${esc(item.title)}</h3>
+        <p class="repo-slug">${esc(item.slug)}</p>
+        <p class="card-desc">${esc(item.desc)}</p>
+        <div class="formats">${item.formats.map(f => `<span class="fmt">${esc(f)}</span>`).join('')}</div>
+        ${item.note ? `<p class="card-note">${esc(item.note)}</p>` : ''}
+        <div class="card-actions">${actions.join('')}</div>
+      </article>
+    `;
+  }
+
+  function renderMatrix(items) {
+    const rows = items.map(item => {
+      const stage = stageById[item.stage];
+      const fn = fnById[item.fn];
+      const links = [];
+      if (item.onlineUrl) {
+        links.push(`<a class="btn-primary" href="${esc(item.onlineUrl)}" target="_blank" rel="noopener noreferrer">Открыть ↗</a>`);
+      }
+      for (const r of item.repos) {
+        links.push(`<a class="btn-secondary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`);
+      }
+      return `
+        <tr>
+          <td>
+            <div class="matrix-name">${esc(item.title)}</div>
+            <div class="matrix-sub">${esc(item.slug)}${item.version ? ` · ${esc(item.version)}` : ''}</div>
+          </td>
+          <td>${esc(stage.code)}<div class="matrix-sub">${esc(stage.title)}</div></td>
+          <td>${esc(fn.title)}</td>
+          <td><div class="formats" style="margin:0">${item.formats.map(f => `<span class="fmt">${esc(f)}</span>`).join('')}</div></td>
+          <td><div class="matrix-links">${links.join('')}</div></td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Утилита</th>
+              <th>Этап проектирования</th>
+              <th>Функциональная группа</th>
+              <th>Форматы</th>
+              <th>Быстрый переход</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function render() {
+    const words = normalize(searchInput.value.trim()).split(/\s+/).filter(Boolean);
+    const fmt = formatFilter.value;
+    const acc = accessFilter.value;
+    const hasFilter = words.length > 0 || fmt !== 'all' || acc !== 'all';
+    resetBtn.hidden = !hasFilter;
+
+    const filtered = UTILITIES.filter(item => matchItem(item, words, fmt, acc));
+    statusEl.textContent = `Показано ${filtered.length} из ${UTILITIES.length} инструментов`;
+
+    if (currentView === 'stages') {
+      hintEl.textContent = 'Маршрут разработки: от библиотек и схемотехники до оформления и выпуска КД.';
+    } else if (currentView === 'functions') {
+      hintEl.textContent = 'Группировка по типу задачи: редактирование баз, диагностика и ремонт, оформление, документация ЕСКД.';
+    } else {
+      hintEl.textContent = 'Компактная матрица для быстрого сопоставления этапов, функций и форматов файлов.';
+    }
+
+    if (!filtered.length) {
+      catalogEl.innerHTML = '';
+      jumpEl.innerHTML = '';
+      jumpEl.hidden = true;
+      emptyEl.hidden = false;
+      return;
+    }
+
+    emptyEl.hidden = true;
+
+    if (currentView === 'matrix') {
+      jumpEl.innerHTML = '';
+      jumpEl.hidden = true;
+      catalogEl.innerHTML = renderMatrix(filtered);
+      return;
+    }
+
+    const groups = currentView === 'stages' ? STAGES : FUNCTIONS;
+    const key = currentView === 'stages' ? 'stage' : 'fn';
+
+    const visibleGroups = groups
+      .map(g => ({ group: g, items: filtered.filter(item => item[key] === g.id) }))
+      .filter(entry => entry.items.length > 0);
+
+    jumpEl.hidden = false;
+    const labelText = currentView === 'stages' ? 'Маршрут:' : 'Разделы:';
+    const chipsHtml = visibleGroups.map((entry, idx) => {
+      const arrow = currentView === 'stages' && idx < visibleGroups.length - 1
+        ? '<span class="jump-arrow" aria-hidden="true">→</span>'
+        : '';
+      return `<a class="jump-chip" href="#${esc(entry.group.id)}"><span>${esc(entry.group.title)}</span><span class="num">${entry.items.length}</span></a>${arrow}`;
+    }).join('');
+    jumpEl.innerHTML = `<span class="jump-label">${labelText}</span>${chipsHtml}`;
+
+    catalogEl.innerHTML = visibleGroups.map(({ group, items }) => `
+      <section class="group-section" id="${esc(group.id)}" aria-labelledby="${esc(group.id)}-title">
+        <div class="group-header">
+          <div class="group-title-wrap">
+            <span class="group-code">${esc(group.code)}</span>
+            <h2 id="${esc(group.id)}-title">${esc(group.title)}</h2>
+          </div>
+          <p class="group-desc">${esc(group.desc)}</p>
+        </div>
+        <div class="cards-grid">
+          ${items.map(item => renderCard(item, group.color)).join('')}
+        </div>
+      </section>
+    `).join('');
+  }
+
+  // Events
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentView = btn.dataset.view;
+      modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      render();
+    });
+  });
+
+  searchInput.addEventListener('input', render);
+  formatFilter.addEventListener('change', render);
+  accessFilter.addEventListener('change', render);
+  resetBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    formatFilter.value = 'all';
+    accessFilter.value = 'all';
+    render();
+    searchInput.focus();
+  });
+
+  // Theme: light by default, toggleable to dark
+  const THEME_KEY = 'vl-diptrace-utilities-theme';
+  function syncThemeButton() {
+    const isDark = document.body.classList.contains('dark');
+    themeToggle.textContent = isDark ? 'Светлая тема' : 'Тёмная тема';
+    themeToggle.setAttribute('aria-pressed', String(isDark));
+  }
+  try {
+    if (localStorage.getItem(THEME_KEY) === 'dark') {
+      document.body.classList.add('dark');
+    }
+  } catch {}
+  syncThemeButton();
+
+  themeToggle.addEventListener('click', () => {
+    const isDark = !document.body.classList.contains('dark');
+    document.body.classList.toggle('dark', isDark);
+    syncThemeButton();
+    try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch {}
+  });
+
+  document.getElementById('year').textContent = String(Math.max(2026, new Date().getFullYear()));
+  render();
+})();
+</script>
+</body>
+</html>
