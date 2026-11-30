@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расширенный калькулятор DC-DC преобразователя с LC-фильтром</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            line-height: 1.6;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: var(--secondary);
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        label {
+            display: inline-block;
+            width: 300px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        input, select {
+            padding: 10px;
+            width: 200px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .unit {
+            margin-left: 10px;
+            font-weight: bold;
+            width: 50px;
+        }
+        button {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            display: none;
+            border-left: 4px solid var(--primary);
+        }
+        .result h2 {
+            color: var(--secondary);
+            margin-top: 0;
+        }
+        .result-item {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ddd;
+        }
+        .formula {
+            font-family: monospace;
+            background-color: #eee;
+            padding: 5px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        .deviation {
+            color: var(--danger);
+            font-weight: bold;
+        }
+        .nominal-values {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+        .section-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--secondary);
+            margin-top: 25px;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .help-text {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-top: 5px;
+            width: 100%;
+            margin-left: 300px;
+        }
+        .warning {
+            color: var(--warning);
+            font-weight: bold;
+        }
+        .error {
+            color: var(--danger);
+            font-weight: bold;
+        }
+        .success {
+            color: var(--success);
+            font-weight: bold;
+        }
+        .converter-type {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .converter-type label {
+            width: auto;
+            font-weight: normal;
+        }
+        .converter-type input {
+            width: auto;
+            margin-right: 5px;
+        }
+        .dynamic-update {
+            font-size: 0.9em;
+            color: var(--primary);
+            margin-left: 10px;
+        }
+        .topology-image-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 20px 0;
+            width: 100%;
+        }
+        .topology-image {
+            width: 640px;
+            height: 320px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .topology-image img {
+            max-width: 100%;
+            max-height: 100%;
+            display: none;
+        }
+        .topology-image .placeholder {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        .image-title {
+            font-weight: bold;
+            text-align: center;
+            color: var(--secondary);
+        }
+        .recommended {
+            background-color: #e8f5e9;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            border-left: 4px solid var(--success);
+        }
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Расширенный калькулятор DC-DC преобразователя с опциональным LC-фильтром</h1>
+        <p><strong>Введите параметры для расчета элементов обвязки.</strong></p>
+
+        <form id="calcForm">
+            <div class="section-title">Выберите топологию преобразователя</div>
+            
+            <div class="input-group">
+                <label>Тип преобразователя:</label>
+                <div class="converter-type">
+                    <label><input type="radio" name="converterType" value="boost" checked> Boost (повышающий)</label>
+                    <label><input type="radio" name="converterType" value="buck"> Buck (понижающий)</label>
+                    <label><input type="radio" name="converterType" value="buckboost"> Buck-Boost</label>
+                    <label><input type="radio" name="converterType" value="sepic"> SEPIC</label>
+                </div>
+            </div>
+
+            <!-- Контейнер для изображения топологии -->
+            <div class="topology-image-container">
+                <div class="topology-image">
+                    <div class="placeholder">Изображение схемы выбранной топологии</div>
+                    <img id="boostImg" src="./vendor/sch_buck.png" alt="Boost преобразователь">
+                    <img id="buckImg" src="./vendor/sch_boost.png" alt="Buck преобразователь">
+                    <img id="buckboostImg" src="./vendor/sch_buck-boost.png" alt="Buck-Boost преобразователь">
+                    <img id="sepicImg" src="./vendor/sch_sepic.png" alt="SEPIC преобразователь">
+                </div>
+                <div class="image-title" id="imageTitle">Boost преобразователь (повышающий)</div>
+            </div>
+
+            <div class="section-title">Основные параметры</div>
+            
+            <div class="input-group">
+                <label for="freq">Частота преобразования (f):</label>
+                <input type="number" id="freq" step="any" value="400" required>
+                <span class="unit">кГц</span>
+            </div>
+
+            <div class="input-group">
+                <label for="vin_min">Минимальное входное напряжение (Vin_min):</label>
+                <input type="number" id="vin_min" step="any" value="5" required>
+                <span class="unit">В</span>
+            </div>
+
+            <div class="input-group">
+                <label for="vin_max">Максимальное входное напряжение (Vin_max):</label>
+                <input type="number" id="vin_max" step="any" value="12" required>
+                <span class="unit">В</span>
+            </div>
+
+            <div class="input-group">
+                <label for="vout">Выходное напряжение (Vout):</label>
+                <input type="number" id="vout" step="any" value="24" required>
+                <span class="unit">В</span>
+            </div>
+
+            <div class="input-group">
+                <label for="iout">Выходной ток (Iout):</label>
+                <input type="number" id="iout" step="any" value="1" required>
+                <span class="unit">А</span>
+            </div>
+
+            <div class="input-group">
+                <label for="vripple">Допустимые пульсации (Vripple):</label>
+                <input type="number" id="vripple" step="any" value="150" required>
+                <span class="unit">мВ</span>
+                <div class="help-text">Обычно 1-5% от Vout. При наличии дополнительного LC фильтра требование можно смягчить</div>
+            </div>
+
+            <div class="section-title">Параметры микросхемы</div>
+            
+            <div class="input-group">
+                <label for="vfb">Напряжение обратной связи (Vfb):</label>
+                <input type="number" id="vfb" step="any" value="1.23" required>
+                <span class="unit">В</span>
+                <div class="help-text">Указывается в даташите микросхемы</div>
+            </div>
+
+            <div class="input-group">
+                <label for="sw_current">Максимальный ток ключа (Isw_max):</label>
+                <input type="number" id="sw_current" step="any" value="4" required>
+                <span class="unit">А</span>
+                <div class="help-text">Максимальный допустимый ток через ключ микросхемы. Указывается в даташите микросхемы</div>
+            </div>
+
+            <div class="section-title">Дополнительный LC-фильтр для снижения пульсаций</div>
+            
+            <div class="input-group">
+                <label for="use_filter">Использовать дополнительный LC-фильтр:</label>
+                <input type="checkbox" id="use_filter" style="width: auto;">
+                <div class="help-text">Включите для добавления фильтра после преобразователя</div>
+            </div>
+
+            <div id="filter_params" style="display: none;">
+                <div class="input-group">
+                    <label for="l_filter">Индуктивность фильтра (L_filter):</label>
+                    <input type="number" id="l_filter" step="any" value="10">
+                    <span class="unit">мкГн</span>
+                    <div class="filter-controls">
+                        <button type="button" onclick="calculateOptimalFilter()">Рассчитать оптимальные значения</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="r_filter">Активное сопротивление дросселя (R_filter):</label>
+                    <input type="number" id="r_filter" step="any" value="0.05">
+                    <span class="unit">Ом</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="i_max_filter">Максимальный ток через индуктивность (I_max_filter):</label>
+                    <input type="number" id="i_max_filter" step="any" value="2">
+                    <span class="unit">А</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="c_filter">Емкость конденсатора фильтра (C_filter):</label>
+                    <input type="number" id="c_filter" step="any" value="100">
+                    <span class="unit">мкФ</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="esr_filter">ESR конденсатора фильтра (ESR_filter):</label>
+                    <input type="number" id="esr_filter" step="any" value="0.018">
+                    <span class="unit">Ом</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="i_ripple_filter">Ток пульсаций конденсатора (I_ripple_filter):</label>
+                    <input type="number" id="i_ripple_filter" step="any" value="0.5">
+                    <span class="unit">А</span>
+                </div>
+            </div>
+
+            <div class="section-title">Делитель напряжения</div>
+            
+            <div class="input-group">
+                <label for="r1">Резистор R1 (верхний):</label>
+                <input type="number" id="r1" step="any" value="" placeholder="Авто">
+                <span class="unit">кОм</span>
+                <span class="dynamic-update">*изменение пересчитает Vout</span>
+                <div class="help-text">Оставьте пустым для автоматического расчета</div>
+            </div>
+
+            <div class="input-group">
+                <label for="r2">Резистор R2 (нижний):</label>
+                <input type="number" id="r2" step="any" value="" placeholder="10">
+                <span class="unit">кОм</span>
+                <span class="dynamic-update">*изменение пересчитает Vout</span>
+                <div class="help-text">Обычно 10 кОм. Оставьте пустым для автоматического расчета</div>
+            </div>
+
+            <div class="section-title">Параметры конденсаторов</div>
+            
+            <div class="input-group">
+                <label for="esr">ESR выходного конденсатора:</label>
+                <input type="number" id="esr" step="any" value="0.018" required>
+                <span class="unit">Ом</span>
+                <div class="help-text">Эквивалентное последовательное сопротивление</div>
+            </div>
+
+            <div class="button-group">
+                <button type="button" onclick="calculate()">Рассчитать</button>
+                <button type="button" onclick="resetForm()">Сбросить</button>
+            </div>
+        </form>
+
+        <div id="resultDiv" class="result">
+            <h2>Результаты расчета:</h2>
+            
+            <div class="result-item">
+                <strong>Тип преобразователя:</strong> <span id="converterTypeResult"></span>
+            </div>
+            
+            <div class="result-item">
+                <strong>Коэффициент заполнения (Dmin):</strong> <span id="dminResult"></span> %
+            </div>
+            
+            <div class="result-item">
+                <strong>Коэффициент заполнения (Dmax):</strong> <span id="dmaxResult"></span> %
+            </div>
+            
+            <div class="result-item">
+                <strong>Минимальная индуктивность дросселя (Lmin):</strong> <span id="lminResult"></span> мкГн
+            </div>
+            
+            <div class="result-item">
+                <strong>Пиковый ток через дроссель (Ipk):</strong> <span id="ipkResult"></span> А
+                <span id="swCurrentCheck"></span>
+            </div>
+            
+            <div class="result-item">
+                <strong>Минимальная емкость выходного конденсатора (Cout):</strong> <span id="coutResult"></span> мкФ
+            </div>
+            
+            <div class="result-item">
+                <strong>Пульсации из-за ESR:</strong> <span id="esrRippleResult"></span> мВ
+            </div>
+            
+            <div class="result-item">
+                <strong>Пульсации из-за заряда/разряда:</strong> <span id="capRippleResult"></span> мВ
+            </div>
+            
+            <div class="result-item">
+                <strong>Общие пульсации выходного напряжения:</strong> <span id="totalRippleResult"></span> мВ
+                <span id="rippleCheck"></span>
+            </div>
+            
+            <div class="result-item">
+                <strong>Ток пульсаций через входной конденсатор:</strong> <span id="cinRippleResult"></span> А
+            </div>
+            
+            <div class="result-item">
+                <strong>Ток пульсаций через выходной конденсатор:</strong> <span id="coutRippleResult"></span> А
+            </div>
+
+            <div id="filterResults" style="display: none;">
+                <div class="section-title">Результаты расчета LC-фильтра</div>
+                
+                <div class="result-item">
+                    <strong>Частота среза фильтра:</strong> <span id="filterFreqResult"></span> кГц
+                </div>
+                
+                <div class="result-item">
+                    <strong>Ослабление пульсаций фильтром:</strong> <span id="filterAttenuationResult"></span> дБ
+                </div>
+                
+                <div class="result-item">
+                    <strong>Пульсации после LC-фильтра:</strong> <span id="filteredRippleResult"></span> мВ
+                    <span id="filteredRippleCheck"></span>
+                </div>
+                
+                <div class="result-item">
+                    <strong>Падение напряжения на фильтре:</strong> <span id="filterVoltageDropResult"></span> мВ
+                </div>
+                
+                <div class="result-item">
+                    <strong>Мощность потерь в фильтре:</strong> <span id="filterPowerLossResult"></span> Вт
+                </div>
+            </div>
+            
+            <div class="section-title">Делитель напряжения</div>
+            
+            <div class="result-item">
+                <strong>Резистор R1 (верхний):</strong> <span id="r1Result"></span> кОм
+                <div class="nominal-values">(Ближайший номинал из ряда Е24: <span id="r1Nominal"></span> кОм)</div>
+            </div>
+            
+            <div class="result-item">
+                <strong>Резистор R2 (нижний):</strong> <span id="r2Result"></span> кОм
+                <div class="nominal-values">(Ближайший номинал из ряда Е24: <span id="r2Nominal"></span> кОм)</div>
+            </div>
+            
+            <div class="result-item">
+                <strong>Фактическое выходное напряжение:</strong> <span id="actualVout"></span> В
+            </div>
+            
+            <div class="result-item">
+                <strong>Отклонение от заданного Vout:</strong> <span id="deviationResult" class="deviation"></span> %
+            </div>
+
+            <div id="optimalFilterValues" class="recommended" style="display: none;">
+                <h3>Рекомендуемые значения для LC-фильтра:</h3>
+                <p>Для эффективного подавления пульсаций на частоте преобразования <span id="optimalFreq"></span> кГц рекомендуется использовать:</p>
+                <ul>
+                    <li>Индуктивность: <span id="optimalL"></span> мкГн</li>
+                    <li>Емкость: <span id="optimalC"></span> мкФ</li>
+                </ul>
+                <p>Эти значения обеспечат частоту среза фильтра примерно в 10 раз ниже частоты преобразования, что является оптимальным для эффективного подавления пульсаций.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ряд номиналов Е24
+        const E24_VALUES = [
+            1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
+            3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1,
+            10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30,
+            33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91,
+            100, 110, 120, 130, 150, 160, 180, 200, 220, 240, 270, 300,
+            330, 360, 390, 430, 470, 510, 560, 620, 680, 750, 820, 910,
+            1000, 1100, 1200, 1300, 1500, 1600, 1800, 2000, 2200, 2400, 2700, 3000,
+            3300, 3600, 3900, 4300, 4700, 5100, 5600, 6200, 6800, 7500, 8200, 9100,
+            10000, 11000, 12000, 13000, 15000, 16000, 18000, 20000, 22000, 24000, 27000, 30000,
+            33000, 36000, 39000, 43000, 47000, 51000, 56000, 62000, 68000, 75000, 82000, 91000,
+            100000, 110000, 120000, 130000, 150000, 160000, 180000, 200000, 220000, 240000, 270000, 300000
+        ];
+
+        // Функция для поиска ближайшего номинала из ряда Е24
+        function findClosestE24(value) {
+            let minDiff = Infinity;
+            let closest = value;
+            
+            for (let nominal of E24_VALUES) {
+                const diff = Math.abs(nominal - value);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = nominal;
+                }
+            }
+            
+            return closest;
+        }
+
+        // Функция для обновления изображения в зависимости от выбранной топологии
+        function updateTopologyImage() {
+            const converterType = document.querySelector('input[name="converterType"]:checked').value;
+            const placeholder = document.querySelector('.topology-image .placeholder');
+            const boostImg = document.getElementById('boostImg');
+            const buckImg = document.getElementById('buckImg');
+            const buckboostImg = document.getElementById('buckboostImg');
+            const sepicImg = document.getElementById('sepicImg');
+            const imageTitle = document.getElementById('imageTitle');
+            
+            // Скрываем все изображения
+            boostImg.style.display = 'none';
+            buckImg.style.display = 'none';
+            buckboostImg.style.display = 'none';
+            sepicImg.style.display = 'none';
+            placeholder.style.display = 'none';
+            
+            // Показываем соответствующее изображение
+            if (converterType === 'boost') {
+                boostImg.style.display = 'block';
+                imageTitle.textContent = 'Boost преобразователь (повышающий)';
+            } else if (converterType === 'buck') {
+                buckImg.style.display = 'block';
+                imageTitle.textContent = 'Buck преобразователь (понижающий)';
+            } else if (converterType === 'buckboost') {
+                buckboostImg.style.display = 'block';
+                imageTitle.textContent = 'Buck-Boost преобразователь';
+            } else if (converterType === 'sepic') {
+                sepicImg.style.display = 'block';
+                imageTitle.textContent = 'SEPIC преобразователь';
+            }
+        }
+
+        // Функция для переключения видимости параметров фильтра
+        function toggleFilterParams() {
+            const useFilter = document.getElementById('use_filter').checked;
+            document.getElementById('filter_params').style.display = useFilter ? 'block' : 'none';
+        }
+
+        // Функция для расчета оптимальных значений фильтра
+        function calculateOptimalFilter() {
+            const freq = parseFloat(document.getElementById('freq').value); // кГц
+            const iout = parseFloat(document.getElementById('iout').value); // А
+            
+            // Оптимальная частота среза фильтра должна быть в 10 раз ниже частоты преобразования
+            const cutoffFreq = freq / 10; // кГц
+            
+            // Расчет оптимальной индуктивности и емкости
+            // Формула для частоты среза: f_c = 1 / (2 * π * sqrt(L * C))
+            // Выбираем L и C так, чтобы f_c = cutoffFreq
+            
+            // Для начала выберем индуктивность на основе тока нагрузки
+            // Эмпирическое правило: L ~ 10-100 мкГн на 1А тока
+            const optimalL = Math.max(10, Math.min(100, 30 * iout)); // мкГн
+            
+            // Затем рассчитаем емкость для заданной частоты среза
+            // f_c = 1 / (2 * π * sqrt(L * C)) => C = 1 / (4 * π² * f_c² * L)
+            // Учитываем единицы измерения: f_c в Гц, L в Гн, C в Ф
+            const f_c_Hz = cutoffFreq * 1000; // переводим кГц в Гц
+            const L_H = optimalL * 1e-6; // переводим мкГн в Гн
+            
+            const optimalC_F = 1 / (4 * Math.PI * Math.PI * f_c_Hz * f_c_Hz * L_H); // емкость в Фарадах
+            let optimalC = optimalC_F * 1e6; // переводим в мкФ
+            
+            // Ограничим емкость разумными пределами (10-1000 мкФ)
+            optimalC = Math.max(10, Math.min(1000, optimalC));
+            
+            // Округлим до стандартных значений
+            document.getElementById('l_filter').value = Math.round(optimalL);
+            document.getElementById('c_filter').value = Math.round(optimalC / 10) * 10; // Округление до ближайших 10 мкФ
+            
+            // Показать рекомендуемые значения
+            document.getElementById('optimalFreq').textContent = freq.toFixed(1);
+            document.getElementById('optimalL').textContent = Math.round(optimalL);
+            document.getElementById('optimalC').textContent = Math.round(optimalC / 10) * 10;
+            document.getElementById('optimalFilterValues').style.display = 'block';
+        }
+
+        // Назначение обработчиков событий
+        document.querySelectorAll('input[name="converterType"]').forEach(radio => {
+            radio.addEventListener('change', updateTopologyImage);
+        });
+        
+        document.getElementById('use_filter').addEventListener('change', toggleFilterParams);
+
+        // Функция для расчета выходного напряжения на основе резисторов
+        function calculateVoutFromResistors() {
+            const r1 = parseFloat(document.getElementById('r1').value);
+            const r2 = parseFloat(document.getElementById('r2').value);
+            const vfb = parseFloat(document.getElementById('vfb').value);
+            
+            if (r1 > 0 && r2 > 0) {
+                const calculatedVout = vfb * (1 + r1 / r2);
+                document.getElementById('vout').value = calculatedVout.toFixed(2);
+            }
+        }
+
+        // Назначение обработчиков событий для резисторов
+        document.getElementById('r1').addEventListener('input', calculateVoutFromResistors);
+        document.getElementById('r2').addEventListener('input', calculateVoutFromResistors);
+
+        // Функция сброса формы
+        function resetForm() {
+            document.getElementById('calcForm').reset();
+            document.getElementById('resultDiv').style.display = 'none';
+            document.getElementById('filter_params').style.display = 'none';
+            document.getElementById('filterResults').style.display = 'none';
+            document.getElementById('optimalFilterValues').style.display = 'none';
+            updateTopologyImage();
+        }
+
+        function calculate() {
+            // Получение значений из полей ввода
+            const converterType = document.querySelector('input[name="converterType"]:checked').value;
+            let freq = parseFloat(document.getElementById('freq').value); // кГц
+            let vin_min = parseFloat(document.getElementById('vin_min').value);
+            let vin_max = parseFloat(document.getElementById('vin_max').value);
+            let vout = parseFloat(document.getElementById('vout').value);
+            let iout = parseFloat(document.getElementById('iout').value);
+            let vripple = parseFloat(document.getElementById('vripple').value); // мВ
+            let vfb = parseFloat(document.getElementById('vfb').value);
+            let sw_current_max = parseFloat(document.getElementById('sw_current').value);
+            let esr = parseFloat(document.getElementById('esr').value);
+            let r1_input = parseFloat(document.getElementById('r1').value);
+            let r2_input = parseFloat(document.getElementById('r2').value);
+            let useFilter = document.getElementById('use_filter').checked;
+            
+            // Параметры фильтра (если используется)
+            let l_filter = 0, r_filter = 0, i_max_filter = 0, c_filter = 0, esr_filter = 0, i_ripple_filter = 0;
+            
+            if (useFilter) {
+                l_filter = parseFloat(document.getElementById('l_filter').value);
+                r_filter = parseFloat(document.getElementById('r_filter').value);
+                i_max_filter = parseFloat(document.getElementById('i_max_filter').value);
+                c_filter = parseFloat(document.getElementById('c_filter').value);
+                esr_filter = parseFloat(document.getElementById('esr_filter').value);
+                i_ripple_filter = parseFloat(document.getElementById('i_ripple_filter').value);
+            }
+
+            // Преобразование частоты в Гц для расчетов
+            let freq_Hz = freq * 1000; // Переводим кГц в Гц
+
+            // Проверка на корректность данных
+            if (converterType === 'boost' && vin_min >= vout) {
+                alert("Ошибка: Для Boost преобразователя входное напряжение должно быть меньше выходного.");
+                return;
+            }
+            
+            if (converterType === 'buck' && vin_min <= vout) {
+                alert("Ошибка: Для Buck преобразователя входное напряжение должно быть больше выходного.");
+                return;
+            }
+
+            // 1. Расчет коэффициента заполнения (Duty Cycle)
+            let dmin, dmax;
+            if (converterType === 'boost') {
+                // Boost: D = 1 - (Vin / Vout)
+                dmin = (1 - (vin_max / vout)) * 100; // в %
+                dmax = (1 - (vin_min / vout)) * 100; // в %
+            } else if (converterType === 'buck') {
+                // Buck: D = Vout / Vin
+                dmin = (vout / vin_max) * 100; // в %
+                dmax = (vout / vin_min) * 100; // в %
+            } else if (converterType === 'buckboost') {
+                // Buck-Boost: D = Vout / (Vin + Vout)
+                dmin = (vout / (vin_max + vout)) * 100; // в %
+                dmax = (vout / (vin_min + vout)) * 100; // в %
+            } else if (converterType === 'sepic') {
+                // SEPIC: D = Vout / (Vin + Vout)
+                dmin = (vout / (vin_max + vout)) * 100; // в %
+                dmax = (vout / (vin_min + vout)) * 100; // в %
+            }
+
+            // 2. Расчет минимальной индуктивности
+            let lmin, D_for_L, deltaI;
+            if (converterType === 'boost') {
+                D_for_L = 1 - (vin_min / vout); // D в десятичной дроби для расчета
+                deltaI = 0.3 * (iout / (1 - D_for_L)); // 30% от входного тока
+                lmin = (vin_min * D_for_L) / (freq_Hz * deltaI);
+            } else if (converterType === 'buck') {
+                D_for_L = vout / vin_min; // D в десятичной дроби для расчета
+                deltaI = 0.3 * iout; // 30% от выходного тока
+                lmin = ((vin_min - vout) * D_for_L) / (freq_Hz * deltaI);
+            } else {
+                // Упрощенный расчет для других топологий
+                D_for_L = dmax / 100; // D в десятичной дроби для расчета
+                deltaI = 0.3 * iout; // 30% от выходного тока
+                lmin = (vin_min * D_for_L) / (freq_Hz * deltaI);
+            }
+            lmin = lmin * 1000000; // Переводим Гн в мкГн
+
+            // 3. Расчет пикового тока через дроссель
+            let ipk;
+            if (converterType === 'boost') {
+                let Iin = iout / (1 - D_for_L); // Входной ток
+                ipk = Iin + deltaI / 2;
+            } else if (converterType === 'buck') {
+                ipk = iout + deltaI / 2;
+            } else {
+                ipk = iout + deltaI / 2;
+            }
+
+            // Проверка тока ключа
+            let swCurrentCheck = "";
+            if (ipk > sw_current_max) {
+                swCurrentCheck = `<span class="error"> - Превышен максимальный ток ключа!</span>`;
+            } else if (ipk > sw_current_max * 0.8) {
+                swCurrentCheck = `<span class="warning"> - Близко к пределу!</span>`;
+            } else {
+                swCurrentCheck = `<span class="success"> - В пределах допустимого</span>`;
+            }
+
+            // 4. Расчет минимальной емкости выходного конденсатора
+            let cout;
+            if (converterType === 'boost') {
+                cout = iout * D_for_L / (freq_Hz * (vripple / 1000)); // vripple в В
+            } else if (converterType === 'buck') {
+                cout = (iout * (1 - D_for_L)) / (8 * freq_Hz * (vripple / 1000)); // Упрощенная формула
+            } else {
+                cout = iout / (freq_Hz * (vripple / 1000)); // Упрощенная формула
+            }
+            cout = cout * 1000000; // Переводим Фарады в мкФ
+
+            // 5. Расчет пульсаций с учетом ESR
+            let esrRipple = ipk * esr * 1000; // мВ
+            let capRipple = vripple - esrRipple;
+            if (capRipple < 0) capRipple = 0;
+            let totalRipple = esrRipple + capRipple;
+
+            // Проверка пульсаций
+            let rippleCheck = "";
+            if (totalRipple > vripple) {
+                rippleCheck = `<span class="error"> - Превышены допустимые пульсации!</span>`;
+            } else if (totalRipple > vripple * 0.8) {
+                rippleCheck = `<span class="warning"> - Близко к пределу!</span>`;
+            } else {
+                rippleCheck = `<span class="success"> - В пределах допустимого</span>`;
+            }
+
+            // 6. Расчет токов пульсаций через конденсаторы
+            let cinRipple, coutRipple;
+            if (converterType === 'boost') {
+                cinRipple = ipk / Math.sqrt(12); // Упрощенный расчет
+                coutRipple = iout * Math.sqrt(D_for_L / (1 - D_for_L)); // RMS ток через выходной конденсатор
+            } else if (converterType === 'buck') {
+                cinRipple = iout * Math.sqrt(D_for_L * (1 - D_for_L)); // RMS ток через входной конденсатор
+                coutRipple = deltaI / Math.sqrt(12); // Упрощенный расчет
+            } else {
+                cinRipple = ipk / Math.sqrt(12); // Упрощенный расчет
+                coutRipple = iout / Math.sqrt(12); // Упрощенный расчет
+            }
+
+            // 7. Расчет делителя напряжения
+            let ratio = (vout / vfb) - 1;
+            
+            // Используем введенные значения или рассчитываем автоматически
+            let r2_calculated = r2_input || 10; // кОм
+            let r1_calculated = r1_input || (r2_calculated * ratio);
+            
+            // Находим ближайшие номиналы из ряда Е24
+            let r1_nominal = findClosestE24(r1_calculated * 1000) / 1000; // Переводим обратно в кОм
+            let r2_nominal = findClosestE24(r2_calculated * 1000) / 1000; // Переводим обратно в кОм
+            
+            // Расчет фактического выходного напряжения с номинальными резисторами
+            let actual_ratio = r1_nominal / r2_nominal;
+            let actual_vout = vfb * (1 + actual_ratio);
+            
+            // Расчет отклонения в процентах
+            let deviation = ((actual_vout - vout) / vout) * 100;
+
+            // 8. Расчет параметров LC-фильтра (если используется)
+            let filterFreq = 0, filterAttenuation = 0, filteredRipple = 0, filterVoltageDrop = 0, filterPowerLoss = 0;
+            let filteredRippleCheck = "";
+            
+            if (useFilter) {
+                // Частота среза фильтра
+                // L в мкГн -> Гн: *1e-6, C в мкФ -> Ф: *1e-6
+                filterFreq = 1 / (2 * Math.PI * Math.sqrt(l_filter * 1e-6 * c_filter * 1e-6)); // Гц
+                filterFreq = filterFreq / 1000; // переводим в кГц
+                
+                // Ослабление на частоте преобразования
+                // Коэффициент ослабления = (f_sw / f_c)^2 для f_sw >> f_c
+                filterAttenuation = 20 * Math.log10(Math.pow(freq / filterFreq, 2)); // дБ
+                
+                // Пульсации после фильтра
+                filteredRipple = totalRipple / Math.pow(freq / filterFreq, 2); // мВ
+                
+                // Падение напряжения на активном сопротивлении дросселя
+                filterVoltageDrop = iout * r_filter * 1000; // мВ
+                
+                // Мощность потерь в фильтре
+                filterPowerLoss = iout * iout * r_filter; // Вт
+                
+                // Проверка пульсаций после фильтра
+                if (filteredRipple > vripple) {
+                    filteredRippleCheck = `<span class="error"> - Все еще превышены допустимые пульсации!</span>`;
+                } else if (filteredRipple > vripple * 0.8) {
+                    filteredRippleCheck = `<span class="warning"> - Близко к пределу!</span>`;
+                } else {
+                    filteredRippleCheck = `<span class="success"> - В пределах допустимого</span>`;
+                }
+                
+                // Показать результаты фильтра
+                document.getElementById('filterResults').style.display = 'block';
+                document.getElementById('filterFreqResult').textContent = filterFreq.toFixed(2);
+                document.getElementById('filterAttenuationResult').textContent = filterAttenuation.toFixed(1);
+                document.getElementById('filteredRippleResult').textContent = filteredRipple.toFixed(2);
+                document.getElementById('filteredRippleCheck').innerHTML = filteredRippleCheck;
+                document.getElementById('filterVoltageDropResult').textContent = filterVoltageDrop.toFixed(2);
+                document.getElementById('filterPowerLossResult').textContent = filterPowerLoss.toFixed(3);
+            } else {
+                document.getElementById('filterResults').style.display = 'none';
+            }
+
+            // Вывод результатов на страницу
+            document.getElementById('converterTypeResult').textContent = 
+                converterType === 'boost' ? 'Boost (повышающий)' : 
+                converterType === 'buck' ? 'Buck (понижающий)' : 
+                converterType === 'buckboost' ? 'Buck-Boost' : 'SEPIC';
+                
+            document.getElementById('dminResult').textContent = dmin.toFixed(2);
+            document.getElementById('dmaxResult').textContent = dmax.toFixed(2);
+            document.getElementById('lminResult').textContent = lmin.toFixed(2);
+            document.getElementById('ipkResult').textContent = ipk.toFixed(2);
+            document.getElementById('coutResult').textContent = cout.toFixed(2);
+            
+            document.getElementById('esrRippleResult').textContent = esrRipple.toFixed(2);
+            document.getElementById('capRippleResult').textContent = capRipple.toFixed(2);
+            document.getElementById('totalRippleResult').textContent = totalRipple.toFixed(2);
+            document.getElementById('rippleCheck').innerHTML = rippleCheck;
+            
+            document.getElementById('cinRippleResult').textContent = cinRipple.toFixed(3);
+            document.getElementById('coutRippleResult').textContent = coutRipple.toFixed(3);
+            
+            document.getElementById('r2Result').textContent = r2_calculated.toFixed(2);
+            document.getElementById('r2Nominal').textContent = r2_nominal.toFixed(2);
+            document.getElementById('r1Result').textContent = r1_calculated.toFixed(2);
+            document.getElementById('r1Nominal').textContent = r1_nominal.toFixed(2);
+            
+            document.getElementById('actualVout').textContent = actual_vout.toFixed(2);
+            document.getElementById('deviationResult').textContent = deviation.toFixed(2);
+            document.getElementById('swCurrentCheck').innerHTML = swCurrentCheck;
+
+            // Показываем блок с результатами
+            document.getElementById('resultDiv').style.display = 'block';
+        }
+
+        // Инициализация изображения при загрузке страницы
+        window.onload = function() {
+            updateTopologyImage();
+        };
+    </script>
+</body>
+</html>

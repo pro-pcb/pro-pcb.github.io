@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWH6346 · Компенсация FB–COMP и Rrt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F5F4;
+    --panel:#FFFFFF;
+    --panel-2:#EDF1F0;
+    --text:#14191A;
+    --muted:#5B6866;
+    --border:#D6DCDA;
+    --accent:#0B7285;
+    --accent-2:#B45309;
+    --accent-soft:#0B728522;
+    --danger:#B3261E;
+    --ok:#1B7A43;
+    --grid: #00000009;
+    --shadow: 0 1px 2px rgba(20,25,26,0.04), 0 8px 24px rgba(20,25,26,0.05);
+  }
+  html[data-theme="dark"]{
+    --bg:#0A0F10;
+    --panel:#10171A;
+    --panel-2:#131C1F;
+    --text:#E6EEED;
+    --muted:#8AA09D;
+    --border:#1E2C2F;
+    --accent:#2FE0C6;
+    --accent-2:#F0A63B;
+    --accent-soft:#2FE0C61a;
+    --danger:#FF6B63;
+    --ok:#43D07C;
+    --grid: #ffffff08;
+    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 12px 32px rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+      var(--bg);
+    color:var(--text);
+    font-family:'Space Grotesk', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    transition:background-color .25s ease, color .25s ease;
+    padding-bottom:60px;
+  }
+  .mono{ font-family:'JetBrains Mono', ui-monospace, monospace; }
+
+  header{
+    max-width:1180px; margin:0 auto; padding:36px 24px 18px;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 8px;
+  }
+  h1{ font-size:26px; margin:0 0 6px; font-weight:700; letter-spacing:-0.01em; }
+  header p{ margin:0; color:var(--muted); font-size:13.5px; max-width:560px; line-height:1.5; }
+  #themeBtn{
+    border:1px solid var(--border); background:var(--panel); color:var(--text);
+    padding:9px 14px; border-radius:999px; font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:.04em; cursor:pointer; display:flex; align-items:center;
+    gap:8px; box-shadow:var(--shadow); white-space:nowrap; height:fit-content;
+  }
+  #themeBtn:hover{ border-color:var(--accent); }
+  #themeBtn .dot{ width:8px;height:8px;border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+
+  main{ max-width:1180px; margin:0 auto; padding:0 24px; display:grid; gap:18px; }
+  .grid2{ display:grid; grid-template-columns:1.05fr 1.6fr; gap:18px; }
+  @media (max-width:920px){ .grid2{ grid-template-columns:1fr; } }
+
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px; box-shadow:var(--shadow); }
+  .panel h2{ font-size:14px; margin:0 0 4px; display:flex; align-items:center; gap:8px; letter-spacing:.02em; }
+  .panel h2 .idx{
+    font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--accent);
+    border:1px solid var(--accent); border-radius:5px; padding:1px 6px;
+  }
+  .panel .sub{ color:var(--muted); font-size:12px; margin:0 0 16px; }
+
+  .field{ margin-bottom:14px; }
+  .field label{ display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; color:var(--muted); margin-bottom:6px; }
+  .field label b{ color:var(--text); font-weight:500; }
+  .field label span.unit{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--accent-2); }
+  .field input[type=number]{
+    width:100%; background:var(--panel-2); border:1px solid var(--border); color:var(--text);
+    padding:10px 12px; border-radius:8px; font-family:'JetBrains Mono', monospace; font-size:14px;
+    outline:none; transition:border-color .15s ease;
+  }
+  .field input[type=number]:focus{ border-color:var(--accent); }
+  .field input[type=range]{ width:100%; accent-color:var(--accent); }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
+  th{ color:var(--muted); font-weight:500; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; }
+  td.val{ font-family:'JetBrains Mono', monospace; font-weight:600; color:var(--text); }
+  td.std{ font-family:'JetBrains Mono', monospace; font-weight:700; color:var(--accent); }
+  tr:last-child td{ border-bottom:none; }
+  .tag{
+    display:inline-block; font-family:'JetBrains Mono', monospace; font-size:10.5px;
+    padding:2px 6px; border-radius:5px; border:1px solid var(--border); color:var(--muted); margin-left:6px;
+  }
+  .tag.e24{ color:var(--accent); border-color:var(--accent); }
+  .tag.e12{ color:var(--accent-2); border-color:var(--accent-2); }
+
+  .kpi{ display:flex; flex-direction:column; gap:2px; padding:14px 16px; border-radius:10px; background:var(--panel-2); border:1px solid var(--border); }
+  .kpi .k{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .kpi .v{ font-family:'JetBrains Mono', monospace; font-size:20px; font-weight:700; }
+  .kpi .v small{ font-size:12px; color:var(--muted); font-weight:500; }
+  .kpirow{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+  @media (max-width:640px){ .kpirow{ grid-template-columns:1fr 1fr; } }
+
+  .warn{ margin-top:10px; font-size:12px; padding:9px 12px; border-radius:8px; background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent); }
+  .warn.bad{ background:#B3261E1a; color:var(--danger); border-color:var(--danger); }
+
+  svg text{ font-family:'JetBrains Mono', monospace; }
+  .schem-wrap{ overflow-x:auto; }
+
+  footer{ max-width:1180px; margin:28px auto 0; padding:0 24px; color:var(--muted); font-size:11.5px; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <p class="eyebrow">Joulwatt JWH6346 · Voltage-Mode Buck Controller</p>
+    <h1>Компенсация FB–COMP и расчёт R<sub>RT</sub></h1>
+    <p>Type-III компенсатор по методике даташита (ωz1=0.5·ω0, ωz2=ω0, ωp1=ωESR, ωp2=ωSW). Резисторы округляются по ряду E24, конденсаторы — по ряду E12.</p>
+  </div>
+  <button id="themeBtn" onclick="toggleTheme()"><span class="dot"></span><span id="themeLabel">Тёмная тема</span></button>
+</header>
+
+<main>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2><span class="idx">01</span>Исходные данные</h2>
+      <p class="sub">Делитель FB и параметры силовой части</p>
+
+      <div class="row2">
+        <div class="field">
+          <label><b>R<sub>H</sub></b><span class="unit">кОм</span></label>
+          <input type="number" id="RH" value="23.2" step="0.1" oninput="calc()">
+        </div>
+        <div class="field">
+          <label><b>R<sub>L</sub></b><span class="unit">кОм</span></label>
+          <input type="number" id="RL" value="4.42" step="0.01" oninput="calc()">
+        </div>
+      </div>
+
+      <div class="field">
+        <label><b>Желаемая частота преобразования f<sub>SW</sub></b><span class="unit">кГц</span></label>
+        <input type="number" id="fsw" value="400" step="1" oninput="calc()">
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label><b>Индуктивность L</b><span class="unit">мкГн</span></label>
+          <input type="number" id="L" value="4.5" step="0.1" oninput="calc()">
+        </div>
+        <div class="field">
+          <label><b>Суммарная C<sub>OUT</sub></b><span class="unit">мкФ</span></label>
+          <input type="number" id="Cout" value="235" step="1" oninput="calc()">
+        </div>
+      </div>
+
+      <div class="field">
+        <label><b>ESR выходного конденсатора</b><span class="unit">мОм</span></label>
+        <input type="number" id="Resr" value="3" step="0.1" oninput="calc()">
+      </div>
+
+      <div class="field">
+        <label><b>Частота кроссовера f<sub>C</sub></b><span class="unit" id="fcOut">40 кГц</span></label>
+        <input type="range" id="fcRatio" min="5" max="20" value="10" step="1" oninput="calc()">
+        <div class="sub" style="margin:6px 0 0;">f<sub>C</sub> = f<sub>SW</sub> / <span id="fcRatioLabel">10</span> (рекомендуется 1/10…1/5·f<sub>SW</sub>)</div>
+      </div>
+
+      <div id="inputWarn"></div>
+    </div>
+
+    <div style="display:grid; gap:18px;">
+
+      <div class="panel">
+        <h2><span class="idx">02</span>Делитель FB и R<sub>RT</sub></h2>
+        <div class="kpirow">
+          <div class="kpi"><div class="k">V<sub>OUT</sub> (по факту)</div><div class="v" id="voutOut">–</div></div>
+          <div class="kpi"><div class="k">R<sub>RT</sub> идеальный</div><div class="v" id="rtIdeal">–</div></div>
+          <div class="kpi"><div class="k">f<sub>SW</sub> фактическая</div><div class="v" id="fswActual">–</div></div>
+        </div>
+        <table>
+          <tr><th>Параметр</th><th>Формула</th><th>Значение</th></tr>
+          <tr><td>R<sub>RT</sub>, идеал</td><td class="mono">10⁴/f<sub>sw</sub>[кГц] − 0.3</td><td class="val" id="rtIdealRow">–</td></tr>
+          <tr><td>R<sub>RT</sub>, стандарт <span class="tag e24">E24</span></td><td class="mono">ближайший номинал</td><td class="std" id="rtStdRow">–</td></tr>
+          <tr><td>f<sub>SW</sub> с R<sub>RT станд.</sub></td><td class="mono">10⁴/(R<sub>RT</sub>+0.3)</td><td class="val" id="fswActualRow">–</td></tr>
+        </table>
+        <div id="rtWarn"></div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="idx">03</span>Компенсационная цепь COMP–FB</h2>
+        <p class="sub">ω₀ = 1/√(L·C<sub>OUT</sub>) · ω<sub>ESR</sub> = 1/(R<sub>ESR</sub>·C<sub>OUT</sub>) · K<sub>mid</sub> = (f<sub>C</sub>/f₀)/K<sub>FF</sub>, K<sub>FF</sub>=15</p>
+        <table>
+          <tr><th>Элемент</th><th>Идеальное значение</th><th>Стандартный номинал</th></tr>
+          <tr><td>R<sub>COMP</sub></td><td class="val" id="rcompIdeal">–</td><td class="std" id="rcompStd">–</td></tr>
+          <tr><td>C<sub>COMP1</sub></td><td class="val" id="ccomp1Ideal">–</td><td class="std" id="ccomp1Std">–</td></tr>
+          <tr><td>C<sub>COMP2</sub></td><td class="val" id="ccomp2Ideal">–</td><td class="std" id="ccomp2Std">–</td></tr>
+          <tr><td>R<sub>ff</sub></td><td class="val" id="rffIdeal">–</td><td class="std" id="rffStd">–</td></tr>
+          <tr><td>C<sub>ff</sub></td><td class="val" id="cffIdeal">–</td><td class="std" id="cffStd">–</td></tr>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2><span class="idx">04</span>Проверка полюсов/нулей со стандартными номиналами</h2>
+        <table>
+          <tr><th>Точка</th><th>Целевая частота</th><th>Фактическая (E24/E12)</th></tr>
+          <tr><td>ω₀ (LC резонанс)</td><td class="val" id="f0Row">–</td><td class="val">—</td></tr>
+          <tr><td>ω<sub>ESR</sub></td><td class="val" id="fesrRow">–</td><td class="val">—</td></tr>
+          <tr><td>f<sub>Z1</sub> = 0.5·f₀</td><td class="val" id="fz1Target">–</td><td class="std" id="fz1Actual">–</td></tr>
+          <tr><td>f<sub>Z2</sub> = f₀</td><td class="val" id="fz2Target">–</td><td class="std" id="fz2Actual">–</td></tr>
+          <tr><td>f<sub>P1</sub> = f<sub>ESR</sub></td><td class="val" id="fp1Target">–</td><td class="std" id="fp1Actual">–</td></tr>
+          <tr><td>f<sub>P2</sub> = f<sub>SW</sub></td><td class="val" id="fp2Target">–</td><td class="std" id="fp2Actual">–</td></tr>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="idx">05</span>Схема цепи компенсации</h2>
+    <p class="sub">Значения на схеме обновляются автоматически (стандартные номиналы)</p>
+    <div class="schem-wrap">
+      <svg id="schem" width="1080" height="230" viewBox="0 0 1080 230" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Расчёт основан на разделе "Control Loop Compensation" и Table 1–3 даташита Joulwatt JWH6346 Rev.0.21.
+  Формулы предполагают ω<sub>P1</sub> = ω<sub>ESR</sub> и ω<sub>P2</sub> = ω<sub>SW</sub> (компенсация double-pole LC двумя нулями компенсатора).
+  Инструмент даёт инженерную оценку — финальные номиналы проверяйте измерением петли усиления на реальной плате.
+</footer>
+
+<script>
+const E24=[1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const E12=[1.0,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];
+
+function nearestStandard(value, series){
+  if(!isFinite(value)||value<=0) return NaN;
+  const exp=Math.floor(Math.log10(value));
+  let best=null, bestErr=Infinity;
+  for(let e=exp-1;e<=exp+1;e++){
+    for(const m of series){
+      const cand=m*Math.pow(10,e);
+      const err=Math.abs(Math.log(cand)-Math.log(value));
+      if(err<bestErr){bestErr=err; best=cand;}
+    }
+  }
+  return best;
+}
+
+// Обрезает незначащие нули ТОЛЬКО в дробной части числа (никогда не трогает целую часть,
+// иначе "100" превращалось бы в "1"). Пример: "33.20" -> "33.2", "100" -> "100", "4.700" -> "4.7"
+function trimZeros(str){
+  if(str.indexOf('e')!==-1 || str.indexOf('E')!==-1) return str; // экспоненциальную запись не трогаем
+  if(str.indexOf('.') === -1) return str;
+  return str.replace(/0+$/,'').replace(/\.$/,'');
+}
+function fmtR(ohms){
+  if(!isFinite(ohms)) return '–';
+  if(ohms>=1e6) return trimZeros((ohms/1e6).toPrecision(3))+' МОм';
+  if(ohms>=1e3) return trimZeros((ohms/1e3).toPrecision(3))+' кОм';
+  return trimZeros(ohms.toPrecision(3))+' Ом';
+}
+function fmtC(farads){
+  if(!isFinite(farads)) return '–';
+  if(farads>=1e-6) return trimZeros((farads*1e6).toPrecision(3))+' мкФ';
+  if(farads>=1e-9) return trimZeros((farads*1e9).toPrecision(3))+' нФ';
+  return trimZeros((farads*1e12).toPrecision(3))+' пФ';
+}
+function fmtF(hz){
+  if(!isFinite(hz)) return '–';
+  if(hz>=1e6) return trimZeros((hz/1e6).toPrecision(3))+' МГц';
+  if(hz>=1e3) return trimZeros((hz/1e3).toPrecision(3))+' кГц';
+  return hz.toFixed(1)+' Гц';
+}
+
+function val(id){ return parseFloat(document.getElementById(id).value); }
+
+function calc(){
+  const RH = val('RH')*1e3;
+  const RL = val('RL')*1e3;
+  const fswDes = val('fsw');
+  const L = val('L')*1e-6;
+  const Cout = val('Cout')*1e-6;
+  const Resr = val('Resr')*1e-3;
+  const ratio = parseInt(document.getElementById('fcRatio').value);
+  document.getElementById('fcRatioLabel').textContent = ratio;
+
+  const inputWarn = document.getElementById('inputWarn');
+  inputWarn.innerHTML='';
+  if(!(RH>0)||!(RL>0)||!(fswDes>0)||!(L>0)||!(Cout>0)||!(Resr>0)){
+    inputWarn.innerHTML='<div class="warn bad">Заполните все поля положительными числами.</div>';
+    return;
+  }
+
+  const Vout = 0.8*(RH+RL)/RL;
+  document.getElementById('voutOut').innerHTML = Vout.toFixed(3)+' <small>В</small>';
+
+  const RRT_ideal_k = 10000/fswDes - 0.3;
+  document.getElementById('rtIdealRow').textContent = RRT_ideal_k.toFixed(2)+' кОм';
+  document.getElementById('rtIdeal').innerHTML = RRT_ideal_k.toFixed(2)+' <small>кОм</small>';
+
+  let rtWarn='';
+  if(fswDes<100 || fswDes>1000){
+    rtWarn='<div class="warn bad">f_SW вне диапазона 100 кГц…1 МГц, заданного даташитом — расчёт приближённый.</div>';
+  }
+  document.getElementById('rtWarn').innerHTML = rtWarn;
+
+  const RRT_std = nearestStandard(RRT_ideal_k*1e3, E24);
+  document.getElementById('rtStdRow').textContent = fmtR(RRT_std);
+
+  const fswActual = 10000/((RRT_std/1000)+0.3);
+  document.getElementById('fswActualRow').textContent = fswActual.toFixed(1)+' кГц';
+  document.getElementById('fswActual').innerHTML = fswActual.toFixed(1)+' <small>кГц</small>';
+
+  const fc = fswActual*1000/ratio;
+  document.getElementById('fcOut').textContent = (fc/1000).toFixed(1)+' кГц';
+
+  const f0 = 1/(2*Math.PI*Math.sqrt(L*Cout));
+  const fESR = 1/(2*Math.PI*Resr*Cout);
+  const KFF = 15;
+  const Kmid = (fc/f0)/KFF;
+
+  const RCOMP = Kmid*RH;
+  const Cff = 1/(2*Math.PI*f0*RH);
+  const Rff = 1/(2*Math.PI*fESR*Cff);
+  const CCOMP1 = 2/(2*Math.PI*0.5*f0*RCOMP);
+  const CCOMP2 = 1/(2*Math.PI*fswActual*1000*RCOMP);
+
+  document.getElementById('f0Row').textContent = fmtF(f0);
+  document.getElementById('fesrRow').textContent = fmtF(fESR);
+
+  document.getElementById('rcompIdeal').textContent = fmtR(RCOMP);
+  document.getElementById('ccomp1Ideal').textContent = fmtC(CCOMP1);
+  document.getElementById('ccomp2Ideal').textContent = fmtC(CCOMP2);
+  document.getElementById('rffIdeal').textContent = fmtR(Rff);
+  document.getElementById('cffIdeal').textContent = fmtC(Cff);
+
+  const RCOMP_std = nearestStandard(RCOMP, E24);
+  const CCOMP1_std = nearestStandard(CCOMP1, E12);
+  const CCOMP2_std = nearestStandard(CCOMP2, E12);
+  const Rff_std = nearestStandard(Rff, E24);
+  const Cff_std = nearestStandard(Cff, E12);
+
+  document.getElementById('rcompStd').innerHTML = fmtR(RCOMP_std)+' <span class="tag e24">E24</span>';
+  document.getElementById('ccomp1Std').innerHTML = fmtC(CCOMP1_std)+' <span class="tag e12">E12</span>';
+  document.getElementById('ccomp2Std').innerHTML = fmtC(CCOMP2_std)+' <span class="tag e12">E12</span>';
+  document.getElementById('rffStd').innerHTML = fmtR(Rff_std)+' <span class="tag e24">E24</span>';
+  document.getElementById('cffStd').innerHTML = fmtC(Cff_std)+' <span class="tag e12">E12</span>';
+
+  const fZ1_t = 0.5*f0, fZ2_t = f0, fP1_t = fESR, fP2_t = fswActual*1000;
+  const fZ1_a = 2/(2*Math.PI*RCOMP_std*CCOMP1_std);
+  const fZ2_a = 1/(2*Math.PI*RH*Cff_std);
+  const fP1_a = 1/(2*Math.PI*Rff_std*Cff_std);
+  const fP2_a = 1/(2*Math.PI*RCOMP_std*CCOMP2_std);
+
+  document.getElementById('fz1Target').textContent = fmtF(fZ1_t);
+  document.getElementById('fz2Target').textContent = fmtF(fZ2_t);
+  document.getElementById('fp1Target').textContent = fmtF(fP1_t);
+  document.getElementById('fp2Target').textContent = fmtF(fP2_t);
+  document.getElementById('fz1Actual').textContent = fmtF(fZ1_a);
+  document.getElementById('fz2Actual').textContent = fmtF(fZ2_a);
+  document.getElementById('fp1Actual').textContent = fmtF(fP1_a);
+  document.getElementById('fp2Actual').textContent = fmtF(fP2_a);
+
+  drawSchematic({RH,RL,Vout,RCOMP:RCOMP_std,CCOMP1:CCOMP1_std,CCOMP2:CCOMP2_std,Rff:Rff_std,Cff:Cff_std});
+}
+
+function drawSchematic(v){
+  const css = getComputedStyle(document.documentElement);
+  const stroke = css.getPropertyValue('--text').trim();
+  const accent = css.getPropertyValue('--accent').trim();
+  const accent2 = css.getPropertyValue('--accent-2').trim();
+  const muted = css.getPropertyValue('--muted').trim();
+
+  const svg = document.getElementById('schem');
+  svg.innerHTML = `
+  <g font-size="12" fill="${stroke}" stroke="${stroke}" stroke-width="1.5">
+    <line x1="60" y1="40" x2="60" y2="190"/>
+    <circle cx="60" cy="40" r="3" fill="${accent2}" stroke="none"/>
+    <text x="40" y="30" fill="${accent2}" stroke="none">Vout ${v.Vout.toFixed(2)}V</text>
+
+    <line x1="60" y1="70" x2="150" y2="70"/>
+    <rect x="150" y="58" width="60" height="24" fill="none"/>
+    <text x="158" y="74" stroke="none">Rff</text>
+    <text x="150" y="52" fill="${accent}" stroke="none">${fmtR(v.Rff)}</text>
+    <line x1="210" y1="70" x2="270" y2="70"/>
+
+    <line x1="60" y1="110" x2="180" y2="110"/>
+    <text x="150" y="103" fill="${accent2}" stroke="none">Cff ${fmtC(v.Cff)}</text>
+    <line x1="195" y1="100" x2="195" y2="120"/>
+    <line x1="203" y1="100" x2="203" y2="120"/>
+    <line x1="180" y1="110" x2="195" y2="110"/>
+    <line x1="203" y1="110" x2="270" y2="110"/>
+
+    <line x1="270" y1="55" x2="270" y2="125"/>
+    <line x1="270" y1="90" x2="330" y2="90"/>
+    <circle cx="330" cy="90" r="3.5" fill="${accent}" stroke="none"/>
+    <text x="306" y="76" fill="${accent}" stroke="none">FB</text>
+
+    <line x1="60" y1="150" x2="150" y2="150"/>
+    <rect x="150" y="138" width="60" height="24" fill="none"/>
+    <text x="158" y="154" stroke="none">R_H</text>
+    <text x="150" y="132" stroke="none">${fmtR(v.RH)}</text>
+    <line x1="210" y1="150" x2="330" y2="150"/>
+    <line x1="330" y1="90" x2="330" y2="150"/>
+
+    <line x1="330" y1="150" x2="330" y2="190"/>
+    <text x="336" y="175" stroke="none">R_L</text>
+    <text x="336" y="190" stroke="none">${fmtR(v.RL)}</text>
+    <line x1="330" y1="205" x2="330" y2="215"/>
+    <line x1="312" y1="215" x2="348" y2="215"/>
+    <line x1="318" y1="221" x2="342" y2="221"/>
+    <line x1="324" y1="227" x2="336" y2="227"/>
+
+    <path d="M370 60 L430 90 L370 120 Z" fill="none"/>
+    <line x1="330" y1="90" x2="370" y2="90"/>
+    <text x="378" y="94" fill="${muted}" stroke="none">EA</text>
+
+    <line x1="430" y1="90" x2="500" y2="90"/>
+    <circle cx="500" cy="90" r="3.5" fill="${accent2}" stroke="none"/>
+    <text x="478" y="76" fill="${accent2}" stroke="none">COMP</text>
+
+    <line x1="500" y1="90" x2="500" y2="40"/>
+    <line x1="500" y1="40" x2="330" y2="40"/>
+    <line x1="330" y1="40" x2="330" y2="90"/>
+
+    <text x="420" y="24" fill="${accent}" stroke="none">Rcomp ${fmtR(v.RCOMP)}</text>
+    <text x="420" y="66" fill="${accent2}" stroke="none">Ccomp1 ${fmtC(v.CCOMP1)}</text>
+
+    <line x1="500" y1="90" x2="500" y2="150"/>
+    <line x1="500" y1="150" x2="330" y2="150"/>
+    <text x="420" y="146" fill="${accent2}" stroke="none">Ccomp2 ${fmtC(v.CCOMP2)}</text>
+  </g>`;
+}
+
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark?'light':'dark');
+  document.getElementById('themeLabel').textContent = isDark?'Тёмная тема':'Светлая тема';
+  localStorage.setItem('jwh6346-theme', isDark?'light':'dark');
+  calc();
+}
+
+(function initTheme(){
+  const saved = localStorage.getItem('jwh6346-theme');
+  const theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeLabel').textContent = theme==='dark' ? 'Светлая тема' : 'Тёмная тема';
+})();
+
+calc();
+</script>
+</body>
+</html>

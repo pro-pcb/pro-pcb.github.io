@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Онлайн-калькулятор LM317 / LM337</title>
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script src="./vendor/prop-types.min.js"></script>
+<script src="./vendor/Recharts.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; background: #f0f0f0; margin: 0; padding: 0; }
+  .container { max-width: 1200px; margin: 20px auto; padding: 20px; background: white; border-radius: 10px; }
+  label { font-weight: bold; margin-top: 10px; display: block; }
+  input, select, button { margin-top: 5px; padding: 5px; }
+  .button-group button { margin-right: 5px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { useState, useMemo } = React;
+const { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } = Recharts;
+function LMxCalculator() {
+  const regulators = {
+    "LM317T": { vref: 1.25, iadj: 5e-5, imax: 1.5, dropout: 3, min_load: 0.01 },
+    "LM337T": { vref: 1.25, iadj: 5e-5, imax: 1.5, dropout: 3, min_load: 0.01 },
+    "LM317Z": { vref: 1.25, iadj: 5e-5, imax: 0.5, dropout: 3, min_load: 5e-3 },
+    "LM337Z": { vref: 1.25, iadj: 5e-5, imax: 0.5, dropout: 3, min_load: 5e-3 },
+    "LM317M": { vref: 1.25, iadj: 5e-5, imax: 0.5, dropout: 3, min_load: 5e-3 },
+    "LM337M": { vref: 1.25, iadj: 5e-5, imax: 0.5, dropout: 3, min_load: 5e-3 }
+  };
+  const E24 = [1, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+  const [reg, setReg] = useState("LM317T");
+  const [vout, setVout] = useState(5);
+  const [iload, setIload] = useState(100);
+  const [vin, setVin] = useState(12);
+  const [ambient, setAmbient] = useState(25);
+  const [thetaJA_nohs, setThetaJA_nohs] = useState(50);
+  const heatsinks = [
+    { name: "No \u0440\u0430\u0434\u0438\u0430\u0442\u043E\u0440", theta: null },
+    { name: "\u0420\u0430\u0434\u0438\u0430\u0442\u043E\u0440 20 \u0441\u043C\xB2", theta: 15 },
+    { name: "\u0420\u0430\u0434\u0438\u0430\u0442\u043E\u0440 50 \u0441\u043C\xB2", theta: 8 },
+    { name: "\u0420\u0430\u0434\u0438\u0430\u0442\u043E\u0440 100 \u0441\u043C\xB2", theta: 5 }
+  ];
+  const [selectedHeatsink, setSelectedHeatsink] = useState(0);
+  const capOptions = [0, 1e-6, 1e-5, 1e-4];
+  const [capSel, setCapSel] = useState(0);
+  const params = regulators[reg];
+  const vinMin = Math.max(vout + params.dropout, 0);
+  const vinMax = 40;
+  const vinStep = 1;
+  const clampVin = (val) => Math.round(Math.max(vinMin, Math.min(vinMax, val)) / vinStep) * vinStep;
+  const P_loss = useMemo(() => {
+    const iA = iload / 1e3;
+    const padj = params.iadj * Math.abs(vout);
+    return Math.max(0, vin - vout) * iA + padj;
+  }, [vin, vout, iload, params.iadj]);
+  const thermal = useMemo(() => {
+    const p = P_loss;
+    const tNoHS = ambient + p * thetaJA_nohs;
+    const hsTheta = heatsinks[selectedHeatsink].theta;
+    const tWithHS = hsTheta == null ? tNoHS : ambient + p * hsTheta;
+    return { p, tNoHS, tWithHS };
+  }, [P_loss, ambient, thetaJA_nohs, heatsinks, selectedHeatsink]);
+  const pickE24Closest = (value) => {
+    if (value <= 0) return 0;
+    let best = E24[0];
+    let bestv = Math.abs(best - value);
+    for (let d = -1; d <= 5; d++) for (let r of E24) {
+      const v = r * Math.pow(10, d);
+      const err = Math.abs(v - value);
+      if (err < bestv) {
+        bestv = err;
+        best = v;
+      }
+    }
+    return Math.round(best);
+  };
+  const fb = useMemo(() => {
+    const R1 = 240;
+    const Vref = params.vref;
+    const idealR2 = R1 * (vout / Vref - 1) - params.iadj * R1;
+    const R2 = pickE24Closest(idealR2 > 0 ? idealR2 : 0);
+    const Vout_actual = Vref * (1 + R2 / R1) + params.iadj * R2;
+    const Rload_req = vout / params.min_load;
+    const Rload_e24 = pickE24Closest(Rload_req);
+    return { R1, R2, Vout_actual: Number(Vout_actual.toFixed(3)), Rload_req: Math.round(Rload_req), Rload_e24 };
+  }, [vout, params.vref, params.iadj, params.min_load]);
+  const rrData = useMemo(() => {
+    const points = [];
+    const R1 = fb.R1;
+    const R2 = fb.R2 || 1e6;
+    const C = capOptions[capSel];
+    for (let k = 0; k < 200; k++) {
+      const logf = Math.log10(0.1) + (Math.log10(1e5) - Math.log10(0.1)) * (k / 199);
+      const f = Math.pow(10, logf);
+      const denom = Math.sqrt(1 + Math.pow(2 * Math.PI * f * R2 * C, 2));
+      const numer = 1 + R2 / R1;
+      const rr = 20 * Math.log10(numer / denom);
+      points.push({ f, rr });
+    }
+    return points;
+  }, [fb.R2, fb.R1, capSel]);
+  const chartData = rrData.map((p) => ({ freqNum: p.f, "RR, dB": Number(p.rr.toFixed(2)) }));
+  return /* @__PURE__ */ React.createElement("div", { className: "container" }, /* @__PURE__ */ React.createElement("h1", null, "\u041E\u043D\u043B\u0430\u0439\u043D-\u043A\u0430\u043B\u044C\u043A\u0443\u043B\u044F\u0442\u043E\u0440 LM317 / LM337"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "20px", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: "1", minWidth: "300px" } }, /* @__PURE__ */ React.createElement("label", null, "\u0420\u0435\u0433\u0443\u043B\u044F\u0442\u043E\u0440"), /* @__PURE__ */ React.createElement("select", { value: reg, onChange: (e) => setReg(e.target.value) }, Object.keys(regulators).map((k) => /* @__PURE__ */ React.createElement("option", { key: k, value: k }, k))), /* @__PURE__ */ React.createElement("label", null, "Vout (\u0412)"), /* @__PURE__ */ React.createElement("input", { type: "number", value: vout, onChange: (e) => setVout(Number(e.target.value)) }), /* @__PURE__ */ React.createElement("label", null, "Iload (\u043C\u0410)"), /* @__PURE__ */ React.createElement("input", { type: "number", value: iload, onChange: (e) => setIload(Number(e.target.value)) }), /* @__PURE__ */ React.createElement("label", null, "Vin (\u0412)"), /* @__PURE__ */ React.createElement("input", { type: "range", min: vinMin, max: vinMax, step: vinStep, value: clampVin(vin), onChange: (e) => setVin(clampVin(Number(e.target.value))) }), /* @__PURE__ */ React.createElement("div", null, "Vin = ", clampVin(vin), " \u0412"), /* @__PURE__ */ React.createElement("label", null, "\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u043E\u043A\u0440\u0443\u0436\u0430\u044E\u0449\u0435\u0439 \u0441\u0440\u0435\u0434\u044B"), /* @__PURE__ */ React.createElement("div", { className: "button-group" }, [25, 40, 70].map((t) => /* @__PURE__ */ React.createElement("button", { key: t, onClick: () => setAmbient(t), style: { background: ambient === t ? "#2b6cb0" : "#ccc", color: ambient === t ? "white" : "black" } }, t, "\xB0C")))), /* @__PURE__ */ React.createElement("div", { style: { flex: "1", minWidth: "300px" } }, /* @__PURE__ */ React.createElement("h2", null, "\u0420\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B"), /* @__PURE__ */ React.createElement("div", null, "P \u0440\u0430\u0441\u0441\u0435\u0438\u0432\u0430\u0435\u043C\u0430\u044F: ", thermal.p.toFixed(3), " W"), /* @__PURE__ */ React.createElement("div", null, "\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u0431\u0435\u0437 \u0440\u0430\u0434\u0438\u0430\u0442\u043E\u0440\u0430: ", thermal.tNoHS.toFixed(1), " \xB0C"), /* @__PURE__ */ React.createElement("div", null, "\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u0441 \u0440\u0430\u0434\u0438\u0430\u0442\u043E\u0440\u043E\u043C: ", thermal.tWithHS.toFixed(1), " \xB0C"), iload / 1e3 > params.imax && /* @__PURE__ */ React.createElement("div", { style: { color: "red" } }, "Iload ", iload, " \u043C\u0410 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 ", params.imax, " A"), vin - vout < params.dropout && /* @__PURE__ */ React.createElement("div", { style: { color: "red" } }, "Vin - Vout \u043C\u0435\u043D\u044C\u0448\u0435 dropout (", params.dropout, " \u0412)"), /* @__PURE__ */ React.createElement("div", null, "R1=", fb.R1, " \u03A9, R2=", fb.R2, " \u03A9, Vout=", fb.Vout_actual, " \u0412"), /* @__PURE__ */ React.createElement("div", null, "\u0420\u0435\u0437\u0438\u0441\u0442\u043E\u0440 \u043D\u0430\u0433\u0440\u0443\u0437\u043A\u0438=", fb.Rload_req, " \u03A9 (E24 ", fb.Rload_e24, " \u03A9)"))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "20px", height: "400px" } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, null, /* @__PURE__ */ React.createElement(LineChart, { data: chartData, margin: { top: 10, right: 30, left: 0, bottom: 20 } }, /* @__PURE__ */ React.createElement(XAxis, { dataKey: "freqNum", scale: "log", type: "number", domain: [0.1, 1e5], ticks: [1, 10, 100, 1e3, 1e4, 1e5], tickFormatter: (v) => v >= 1e3 ? v / 1e3 + "k" : v.toString().replace(/\.0+$/, "") }), /* @__PURE__ */ React.createElement(YAxis, { label: { value: "RR (dB)", angle: -90, position: "insideLeft" } }), /* @__PURE__ */ React.createElement(Tooltip, { formatter: (value, name) => [value, name], labelFormatter: (label) => `f = ${label} Hz` }), /* @__PURE__ */ React.createElement(Legend, null), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "RR, dB", dot: false, stroke: "#2b6cb0", strokeWidth: 2 })))));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(LMxCalculator, null));
+</script>
+</body>
+</html>

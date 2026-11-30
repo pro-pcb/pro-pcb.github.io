@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расширенный калькулятор для TPS54561</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7f9;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .input-section, .output-section {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #4a6491;
+            padding-bottom: 10px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input:focus, select:focus {
+            border-color: #4a6491;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(74, 100, 145, 0.2);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            border-left: 4px solid #4a6491;
+        }
+        
+        .result-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .result-value {
+            font-size: 18px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .result-formula {
+            font-size: 14px;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+        
+        .standard-value {
+            font-size: 14px;
+            color: #28a745;
+            margin-top: 5px;
+        }
+        
+        .warning {
+            font-size: 14px;
+            color: #dc3545;
+            margin-top: 5px;
+        }
+        
+        .diode-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .diode-table th, .diode-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        .diode-table th {
+            background-color: #f2f2f2;
+            font-weight: 600;
+        }
+        
+        .diode-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .formula-section {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .formula-group {
+            margin-bottom: 20px;
+        }
+        
+        .formula-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .formula {
+            font-family: 'Courier New', monospace;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin-bottom: 10px;
+        }
+        
+        .formula-desc {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Расширенный калькулятор для микросхемы TPS54561</h1>
+        <p class="description">Расчёт номиналов компонентов, КПД, тепловых потерь и рекомендации по диодам</p>
+    </header>
+    
+    <div class="container">
+        <div class="input-section">
+            <h2>Исходные параметры</h2>
+            
+            <div class="input-group">
+                <label for="vin">Входное напряжение (V<sub>IN</sub>), В</label>
+                <input type="number" id="vin" min="4.5" max="60" step="0.1" value="24">
+            </div>
+            
+            <div class="input-group">
+                <label for="vout">Выходное напряжение (V<sub>OUT</sub>), В</label>
+                <input type="number" id="vout" min="0.8" step="0.1" value="5">
+            </div>
+            
+            <div class="input-group">
+                <label for="iout">Максимальный выходной ток (I<sub>OUT</sub>), А</label>
+                <input type="number" id="iout" min="0.1" max="5" step="0.1" value="3">
+            </div>
+            
+            <div class="input-group">
+                <label for="fsw">Частота коммутации (f<sub>SW</sub>), кГц</label>
+                <input type="number" id="fsw" min="100" max="2500" step="100" value="400">
+            </div>
+            
+            <div class="input-group">
+                <label for="ripple">Коэффициент пульсаций тока (0.2–0.4)</label>
+                <input type="number" id="ripple" min="0.2" max="0.4" step="0.05" value="0.3">
+            </div>
+            
+            <div class="input-group">
+                <label for="vout_ripple">Допустимые пульсации выходного напряжения (ΔV<sub>OUT</sub>), мВ</label>
+                <input type="number" id="vout_ripple" min="10" max="100" step="5" value="50">
+            </div>
+            
+            <div class="input-group">
+                <label for="ta">Температура окружающей среды (T<sub>A</sub>), °C</label>
+                <input type="number" id="ta" min="0" max="50" step="5" value="25">
+            </div>
+            
+            <button onclick="calculate()">Рассчитать</button>
+        </div>
+        
+        <div class="output-section">
+            <h2>Результаты расчёта</h2>
+            
+            <div class="result-item">
+                <div class="result-title">Верхний резистор делителя (R1)</div>
+                <div class="result-value" id="r1-result">-</div>
+                <div class="result-formula" id="r1-formula"></div>
+                <div class="standard-value" id="r1-standard"></div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Нижний резистор делителя (R2)</div>
+                <div class="result-value">10 кОм</div>
+                <div class="result-formula">Рекомендуемое значение</div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Индуктивность (L)</div>
+                <div class="result-value" id="l-result">-</div>
+                <div class="result-formula" id="l-formula"></div>
+                <div class="standard-value" id="l-standard"></div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Ток дросселя (I<sub>L</sub>)</div>
+                <div class="result-value" id="il-result">-</div>
+                <div class="result-formula" id="il-formula"></div>
+                <div class="standard-value">Рекомендуемый ток насыщения: ≥125% от максимального тока</div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Задающий резистор частоты (R<sub>RT</sub>)</div>
+                <div class="result-value" id="rt-result">-</div>
+                <div class="result-formula" id="rt-formula"></div>
+                <div class="standard-value" id="rt-standard"></div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Выходная емкость (C<sub>OUT</sub>)</div>
+                <div class="result-value" id="cout-result">-</div>
+                <div class="result-formula" id="cout-formula"></div>
+                <div class="standard-value">Рекомендуется использовать керамические конденсаторы с низким ESR</div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Коэффициент полезного действия (КПД)</div>
+                <div class="result-value" id="efficiency-result">-</div>
+                <div class="result-formula" id="efficiency-formula"></div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Тепловые потери</div>
+                <div class="result-value" id="losses-result">-</div>
+                <div class="result-formula" id="losses-formula"></div>
+                <div class="warning" id="thermal-warning"></div>
+            </div>
+            
+            <div class="result-item">
+                <div class="result-title">Рекомендуемые диоды</div>
+                <table class="diode-table">
+                    <thead>
+                        <tr>
+                            <th>Модель</th>
+                            <th>Ток (А)</th>
+                            <th>Напряжение (В)</th>
+                            <th>Прямое падение (В)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="diodes-table">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="formula-section">
+        <h2>Используемые формулы</h2>
+        
+        <div class="formula-group">
+            <div class="formula-title">Расчёт резисторов делителя напряжения</div>
+            <div class="formula">V<sub>OUT</sub> = V<sub>REF</sub> × (1 + R1/R2), где V<sub>REF</sub> = 0.8 В</div>
+            <div class="formula">R1 = R2 × (V<sub>OUT</sub>/V<sub>REF</sub> - 1)</div>
+            <div class="formula-desc">Рекомендуемое значение R2 = 10 кОм</div>
+        </div>
+        
+        <div class="formula-group">
+            <div class="formula-title">Расчёт индуктивности</div>
+            <div class="formula">L = V<sub>OUT</sub> × (V<sub>IN_MAX</sub> - V<sub>OUT</sub>) / (ΔI<sub>L</sub> × f<sub>SW</sub> × V<sub>IN_MAX</sub>)</div>
+            <div class="formula-desc">ΔI<sub>L</sub> = I<sub>OUT</sub> × коэффициент пульсаций тока (обычно 20-40%) [citation:2]</div>
+        </div>
+        
+        <div class="formula-group">
+            <div class="formula-title">Расчёт задающего резистора частоты</div>
+            <div class="formula">R<sub>RT</sub> (кОм) ≈ 14100 / f<sub>SW</sub> (кГц)</div>
+        </div>
+        
+        <div class="formula-group">
+            <div class="formula-title">Расчёт выходной ёмкости</div>
+            <div class="formula">C<sub>OUT</sub> ≥ ΔI<sub>L</sub> / (8 × f<sub>SW</sub> × ΔV<sub>OUT</sub>)</div>
+            <div class="formula-desc">ESR ≤ ΔV<sub>OUT</sub> / ΔI<sub>L</sub></div>
+        </div>
+        
+        <div class="formula-group">
+            <div class="formula-title">Расчёт потерь мощности</div>
+            <div class="formula">P<sub>LOSS</sub> = P<sub>SW</sub> + P<sub>COND</sub> + P<sub>GATE</sub> + P<sub>DIODE</sub> + P<sub>INDUCTOR</sub></div>
+            <div class="formula-desc">P<sub>SW</sub> = V<sub>IN</sub> × f<sub>SW</sub> × I<sub>OUT</sub> × t<sub>RISE</sub> [citation:1]</div>
+            <div class="formula-desc">P<sub>DIODE</sub> = V<sub>F</sub> × I<sub>OUT</sub> × (1 - D), где D - коэффициент заполнения</div>
+        </div>
+        
+        <div class="formula-group">
+            <div class="formula-title">Расчёт КПД</div>
+            <div class="formula">η = P<sub>OUT</sub> / (P<sub>OUT</sub> + P<sub>LOSS</sub>) × 100%</div>
+            <div class="formula-desc">P<sub>OUT</sub> = V<sub>OUT</sub> × I<sub>OUT</sub></div>
+        </div>
+        
+        <div class="formula-group">
+            <div class="formula-title">Тепловой расчёт</div>
+            <div class="formula">T<sub>J</sub> = T<sub>A</sub> + (R<sub>θJA</sub> × P<sub>LOSS</sub>)</div>
+            <div class="formula-desc">R<sub>θJA</sub> - тепловое сопротивление переход-окружающая среда (~32.4°C/Вт для TO-220) [citation:6]</div>
+            <div class="formula-desc">T<sub>J</sub> должна оставаться ниже 125°C для надёжной работы [citation:3]</div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Данный калькулятор предоставляет ориентировочные значения на основе документации Texas Instruments для микросхемы TPS54561.</p>
+        <p>Для окончательного проектирования рекомендуется использовать специализированные инструменты и консультироваться с официальной документацией.</p>
+    </footer>
+
+    <script>
+        // Рекомендуемые диоды для TPS54561
+        const recommendedDiodes = [
+            { model: "SS5H10-E3/61", current: 5, voltage: 100, vf: 0.7, description: "Диод Шоттки, 5А, 100В" },
+            { model: "MBRS5100T3G", current: 5, voltage: 100, vf: 0.72, description: "Диод Шоттки, 5А, 100В" },
+            { model: "B540C-13-F", current: 5, voltage: 40, vf: 0.49, description: "Диод Шоттки, 5А, 40В (для низковольтных применений)" },
+            { model: "SS3H9-E3/61", current: 3, voltage: 40, vf: 0.5, description: "Диод Шоттки, 3А, 40В" },
+            { model: "1N5822G", current: 3, voltage: 40, vf: 0.525, description: "Диод Шоттки, 3А, 40В" }
+        ];
+        
+        function calculate() {
+            // Получаем значения из полей ввода
+            const vin = parseFloat(document.getElementById('vin').value);
+            const vout = parseFloat(document.getElementById('vout').value);
+            const iout = parseFloat(document.getElementById('iout').value);
+            const fsw = parseFloat(document.getElementById('fsw').value);
+            const rippleFactor = parseFloat(document.getElementById('ripple').value);
+            const voutRipple = parseFloat(document.getElementById('vout_ripple').value) / 1000; // Переводим мВ в В
+            const ta = parseFloat(document.getElementById('ta').value);
+            
+            // Константы
+            const vref = 0.8; // Опорное напряжение
+            const r2 = 10000; // Рекомендуемое значение R2 (10 кОм)
+            const trise = 4.9e-9; // Время нарастания (4.9 нс) [citation:1]
+            const rja = 32.4; // Тепловое сопротивление переход-окружающая среда (°C/Вт) [citation:6]
+            const vf = 0.7; // Прямое падение напряжения на диоде (примерное значение)
+            
+            // 1. Расчёт резисторов делителя
+            const r1 = r2 * (vout / vref - 1);
+            const r1Standard = findStandardResistor(r1);
+            
+            // 2. Расчёт индуктивности
+            const deltaIL = iout * rippleFactor;
+            const inductance = (vout * (vin - vout)) / (deltaIL * fsw * 1000 * vin);
+            const inductanceStandard = findStandardInductor(inductance * 1000000); // Переводим в мкГн
+            
+            // 3. Расчёт тока дросселя
+            const ilMax = iout + deltaIL/2;
+            const ilMin = iout - deltaIL/2;
+            
+            // 4. Расчёт задающего резистора частоты
+            const rtResistor = 14100 / fsw;
+            const rtStandard = findStandardResistor(rtResistor * 1000); // Переводим в Омы
+            
+            // 5. Расчёт выходной ёмкости
+            const cout = deltaIL / (8 * fsw * 1000 * voutRipple);
+            const esr = voutRipple / deltaIL;
+            
+            // 6. Расчёт потерь мощности и КПД
+            const dutyCycle = vout / vin; // Коэффициент заполнения
+            const pout = vout * iout;
+            const pin = pout / 0.85; // Начальное предположение о КПД 85%
+            
+            // Потери на переключение [citation:1]
+            const psw = vin * fsw * 1000 * iout * trise;
+            
+            // Потери на диоде
+            const pdiode = vf * iout * (1 - dutyCycle);
+            
+            // Другие потери (оценочные)
+            const pcond = 0.15 * pout; // Потери на проводимость
+            const pgate = 0.05 * pout; // Потери на управление
+            const pinductor = 0.05 * pout; // Потери в дросселе
+            
+            // Суммарные потери
+            const ploss = psw + pdiode + pcond + pgate + pinductor;
+            
+            // КПД
+            const efficiency = (pout / (pout + ploss)) * 100;
+            
+            // Температура перехода
+            const tj = ta + (rja * ploss);
+            
+            // Вывод результатов
+            document.getElementById('r1-result').textContent = formatValue(r1, 2) + ' Ом';
+            document.getElementById('r1-formula').textContent = `R1 = 10к × (${vout}В / 0.8В - 1) = ${formatValue(r1, 2)} Ом`;
+            document.getElementById('r1-standard').textContent = `Стандартное значение: ${r1Standard} Ом`;
+            
+            document.getElementById('l-result').textContent = formatValue(inductance * 1000000, 2) + ' мкГн';
+            document.getElementById('l-formula').textContent = `L = ${vout}В × (${vin}В - ${vout}В) / (${formatValue(deltaIL, 2)}А × ${fsw}кГц × ${vin}В) = ${formatValue(inductance * 1000000, 2)} мкГн`;
+            document.getElementById('l-standard').textContent = `Стандартное значение: ${inductanceStandard} мкГн`;
+            
+            document.getElementById('il-result').textContent = `Макс.: ${formatValue(ilMax, 2)}А, Мин.: ${formatValue(ilMin, 2)}А, Пультации: ${formatValue(deltaIL, 2)}А`;
+            document.getElementById('il-formula').textContent = `I<sub>L_MAX</sub> = ${iout}А + ${formatValue(deltaIL/2, 2)}А = ${formatValue(ilMax, 2)}А, I<sub>L_MIN</sub> = ${iout}А - ${formatValue(deltaIL/2, 2)}А = ${formatValue(ilMin, 2)}А`;
+            
+            document.getElementById('rt-result').textContent = formatValue(rtResistor, 2) + ' кОм';
+            document.getElementById('rt-formula').textContent = `RRT = 14100 / ${fsw}кГц = ${formatValue(rtResistor, 2)} кОм`;
+            document.getElementById('rt-standard').textContent = `Стандартное значение: ${formatValue(rtStandard/1000, 2)} кОм`;
+            
+            document.getElementById('cout-result').textContent = `≥ ${formatValue(cout * 1000000, 2)} мкФ (ESR ≤ ${formatValue(esr * 1000, 2)} мОм)`;
+            document.getElementById('cout-formula').textContent = `COUT ≥ ${formatValue(deltaIL, 2)}А / (8 × ${fsw}кГц × ${formatValue(voutRipple*1000, 2)}мВ) = ${formatValue(cout * 1000000, 2)} мкФ`;
+            
+            document.getElementById('efficiency-result').textContent = formatValue(efficiency, 2) + '%';
+            document.getElementById('efficiency-formula').textContent = `η = ${formatValue(pout, 2)}Вт / (${formatValue(pout, 2)}Вт + ${formatValue(ploss, 2)}Вт) × 100% = ${formatValue(efficiency, 2)}%`;
+            
+            document.getElementById('losses-result').textContent = `Суммарные потери: ${formatValue(ploss, 2)}Вт, Температура перехода: ${formatValue(tj, 2)}°C`;
+            document.getElementById('losses-formula').textContent = `P<sub>LOSS</sub> = P<sub>SW</sub> (${formatValue(psw, 2)}Вт) + P<sub>DIODE</sub> (${formatValue(pdiode, 2)}Вт) + P<sub>COND</sub> (${formatValue(pcond, 2)}Вт) + P<sub>GATE</sub> (${formatValue(pgate, 2)}Вт) + P<sub>INDUCTOR</sub> (${formatValue(pinductor, 2)}Вт)`;
+            
+            if (tj > 125) {
+                document.getElementById('thermal-warning').textContent = 'ВНИМАНИЕ: Температура перехода превышает 125°C! Необходимо улучшить теплоотвод.';
+            } else {
+                document.getElementById('thermal-warning').textContent = 'Температура перехода в допустимых пределах.';
+            }
+            
+            // Заполняем таблицу диодов
+            const diodesTable = document.getElementById('diodes-table');
+            diodesTable.innerHTML = '';
+            
+            // Фильтруем диоды по току и напряжению
+            const suitableDiodes = recommendedDiodes.filter(diode => 
+                diode.current >= iout && diode.voltage >= vin * 1.2
+            );
+            
+            // Выбираем три лучших диода с наименьшим прямым падением
+            const bestDiodes = suitableDiodes
+                .sort((a, b) => a.vf - b.vf)
+                .slice(0, 3);
+            
+            // Добавляем диоды в таблицу
+            bestDiodes.forEach(diode => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${diode.model}</td>
+                    <td>${diode.current} А</td>
+                    <td>${diode.voltage} В</td>
+                    <td>${diode.vf} В</td>
+                `;
+                diodesTable.appendChild(row);
+            });
+            
+            // Если нет подходящих диодов
+            if (bestDiodes.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="4">Не найдено подходящих диодов. Увеличьте запас по току или напряжению.</td>';
+                diodesTable.appendChild(row);
+            }
+        }
+        
+        // Функция для форматирования чисел
+        function formatValue(value, decimals) {
+            return value.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        }
+        
+        // Функция для поиска стандартного значения резистора из ряда E24
+        function findStandardResistor(value) {
+            const e24 = [10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91,
+                100, 110, 120, 130, 150, 160, 180, 200, 220, 240, 270, 300, 330, 360, 390, 430, 470, 510, 560, 620, 680, 750, 820, 910,
+                1000, 1100, 1200, 1300, 1500, 1600, 1800, 2000, 2200, 2400, 2700, 3000, 3300, 3600, 3900, 4300, 4700, 5100, 5600, 6200, 6800, 7500, 8200, 9100,
+                10000, 11000, 12000, 13000, 15000, 16000, 18000, 20000, 22000, 24000, 27000, 30000, 33000, 36000, 39000, 43000, 47000, 51000, 56000, 62000, 68000, 75000, 82000, 91000,
+                100000, 110000, 120000, 130000, 150000, 160000, 180000, 200000, 220000, 240000, 270000, 300000, 330000, 360000, 390000, 430000, 470000, 510000, 560000, 620000, 680000, 750000, 820000, 910000,
+                1000000];
+            
+            let closest = e24[0];
+            for (let i = 0; i < e24.length; i++) {
+                if (Math.abs(e24[i] - value) < Math.abs(closest - value)) {
+                    closest = e24[i];
+                }
+            }
+            return closest;
+        }
+        
+        // Функция для поиска стандартного значения индуктивности
+        function findStandardInductor(value) {
+            const inductors = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2, 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82,
+                100, 120, 150, 180, 220, 270, 330, 390, 470, 560, 680, 820, 1000, 1200, 1500, 1800, 2200, 2700, 3300, 3900, 4700, 5600, 6800, 8200,
+                10000, 12000, 15000, 18000, 22000, 27000, 33000, 39000, 47000, 56000, 68000, 82000, 100000];
+            
+            let closest = inductors[0];
+            for (let i = 0; i < inductors.length; i++) {
+                if (Math.abs(inductors[i] - value) < Math.abs(closest - value)) {
+                    closest = inductors[i];
+                }
+            }
+            return closest;
+        }
+        
+        // Выполняем расчет при загрузке страницы
+        window.onload = calculate;
+    </script>
+</body>
+</html>

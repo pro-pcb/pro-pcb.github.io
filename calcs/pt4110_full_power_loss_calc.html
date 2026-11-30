@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>PT4110 Расширенный калькулятор</title>
+<script src="./vendor/plotly.min.js"></script>
+<style>
+body { font-family: Arial; margin: 20px; max-width: 1200px; }
+.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px; }
+label { font-size: 13px; }
+input, select { width: 100%; padding: 6px; }
+.plots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.full { grid-column: 1/-1; }
+button { padding: 8px 12px; }
+.pre { background:#f7f7f7; padding:8px; border-radius:6px; }
+</style>
+</head>
+<body>
+<h2>LED драйвер PT4110. Расширенный калькулятор — полные тепловые потери</h2>
+<div class="controls">
+  <div><label>VIN (V)</label><input id="vin" type="number" value="3.3" step="0.1" min="2.7" max="5.5"></div>
+  <div><label>N_LED</label><input id="n_led" type="number" value="8" step="1" min="1" max="12"></div>
+  <div><label>Vf (V)</label><input id="vf" type="number" value="3.2" step="0.05" min="1.8" max="4.5"></div>
+  <div><label>I_LED (mA)</label><input id="i_led" type="number" value="180" step="1" min="1" max="2000"></div>
+
+  <div><label>Индуктивность L (µH, ряд E6)</label>
+    <select id="L_select"></select>
+  </div>
+  <div><label>Сопротивление дросселя DCR R_L (Ω)</label><input id="R_L" type="number" value="0.05" step="0.001" min="0" max="5"></div>
+  <div><label>Частота переключения f (Hz)</label><input id="f" type="number" value="1200000" step="10000" min="100000" max="2000000"></div>
+  <div><label>R_ds(on) MOSFET (Ω)</label><input id="Rds" type="number" value="0.5" step="0.01" min="0" max="10"></div>
+
+  <div><label>Rsense (Ω)</label><input id="Rsense" type="number" value="1.6" step="0.001" min="0" max="1"></div>
+  <div><label>t_sw (ns) — переключение MOSFET</label><input id="tsw" type="number" value="30" step="1" min="1" max="500"></div>
+  <div><label>Другие потери (%)</label><input id="other_pct" type="number" value="5" step="0.5" min="0" max="50"></div>
+  <div><label>Выбор диода</label>
+    <select id="diode_select">
+      <option value="SS14">SS14</option>
+      <option value="SS24">SS24</option>
+      <option value="SS34">SS34</option>
+      <option value="B560">B560</option>
+      <option value="PDS720-13">PDS720-13</option>
+    </select>
+  </div>
+
+  <div style="grid-column: span 2"><label>&nbsp;</label><button onclick="updateAll()">Обновить расчёты и графики</button></div>
+</div>
+
+<div id="results" style="margin-bottom:14px"></div>
+<div class="pre" id="breakdown" style="margin-bottom:14px;display:block;"></div>
+
+<div class="plots">
+  <div id="plot1"></div>
+  <div id="plot2"></div>
+  <div id="plot3" class="full"></div>
+  <div id="plot4"></div>
+  <div id="plot5"></div>
+  <div id="plot6" class="full"></div>
+  <div id="plot7" class="full"></div>
+  <div id="plot8" class="full"></div>
+  <div id="plot9" class="full"></div>
+</div>
+
+<script>
+// constants
+const Vfb = 0.3;
+const E6 = [1, 1.5, 2.2, 3.3, 4.7, 6.8];
+const L_options = [];
+for (let exp = 0; exp <= 3; exp++) { E6.forEach(val => L_options.push(val*Math.pow(10, exp))); }
+const L_select = document.getElementById('L_select');
+L_options.forEach(l => { let opt = document.createElement('option'); opt.value=l; opt.text=l; L_select.add(opt); });
+L_select.value = 10;
+
+// diode parameter map (Vf_ref, I_ref, r_d)
+const diode_params = {
+  SS14: { Vf_ref: 0.35, I_ref: 1.0, r_d: 0.02 },
+  SS24: { Vf_ref: 0.35, I_ref: 1.0, r_d: 0.02 },
+  SS34: { Vf_ref: 0.38, I_ref: 1.0, r_d: 0.03 },
+  B560: { Vf_ref: 0.45, I_ref: 1.0, r_d: 0.04 },
+  "PDS720-13": { Vf_ref: 0.55, I_ref: 1.0, r_d: 0.05 }
+};
+
+function diodeVfAtCurrent(key, I_A){
+  const p = diode_params[key];
+  if(!p) return 0.5;
+  return p.Vf_ref + p.r_d * (I_A - p.I_ref);
+}
+
+function compute(vin, n_led, vf, i_led_mA, L_uH, f, R_L, Rds, Rsense, tsw_ns, other_pct, diode){
+  const I_led = i_led_mA/1000; // A
+  const L = L_uH*1e-6;
+  const Vout = n_led*vf + 0.5;
+  const Rfb = Vfb / I_led;
+  const D = Vout>vin ? 1 - vin/Vout : 0;
+  const deltaI = (vin * D) / (L * f);
+  const Ipeak = I_led + deltaI/2;
+  // RMS current in inductor: DC + ripple RMS component (triangular ripple: rms = deltaI/sqrt(12))
+  const Iripple_rms = deltaI / Math.sqrt(12);
+  const I_L_rms = Math.sqrt(I_led*I_led + Iripple_rms*Iripple_rms);
+
+  // Losses
+  // 1) DCR loss in inductor
+  const P_dcr = I_L_rms * I_L_rms * R_L;
+  // 2) Diode conduction loss (average) - use Vf dependent on current
+  const Vf_diode = diodeVfAtCurrent(diode, I_led);
+  const P_diode = Vf_diode * I_led;
+  // 3) MOSFET conduction loss (assuming MOSFET carries inductor current during Ton)
+  const P_mos_cond = I_L_rms * I_L_rms * Rds;
+  // 4) MOSFET switching loss (approx): 0.5 * Vin * Ipeak * f * t_sw
+  const t_sw = tsw_ns * 1e-9;
+  const P_mos_switch = 0.5 * vin * Ipeak * f * t_sw;
+  // 5) Sense resistor loss
+  const P_sense = I_led * I_led * Rsense;
+  // 6) Other losses as percent of LED power
+  const P_led = Vout * I_led;
+  const P_other = (other_pct/100) * P_led;
+
+  const P_loss = P_dcr + P_diode + P_mos_cond + P_mos_switch + P_sense + P_other;
+  const P_in = P_led + P_loss;
+  const efficiency = P_led / P_in * 100;
+  const I_in = P_in / vin;
+
+  return {
+    Rfb, Vout, D, deltaI, Ipeak, Iripple_rms, I_L_rms,
+    P_led, P_dcr, P_diode, P_mos_cond, P_mos_switch, P_sense, P_other, P_loss, P_in, I_in, efficiency
+  };
+}
+
+function updateAll(){
+  const vin = parseFloat(document.getElementById('vin').value);
+  const n_led = parseInt(document.getElementById('n_led').value);
+  const vf = parseFloat(document.getElementById('vf').value);
+  const i_led = parseFloat(document.getElementById('i_led').value);
+  const L = parseFloat(document.getElementById('L_select').value);
+  const R_L = parseFloat(document.getElementById('R_L').value);
+  const f = parseFloat(document.getElementById('f').value);
+  const Rds = parseFloat(document.getElementById('Rds').value);
+  const Rsense = parseFloat(document.getElementById('Rsense').value);
+  const tsw = parseFloat(document.getElementById('tsw').value);
+  const other_pct = parseFloat(document.getElementById('other_pct').value);
+  const diode = document.getElementById('diode_select').value;
+
+  const r = compute(vin,n_led,vf,i_led,L,f,R_L,Rds,Rsense,tsw,other_pct,diode);
+
+  document.getElementById('results').innerHTML = `<b>Rfb</b>: ${r.Rfb.toFixed(2)} Ω | <b>Vout</b>: ${r.Vout.toFixed(2)} V | <b>D</b>: ${(r.D*100).toFixed(1)} % | <b>ΔI</b>: ${(r.deltaI*1000).toFixed(2)} mA | <b>Ipeak</b>: ${r.Ipeak.toFixed(3)} A | <b>P_in</b>: ${r.P_in.toFixed(3)} W | <b>Efficiency</b>: ${r.efficiency.toFixed(1)} %`;
+
+  document.getElementById('breakdown').innerHTML = `
+    <b>Разбивка потерь (Вт):</b><br>
+    P_LED = ${r.P_led.toFixed(4)} W<br>
+    P_dcr (индуктивность) = ${r.P_dcr.toFixed(4)} W<br>
+    P_diode = ${r.P_diode.toFixed(4)} W<br>
+    P_mos_cond (MOSFET conduction) = ${r.P_mos_cond.toFixed(4)} W<br>
+    P_mos_switch (MOSFET switching) = ${r.P_mos_switch.toFixed(5)} W<br>
+    P_sense = ${r.P_sense.toFixed(5)} W<br>
+    P_other = ${r.P_other.toFixed(4)} W<br>
+    <b>Итого потерь P_loss = ${r.P_loss.toFixed(4)} W</b>
+  `;
+
+  // Recompute grids for heatmaps (P_in and efficiency) across VIN and L ±2x
+  const L_grid = [];
+  for(let i=-2;i<=2;i++){ L_grid.push(L*Math.pow(2,i)); }
+  const vin_grid = [];
+  for(let i=0;i<50;i++){ vin_grid.push(2.7 + i*(5.5-2.7)/49); }
+  const z = [];
+  const z_eff = [];
+  L_grid.forEach(Lval=>{
+    const row=[];
+    const row_eff=[];
+    vin_grid.forEach(vv=>{
+      const c = compute(vv,n_led,vf,i_led,Lval,f,R_L,Rds,Rsense,tsw,other_pct,diode);
+      row.push(c.P_in);
+      row_eff.push(c.efficiency);
+    });
+    z.push(row);
+    z_eff.push(row_eff);
+  });
+
+  Plotly.newPlot('plot8',[{z:z,x:vin_grid,y:L_grid,type:'heatmap',colorscale:'Viridis'}],{title:'Потребляемая мощность, Вт от входного напряжения (Vin) и индуктивности (L)',xaxis:{title:'VIN (V)'},yaxis:{title:'L (µH)'}});
+  Plotly.newPlot('plot9',[{z:z_eff,x:vin_grid,y:L_grid,type:'heatmap',colorscale:'Viridis'}],{title:'КПД (%) от входного нарпяжения (Vin) и индуктивности (L)',xaxis:{title:'VIN (V)'},yaxis:{title:'L (µH)'}});
+
+  // Keep other plots simple: Ipeak vs L and deltaI vs f for visual aid
+  const Ls = Array.from({length:200}, (_,i)=>1 + i*(99/199));
+  const Ipeaks = Ls.map(Lv=>compute(vin,n_led,vf,i_led,Lv,f,R_L,Rds,Rsense,tsw,other_pct,diode).Ipeak);
+  Plotly.newPlot('plot1',[{x:Ls,y:Ipeaks,mode:'lines'}],{title:'Пиковый ток Ipeak (A) от индуктивности L (µH)',xaxis:{title:'L, µH'},yaxis:{title:'Ipeak, A'}});
+
+  const freqs = Array.from({length:200}, (_,i)=>100e3 + i*(1.9e6/199));
+  const deltaIs = freqs.map(ff=>compute(vin,n_led,vf,i_led,L,ff,R_L,Rds,Rsense,tsw,other_pct,diode).deltaI*1000);
+  Plotly.newPlot('plot2',[{x:freqs.map(x=>x/1e3),y:deltaIs,mode:'lines'}],{title:'ΔI (mA) от частоты преобразования (kHz)',xaxis:{title:'Fsw, kHz'},yaxis:{title:'ΔI (mA)'}});
+
+  const vins = Array.from({length:150}, (_,i)=>2.8 + i*(2.7/149));
+  const effs = vins.map(vv=>compute(vv,n_led,vf,i_led,L,f,R_L,Rds,Rsense,tsw,other_pct,diode).efficiency);
+  Plotly.newPlot('plot3',[{x:vins,y:effs,mode:'lines'}],{title:'КПД % от Vin',xaxis:{title:'Vin, V'},yaxis:{title:'Efficiency, %'}});
+
+  const Ns = Array.from({length:11}, (_,i)=>i+1);
+  const Vouts = Ns.map(N=>compute(vin,N,vf,i_led,L,f,R_L,Rds,Rsense,tsw,other_pct,diode).Vout);
+  Plotly.newPlot('plot4',[{x:Ns,y:Vouts,mode:'lines+markers'}],{title:'Напряжение на выходе Vout от количества LED',xaxis:{title:'Кол-во LED'},yaxis:{title:'Vout, V'}});
+
+  // Heatmap of P_loss components (stacked per component is complex — show total losses vs VIN for chosen L)
+  const losses = ['P_dcr','P_diode','P_mos_cond','P_mos_switch','P_sense','P_other'];
+  const comp_data = {};
+  losses.forEach(k=>comp_data[k]=[]);
+  vin_grid.forEach(vv=>{
+    const c = compute(vv,n_led,vf,i_led,L,f,R_L,Rds,Rsense,tsw,other_pct,diode);
+    losses.forEach(k=>comp_data[k].push(c[k]));
+  });
+  const traces = losses.map(k=>({x:vin_grid,y:comp_data[k],name:k,type:'scatter',stackgroup:'one'}));
+  Plotly.newPlot('plot5',traces,{title:'Разбивка потерь vs VIN (для выбранного L)',xaxis:{title:'Vin, V'},yaxis:{title:'Потери, W'}});
+
+  // Inductor current waveform
+  const p = compute(vin,n_led,vf,i_led,L,f,R_L,Rds,Rsense,tsw,other_pct,diode);
+  const T = 1/f;
+  const points = 1000;
+  const t = Array.from({length:points}, (_,i)=>i*(T/points)*1e6);
+  const IL = [];
+  const I_led_A = i_led/1000;
+  for(let i=0;i<points;i++){
+    const tk = i*(T/points);
+    if (tk <= p.D*T) IL.push(I_led_A + (vin/(L*1e-6))*tk);
+    else IL.push(I_led_A + (vin/(L*1e-6))*p.D*T + ((vin - p.Vout)/(L*1e-6))*(tk - p.D*T));
+  }
+  Plotly.newPlot('plot7',[{x:t,y:IL,mode:'lines'}],{title:'Ток в дросселе (один период) µs',xaxis:{title:'µs'},yaxis:{title:'I (A)'}});
+}
+
+updateAll();
+</script>
+</body>
+</html>

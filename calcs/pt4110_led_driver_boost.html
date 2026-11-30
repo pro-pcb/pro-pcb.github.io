@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Расширенный калькулятор PT4110</title>
+<style>
+  body { font-family: Arial; margin:20px; max-width: 800px; }
+  label { display:block; margin:8px 0 4px; }
+  input { width:140px; padding:4px; }
+  button { margin-top:15px; padding:10px 15px; }
+  .result { margin-top:20px; padding:15px; background:#f3f3f3; border-radius:6px; }
+  .warn { color:red; font-weight:bold; }
+  .ok { color:green; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<h2>Расширенный калькулятор параметров для PT4110</h2>
+
+<label>Входное напряжение VIN (В):</label>
+<input type="number" id="vin" value="3.7" step="0.1">
+
+<label>Количество светодиодов в серии N_LED:</label>
+<input type="number" id="n_led" value="4" step="1">
+
+<label>Падение напряжения на одном светодиоде Vf (В):</label>
+<input type="number" id="vf" value="3.2" step="0.05">
+
+<label>Желаемый ток LED (мА):</label>
+<input type="number" id="i_led" value="20" step="1">
+
+<label>Индуктивность L (мкГн):</label>
+<input type="number" id="ind" value="10" step="1">
+
+<label>Частота преобразователя (Гц):</label>
+<input type="number" id="freq" value="1000000" step="100000">
+
+<button onclick="calc()">Рассчитать</button>
+
+<div class="result" id="out"></div>
+
+<script>
+function calc() {
+  const vin = parseFloat(document.getElementById('vin').value);
+  const n_led = parseInt(document.getElementById('n_led').value);
+  const vf = parseFloat(document.getElementById('vf').value);
+  const i_led_mA = parseFloat(document.getElementById('i_led').value);
+  const L_uH = parseFloat(document.getElementById('ind').value);
+  const freq = parseFloat(document.getElementById('freq').value);
+
+  const i_led = i_led_mA / 1000;
+  const L = L_uH * 1e-6;
+
+  // PT4110 reference voltage
+  const Vfb = 0.30;
+
+  // Feedback resistor
+  const Rfb = Vfb / i_led;
+
+  // Output voltage
+  const Vout = n_led * vf + 0.5;
+
+  // Duty cycle estimation for boost
+  const D = 1 - (vin / Vout);
+
+  // Ripple current (ΔI)
+  const deltaI = (vin * D) / (L * freq);
+
+  // Peak inductor current
+  const Ipeak = i_led + deltaI / 2;
+
+  // Limit
+  const Imax = 1.2;
+
+  let status;
+  if (Ipeak > Imax) {
+    status = `<span class='warn'>⚠ Пиковый ток ${Ipeak.toFixed(2)} A превышает лимит PT4110 (1.2 A) – нужно увеличить L!</span>`;
+  } else {
+    status = `<span class='ok'>✓ Пиковый ток в норме (${Ipeak.toFixed(2)} A)</span>`;
+  }
+
+  // Diode recommendation
+  let diode;
+  if (Ipeak < 0.5) diode = "SS14, SS16, PMEG4010";
+  else if (Ipeak < 1.0) diode = "SS24, SS26, PMEG6010";
+  else diode = "SS34, PMEG6020";
+
+  document.getElementById('out').innerHTML = `
+    <h3>Результаты расчёта</h3>
+    <b>Сопротивление R_FB:</b> ${Rfb.toFixed(2)} Ω<br>
+    <b>Выходное напряжение Vout:</b> ${Vout.toFixed(2)} В<br>
+    <b>Рабочий цикл D:</b> ${(D * 100).toFixed(1)}%<br>
+    <b>Пульсация тока ΔI:</b> ${ (deltaI * 1000).toFixed(1) } мА<br>
+    <b>Пиковый ток дросселя:</b> ${Ipeak.toFixed(2)} A<br><br>
+    ${status}<br><br>
+    <b>Рекомендуемый диод Шоттки:</b> ${diode}<br>
+    <b>Рекомендация:</b> выбирайте дроссель с током насыщения ≥ ${(Ipeak * 1.3).toFixed(2)} A<br>
+  `;
+}
+</script>
+
+</body>
+</html>

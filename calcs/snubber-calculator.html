@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор дамперной цепочки</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=boska@500,700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --text-2xl: clamp(2rem, 1.2rem + 2.5vw, 3.5rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+      --color-bg: #f7f6f2; --color-surface: #f9f8f5; --color-surface-2: #fbfbf9; --color-surface-offset: #edeae5; --color-border: #d4d1ca; --color-divider: #dcd9d5;
+      --color-text: #28251d; --color-text-muted: #7a7974; --color-text-faint: #989690; --color-text-inverse: #f9f8f4;
+      --color-primary: #01696f; --color-primary-hover: #0c4e54; --color-primary-highlight: #cedcd8; --color-warning: #964219; --color-success: #437a22;
+      --radius-sm: 0.375rem; --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-full: 9999px;
+      --shadow-sm: 0 1px 2px rgba(40,37,29,.06); --shadow-md: 0 4px 12px rgba(40,37,29,.08); --shadow-lg: 0 12px 32px rgba(40,37,29,.12);
+      --transition-interactive: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      --font-display: 'Boska', Georgia, serif; --font-body: 'Satoshi', Inter, sans-serif;
+    }
+    [data-theme="dark"] {
+      --color-bg: #171614; --color-surface: #1c1b19; --color-surface-2: #201f1d; --color-surface-offset: #22211f; --color-border: #393836; --color-divider: #262523;
+      --color-text: #cdccca; --color-text-muted: #979694; --color-text-faint: #6f6e6c; --color-text-inverse: #2b2a28;
+      --color-primary: #4f98a3; --color-primary-hover: #227f8b; --color-primary-highlight: #313b3b; --color-warning: #bb653b; --color-success: #6daa45;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.2); --shadow-md: 0 4px 12px rgba(0,0,0,.3); --shadow-lg: 0 12px 32px rgba(0,0,0,.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+    body {
+      min-height: 100dvh; line-height: 1.6; font-family: var(--font-body); font-size: var(--text-base); color: var(--color-text); background:
+      radial-gradient(circle at top right, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 32%),
+      radial-gradient(circle at bottom left, color-mix(in srgb, var(--color-warning) 8%, transparent), transparent 28%),
+      var(--color-bg);
+    }
+    img, svg { display: block; max-width: 100%; height: auto; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    a, button, input, select { transition: color var(--transition-interactive), background var(--transition-interactive), border-color var(--transition-interactive), box-shadow var(--transition-interactive), transform var(--transition-interactive); }
+    :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: var(--radius-sm); }
+
+    .shell { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: var(--space-6) 0 var(--space-12); }
+    .skip-link { position: absolute; left: -999px; top: 1rem; background: var(--color-primary); color: var(--color-text-inverse); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); }
+    .skip-link:focus { left: 1rem; z-index: 10; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-8);
+      padding: var(--space-4) var(--space-5); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: var(--radius-xl);
+      background: color-mix(in srgb, var(--color-surface) 88%, transparent); backdrop-filter: blur(10px); box-shadow: var(--shadow-sm);
+      position: sticky; top: 1rem; z-index: 5;
+    }
+    .brand { display: flex; align-items: center; gap: var(--space-3); }
+    .logo { width: 2.5rem; height: 2.5rem; color: var(--color-primary); }
+    .brand-text strong { display: block; font-size: var(--text-sm); letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+    .brand-text span { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
+    .theme-toggle {
+      width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+      border-radius: var(--radius-full); background: var(--color-surface-2);
+    }
+    .theme-toggle:hover { background: var(--color-primary-highlight); transform: translateY(-1px); }
+
+    .hero {
+      display: grid; grid-template-columns: 1.2fr .8fr; gap: var(--space-6); align-items: stretch; margin-bottom: var(--space-8);
+    }
+    .panel {
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: var(--radius-xl); background: var(--color-surface);
+      box-shadow: var(--shadow-md);
+    }
+    .hero-copy { padding: clamp(1.5rem, 2vw, 2.5rem); }
+    .eyebrow { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .75rem; border-radius: var(--radius-full); background: var(--color-primary-highlight); color: var(--color-primary); font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: var(--space-4); }
+    h1 { font-family: var(--font-display); font-size: var(--text-2xl); line-height: .98; max-width: 12ch; margin-bottom: var(--space-4); }
+    .lead { color: var(--color-text-muted); max-width: 60ch; }
+    .hero-note {
+      padding: var(--space-5); display: grid; gap: var(--space-4); background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface-2) 90%, transparent), color-mix(in srgb, var(--color-surface-offset) 100%, transparent));
+    }
+    .hero-note h2 { font-size: var(--text-lg); line-height: 1.15; }
+    .mini-list { display: grid; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+    .mini-list div { padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-divider); }
+    .mini-list div:last-child { border-bottom: 0; padding-bottom: 0; }
+
+    main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(280px, .9fr); gap: var(--space-6); align-items: start; }
+    .card { padding: var(--space-6); }
+    .card h2 { font-size: var(--text-xl); margin-bottom: var(--space-2); }
+    .card p.section-text { color: var(--color-text-muted); margin-bottom: var(--space-6); }
+    .form-grid { display: grid; gap: var(--space-5); }
+    .field { display: grid; gap: var(--space-2); }
+    .field-row { display: grid; grid-template-columns: 1fr 130px; gap: var(--space-3); }
+    label { font-size: var(--text-sm); font-weight: 700; }
+    .hint { font-size: var(--text-xs); color: var(--color-text-muted); }
+    input, select {
+      width: 100%; min-height: 48px; border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); border-radius: var(--radius-lg); background: var(--color-surface-2);
+      padding: .8rem .95rem;
+    }
+    input:focus, select:focus { border-color: var(--color-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 16%, transparent); outline: none; }
+    .actions { display: flex; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
+    .btn {
+      min-height: 48px; padding: .8rem 1.1rem; border-radius: var(--radius-lg); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+    }
+    .btn-primary { background: var(--color-primary); color: var(--color-text-inverse); }
+    .btn-primary:hover { background: var(--color-primary-hover); transform: translateY(-1px); }
+    .btn-secondary { background: var(--color-surface-2); }
+    .btn-secondary:hover { background: var(--color-surface-offset); }
+
+    .results { display: grid; gap: var(--space-4); }
+    .result-box {
+      padding: var(--space-5); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 5%, var(--color-surface)), var(--color-surface-2));
+      border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+    }
+    .metric { display: grid; gap: .2rem; padding: var(--space-4) 0; border-bottom: 1px solid var(--color-divider); }
+    .metric:last-child { border-bottom: 0; padding-bottom: 0; }
+    .metric small { color: var(--color-text-muted); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .08em; }
+    .metric strong { font-size: var(--text-lg); line-height: 1.15; }
+    .formula {
+      margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--color-surface-offset) 82%, transparent);
+      font-size: var(--text-sm); color: var(--color-text-muted);
+    }
+    .status { margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); font-size: var(--text-sm); }
+    .status.ok { background: color-mix(in srgb, var(--color-success) 12%, transparent); color: var(--color-success); }
+    .status.warn { background: color-mix(in srgb, var(--color-warning) 12%, transparent); color: var(--color-warning); }
+
+    .footnote {
+      margin-top: var(--space-6); padding: var(--space-5); border-radius: var(--radius-xl); background: color-mix(in srgb, var(--color-surface-2) 92%, transparent);
+      border: 1px dashed color-mix(in srgb, var(--color-text) 18%, transparent); color: var(--color-text-muted); font-size: var(--text-sm);
+    }
+    .footnote strong { color: var(--color-text); }
+
+    @media (max-width: 920px) {
+      .hero, main { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 1rem, 1120px); padding-top: var(--space-4); }
+      .topbar { top: .5rem; padding: var(--space-3) var(--space-4); }
+      .field-row { grid-template-columns: 1fr; }
+      .card { padding: var(--space-5); }
+      h1 { max-width: 14ch; }
+      .actions { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Перейти к расчету</a>
+  <div class="shell">
+    <header class="topbar" aria-label="Верхняя панель">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 64 64" fill="none" aria-label="Логотип калькулятора">
+          <rect x="8" y="10" width="18" height="44" rx="9" stroke="currentColor" stroke-width="4"/>
+          <rect x="38" y="10" width="18" height="44" rx="9" stroke="currentColor" stroke-width="4"/>
+          <path d="M26 22H38M26 42H38" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-text">
+          <strong>RC snubber</strong>
+          <span>Дампер-калькулятор</span>
+        </div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Переключить тему" data-theme-toggle>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </header>
+
+    <section class="hero" aria-label="Описание калькулятора">
+      <article class="panel hero-copy">
+        <div class="eyebrow">Buck converter • RC snubber</div>
+        <h1>Расчет дамперной цепочки по двум частотам звона</h1>
+        <p class="lead">Введите исходную частоту паразитного резонанса, частоту после добавления тестовой емкости и величину этой емкости. Калькулятор оценит паразитную емкость, паразитную индуктивность, а затем предложит стартовые номиналы RC-дампера.</p>
+      </article>
+      <aside class="panel hero-note">
+        <h2>Какая модель заложена</h2>
+        <div class="mini-list" role="list">
+          <div>Резонанс считается как LC-контур узла звона.</div>
+          <div>Паразитная емкость находится по сдвигу резонансной частоты после добавления тестового конденсатора.</div>
+          <div>Рекомендуемая емкость дампера принимается равной паразитной емкости узла как хороший стартовый компромисс.</div>
+          <div>Рекомендуемое сопротивление рассчитывается как √(Lp/Cs) для близкого к критическому демпфирования.</div>
+        </div>
+      </aside>
+    </section>
+
+    <main id="main">
+      <section class="panel card" aria-labelledby="input-title">
+        <h2 id="input-title">Исходные данные</h2>
+        <p class="section-text">Емкость можно вводить в пФ, нФ или мкФ, частоты — в кГц, МГц или ГГц.</p>
+        <form id="calc-form" class="form-grid">
+          <div class="field">
+            <label for="cadd">Дополнительная тестовая емкость</label>
+            <div class="field-row">
+              <input id="cadd" name="cadd" type="number" inputmode="decimal" min="0" step="any" value="100" />
+              <select id="cadd-unit" name="cadd-unit" aria-label="Единицы тестовой емкости">
+                <option value="1e-12" selected>пФ</option>
+                <option value="1e-9">нФ</option>
+                <option value="1e-6">мкФ</option>
+              </select>
+            </div>
+            <div class="hint">Это внешняя емкость, которую вы добавили параллельно звенящему узлу.</div>
+          </div>
+
+          <div class="field">
+            <label for="f0">Начальная частота резонанса</label>
+            <div class="field-row">
+              <input id="f0" name="f0" type="number" inputmode="decimal" min="0" step="any" value="100" />
+              <select id="f0-unit" name="f0-unit" aria-label="Единицы начальной частоты">
+                <option value="1e3">кГц</option>
+                <option value="1e6" selected>МГц</option>
+                <option value="1e9">ГГц</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f1">Частота резонанса с дополнительной емкостью</label>
+            <div class="field-row">
+              <input id="f1" name="f1" type="number" inputmode="decimal" min="0" step="any" value="70" />
+              <select id="f1-unit" name="f1-unit" aria-label="Единицы частоты после добавления емкости">
+                <option value="1e3">кГц</option>
+                <option value="1e6" selected>МГц</option>
+                <option value="1e9">ГГц</option>
+              </select>
+            </div>
+            <div class="hint">Эта частота должна быть ниже исходной, если добавленная емкость действительно попала в резонансный контур.</div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">Посчитать</button>
+            <button class="btn btn-secondary" type="button" id="fill-example">Подставить пример</button>
+          </div>
+        </form>
+
+        <div class="footnote">
+          <strong>Принятая рекомендация:</strong> калькулятор выдает стартовые значения для первого прогона на стенде. После установки RC-цепочки номиналы обычно уточняют по осциллограмме, контролируя амплитуду звона и рассеиваемую мощность в резисторе.
+        </div>
+      </section>
+
+      <section class="panel card" aria-labelledby="result-title">
+        <h2 id="result-title">Результат</h2>
+        <p class="section-text">Ниже показаны оцененные паразитики и стартовые номиналы снаббера.</p>
+        <div class="results">
+          <div class="result-box">
+            <div class="metric">
+              <small>Паразитная емкость узла</small>
+              <strong id="cp-value">—</strong>
+            </div>
+            <div class="metric">
+              <small>Паразитная индуктивность петли</small>
+              <strong id="lp-value">—</strong>
+            </div>
+            <div class="metric">
+              <small>Рекомендуемая емкость дампера</small>
+              <strong id="cs-value">—</strong>
+            </div>
+            <div class="metric">
+              <small>Рекомендуемое сопротивление дампера</small>
+              <strong id="rs-value">—</strong>
+            </div>
+            <div class="formula" id="formula-box">Формулы будут показаны после расчета.</div>
+            <div class="status warn" id="status-box">Введите данные и нажмите «Посчитать».</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const themeBtn = document.querySelector('[data-theme-toggle]');
+    let theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    root.setAttribute('data-theme', theme);
+    const setThemeIcon = () => {
+      themeBtn.innerHTML = theme === 'dark'
+        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    };
+    setThemeIcon();
+    themeBtn.addEventListener('click', () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      setThemeIcon();
+    });
+
+    const form = document.getElementById('calc-form');
+    const out = {
+      cp: document.getElementById('cp-value'),
+      lp: document.getElementById('lp-value'),
+      cs: document.getElementById('cs-value'),
+      rs: document.getElementById('rs-value'),
+      formula: document.getElementById('formula-box'),
+      status: document.getElementById('status-box')
+    };
+
+    const fmt = (value, units) => {
+      for (const u of units) {
+        const scaled = value / u.factor;
+        if (Math.abs(scaled) >= 0.1 && Math.abs(scaled) < 1000) return `${scaled.toFixed(scaled >= 100 ? 2 : scaled >= 10 ? 3 : 4)} ${u.label}`;
+      }
+      const last = units[units.length - 1];
+      return `${(value / last.factor).toExponential(3)} ${last.label}`;
+    };
+
+    const capUnits = [
+      { factor: 1e-12, label: 'пФ' },
+      { factor: 1e-9, label: 'нФ' },
+      { factor: 1e-6, label: 'мкФ' }
+    ];
+    const indUnits = [
+      { factor: 1e-9, label: 'нГн' },
+      { factor: 1e-6, label: 'мкГн' },
+      { factor: 1e-3, label: 'мГн' }
+    ];
+    const resUnits = [
+      { factor: 1, label: 'Ом' },
+      { factor: 1e3, label: 'кОм' }
+    ];
+
+    function calculate() {
+      const cAdd = Number(form.cadd.value) * Number(form['cadd-unit'].value);
+      const f0 = Number(form.f0.value) * Number(form['f0-unit'].value);
+      const f1 = Number(form.f1.value) * Number(form['f1-unit'].value);
+
+      if (!(cAdd > 0) || !(f0 > 0) || !(f1 > 0)) {
+        throw new Error('Все значения должны быть положительными.');
+      }
+      if (f1 >= f0) {
+        throw new Error('Частота после добавления емкости должна быть ниже исходной.');
+      }
+
+      const ratio = (f0 * f0) / (f1 * f1);
+      const cp = cAdd / (ratio - 1);
+      const lp = 1 / ((2 * Math.PI * f0) ** 2 * cp);
+      const cs = cp;
+      const rs = Math.sqrt(lp / cs);
+
+      if (!(cp > 0) || !(lp > 0) || !(cs > 0) || !(rs > 0) || !isFinite(cp + lp + cs + rs)) {
+        throw new Error('Получились некорректные параметры. Проверьте исходные данные.');
+      }
+
+      return { cAdd, f0, f1, cp, lp, cs, rs, ratio };
+    }
+
+    function render(result) {
+      out.cp.textContent = fmt(result.cp, capUnits);
+      out.lp.textContent = fmt(result.lp, indUnits);
+      out.cs.textContent = fmt(result.cs, capUnits);
+      out.rs.textContent = fmt(result.rs, resUnits);
+      out.formula.innerHTML = `
+        <div><strong>Cp</strong> = Cдоп / ((f0 / f1)<sup>2</sup> - 1)</div>
+        <div><strong>Lp</strong> = 1 / ((2πf0)<sup>2</sup> · Cp)</div>
+        <div><strong>Cs</strong> ≈ Cp, <strong>Rs</strong> ≈ √(Lp / Cs)</div>
+      `;
+      out.status.className = 'status ok';
+      out.status.textContent = 'Это стартовые номиналы. После установки проверьте остаточный звон и нагрев резистора.';
+    }
+
+    function renderError(message) {
+      out.cp.textContent = '—';
+      out.lp.textContent = '—';
+      out.cs.textContent = '—';
+      out.rs.textContent = '—';
+      out.formula.textContent = 'Формулы появятся после успешного расчета.';
+      out.status.className = 'status warn';
+      out.status.textContent = message;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      try {
+        render(calculate());
+      } catch (err) {
+        renderError(err.message);
+      }
+    });
+
+    document.getElementById('fill-example').addEventListener('click', () => {
+      form.cadd.value = 100;
+      form['cadd-unit'].value = '1e-12';
+      form.f0.value = 100;
+      form['f0-unit'].value = '1e6';
+      form.f1.value = 70;
+      form['f1-unit'].value = '1e6';
+      form.requestSubmit();
+    });
+
+    form.requestSubmit();
+  </script>
+</body>
+</html>

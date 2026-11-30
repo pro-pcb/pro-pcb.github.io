@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Калькулятор токовой нагрузки дорожки PCB</title>
+  <style>
+    :root{font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;color:#111}
+    body{padding:18px;background:#f6f8fb}
+    .card{background:#fff;padding:18px;border-radius:10px;box-shadow:0 6px 18px rgba(20,30,50,0.06);max-width:900px;margin:12px auto}
+    h1{font-size:20px;margin:0 0 12px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input,select{width:100%;padding:8px;border:1px solid #d6dbea;border-radius:6px;font-size:14px}
+    .row-full{grid-column:1/-1}
+    .results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    .result{background:#fbfdff;padding:12px;border-radius:8px;border:1px solid #eff5fb}
+    .muted{font-size:12px;color:#556}
+    button{padding:10px 14px;border-radius:8px;border:0;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+    .note{font-size:12px;color:#444;margin-top:10px}
+    .warn{color:#8b0000;font-weight:700}
+    footer{font-size:12px;color:#666;margin-top:14px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Калькулятор токовой нагрузки дорожки PCB (IPC-2221/IPC-2152 ориентир)</h1>
+    <div class="grid">
+      <div>
+        <label>1) Толщина меди, µm</label>
+        <select id="thickness">
+          <option value="18">18</option>
+          <option value="35" selected>35</option>
+          <option value="70">70</option>
+          <option value="105">105</option>
+        </select>
+      </div>
+
+      <div>
+        <label>2) Слой</label>
+        <select id="layer">
+          <option value="external" selected>Внешний (external)</option>
+          <option value="internal">Внутренний (internal)</option>
+        </select>
+      </div>
+
+      <div>
+        <label>3) Материал платы</label>
+        <select id="material">
+          <option value="FR4" selected>FR4</option>
+          <option value="CEM">CEM</option>
+        </select>
+      </div>
+
+      <div>
+        <label>4) Ширина дорожки, мм</label>
+        <input id="width_mm" type="number" min="0.01" step="0.01" value="1.0">
+      </div>
+
+      <div>
+        <label>5) Длина дорожки, мм</label>
+        <input id="length_mm" type="number" min="0.01" step="0.01" value="10.0">
+      </div>
+
+      <div>
+        <label>6) Допустимое превышение температуры (ΔT), °C</label>
+        <input id="dT_allowed" type="number" min="0" step="0.1" value="20">
+      </div>
+
+      <div>
+        <label>7) Температура окружающего воздуха, °C</label>
+        <input id="T_ambient" type="number" step="0.1" value="25">
+      </div>
+
+      <div>
+        <label>8) Максимальная абсолютная температура дорожки, °C</label>
+        <input id="T_max" type="number" step="0.1" value="105">
+      </div>
+
+      <div class="row-full">
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="calcBtn">Рассчитать</button>
+          <button id="resetBtn" style="background:#f3f4f6;color:#111">Сброс</button>
+        </div>
+        <div class="muted" style="margin-top:8px">Примечание: калькулятор использует эмпирические формулы стандарта IPC-2221 (и приближённо IPC-2152). Результаты — оценочные; для ответственных применений используйте полные инструменты IPC‑2152 или измерения.</div>
+      </div>
+
+    </div>
+
+    <div class="results" id="results" style="display:none">
+      <div class="result">
+        <div class="muted">1) Допустимый ток при ΔT (введено)</div>
+        <div id="I_allowed" style="font-size:18px;margin-top:8px">— A</div>
+        <div class="muted" id="details_allowed"></div>
+      </div>
+      <div class="result">
+        <div class="muted">2) Ток при достижении максимальной абсолютной температуры</div>
+        <div id="I_tmax" style="font-size:18px;margin-top:8px">— A</div>
+        <div class="muted" id="details_tmax"></div>
+      </div>
+      <div class="result">
+        <div class="muted">3) Сопротивление дорожки</div>
+        <div id="R_trace" style="font-size:18px;margin-top:8px">— mΩ</div>
+        <div class="muted" id="details_R"></div>
+      </div>
+      <div class="result">
+        <div class="muted">4) Падение напряжения при допустимом токе</div>
+        <div id="V_drop" style="font-size:18px;margin-top:8px">— mV</div>
+        <div class="muted" id="details_V"></div>
+      </div>
+    </div>
+
+    <div id="noteArea" class="note"></div>
+
+    <footer>Калькулятор: формула вида I = k × (ΔT)^b × A^c, где A — площадь поперечного сечения дорожки (mils²). Константы и методика — IPC-2221/IPC-2152 (ориентир). Дополнительно рассчитывается сопротивление и падение напряжения.</footer>
+  </div>
+
+  <script>
+    function mmToMils(mm){ return mm * 39.37007874; }
+    function umToMils(um){ return um / 25.4; }
+
+    const constants = { external:{k:0.048}, internal:{k:0.024}, b:0.44, c:0.725 };
+    const materialFactor = { FR4:1.0, CEM:0.92 };
+    const rho_cu = 1.68e-8; // удельное сопротивление меди, Ом·м
+
+    function showResults(I_allowed,I_tmax,details_allowed,details_tmax,R_mOhm,V_mV){
+      document.getElementById('results').style.display='grid';
+      document.getElementById('I_allowed').textContent = I_allowed.toFixed(3) + ' A';
+      document.getElementById('I_tmax').textContent = I_tmax.toFixed(3) + ' A';
+      document.getElementById('details_allowed').textContent = details_allowed;
+      document.getElementById('details_tmax').textContent = details_tmax;
+      document.getElementById('R_trace').textContent = R_mOhm.toFixed(3) + ' mΩ';
+      document.getElementById('details_R').textContent = `Расчётное сопротивление при 20°C`;
+      document.getElementById('V_drop').textContent = V_mV.toFixed(3) + ' mV';
+      document.getElementById('details_V').textContent = `Падение напряжения при I_allowed`;
+    }
+
+    document.getElementById('calcBtn').addEventListener('click', ()=>{
+      const thickness_um = parseFloat(document.getElementById('thickness').value);
+      const layer = document.getElementById('layer').value;
+      const material = document.getElementById('material').value;
+      const width_mm = parseFloat(document.getElementById('width_mm').value);
+      const length_mm = parseFloat(document.getElementById('length_mm').value);
+      const dT_allowed = parseFloat(document.getElementById('dT_allowed').value);
+      const T_ambient = parseFloat(document.getElementById('T_ambient').value);
+      const T_max = parseFloat(document.getElementById('T_max').value);
+
+      const noteArea = document.getElementById('noteArea'); noteArea.textContent='';
+
+      if(isNaN(width_mm) || width_mm<=0){ noteArea.innerHTML = '<span class="warn">Ошибка: ширина должна быть > 0</span>'; return; }
+      if(isNaN(length_mm) || length_mm<=0){ noteArea.innerHTML = '<span class="warn">Ошибка: длина должна быть > 0</span>'; return; }
+      if(isNaN(dT_allowed) || dT_allowed<0){ noteArea.innerHTML = '<span class="warn">Ошибка: ΔT должно быть >= 0</span>'; return; }
+      if(isNaN(T_ambient) || isNaN(T_max)){ noteArea.innerHTML = '<span class="warn">Ошибка: укажите корректные температуры</span>'; return; }
+      if(T_max <= T_ambient){ noteArea.innerHTML = '<span class="warn">Ошибка: Tmax должен быть больше температуры окружающей среды</span>'; return; }
+
+      const width_mils = mmToMils(width_mm);
+      const thickness_mils = umToMils(thickness_um);
+      const area_mils2 = Math.max(1e-9, width_mils * thickness_mils);
+
+      const k = layer === 'external' ? constants.external.k : constants.internal.k;
+      const b = constants.b; const c = constants.c;
+      const mFactor = materialFactor[material] || 1.0;
+
+      function currentByDT(dT){
+        if(dT <= 0) return 0;
+        const I = k * Math.pow(dT,b) * Math.pow(area_mils2,c);
+        return I * mFactor;
+      }
+
+      const I_allowed = currentByDT(dT_allowed);
+      const dT_for_Tmax = T_max - T_ambient;
+      const I_tmax = currentByDT(dT_for_Tmax);
+
+      const details_allowed = `Площадь A=${area_mils2.toFixed(2)} mil²; k=${k}; ΔT=${dT_allowed}°C; материал фактор=${mFactor}`;
+      const details_tmax = `ΔT до Tmax=${dT_for_Tmax.toFixed(2)}°C; A=${area_mils2.toFixed(2)} mil²; k=${k}`;
+
+      // сопротивление дорожки
+      const length_m = length_mm / 1000.0;
+      const width_m = width_mm / 1000.0;
+      const thickness_m = thickness_um * 1e-6;
+      const area_m2 = width_m * thickness_m;
+      const R_ohm = rho_cu * length_m / area_m2;
+      const R_mOhm = R_ohm * 1000.0;
+      const V_drop = I_allowed * R_ohm * 1000.0;
+
+      showResults(I_allowed,I_tmax,details_allowed,details_tmax,R_mOhm,V_drop);
+
+      let warnings = [];
+      if(material!=='FR4') warnings.push('Для материалов отличных от FR4 расчет — приблизителен.');
+      if(layer==='internal') warnings.push('Внутренние слои рассеивают тепло хуже — результаты консервативны.');
+      if(dT_allowed > dT_for_Tmax) warnings.push('Внимание: введённое допустимое превышение ΔT больше, чем допустимое по Tmax.');
+      if(warnings.length) noteArea.innerHTML = warnings.map(w=>`• ${w}`).join('<br>');
+
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ 
+      document.getElementById('thickness').value='35'; 
+      document.getElementById('layer').value='external'; 
+      document.getElementById('material').value='FR4'; 
+      document.getElementById('width_mm').value='1.0'; 
+      document.getElementById('length_mm').value='10.0'; 
+      document.getElementById('dT_allowed').value='20'; 
+      document.getElementById('T_ambient').value='25'; 
+      document.getElementById('T_max').value='105'; 
+      document.getElementById('results').style.display='none'; 
+      document.getElementById('noteArea').textContent=''; 
+    });
+
+  </script>
+</body>
+</html>

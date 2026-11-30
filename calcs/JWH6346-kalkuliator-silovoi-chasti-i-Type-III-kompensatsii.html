@@ -1,0 +1,2132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JWH6346 — калькулятор силовой части и Type-III компенсации</title>
+<style>
+/* ===== светлая тема — по умолчанию ===== */
+:root{
+  --bg:#f2f5f9; --panel:#ffffff; --panel2:#eef2f7; --line:#d2dbe6; --line2:#e6ecf3;
+  --text:#17212d; --muted:#5c6e82; --head:#0d6f5f; --accent:#0d8f7b; --accent2:#2159c8;
+  --warn:#9a6100; --bad:#c22b2b; --ok:#0f7a4d;
+  --btnfg:#ffffff; --ghostbg:#e9eef5;
+  --inp:#ffffff; --inpline:#c3cfdc; --inpro:#f0f4f8;
+  --li:#f7f9fc; --pre:#f5f8fb; --statbg:#f6f9fc;
+  --okbg:#daf2e6; --warnbg:#fbf0d6; --badbg:#fbe0e0;
+  --cbg:#ffffff; --cgrid:#e6ecf3; --cgrid2:#c9d5e2; --czero:#8fa7bd; --caxis:#5c6e82;
+  --c1:#0d8f7b; --c2:#2159c8; --cf0:#b06000; --cfc:#c22b2b; --cfs:#77879a;
+  --shadow:0 1px 2px rgba(20,40,70,.06),0 6px 16px rgba(20,40,70,.05);
+}
+/* ===== тёмная тема ===== */
+:root[data-theme="dark"]{
+  --bg:#0a1018; --panel:#111b28; --panel2:#16232f; --line:#283d52; --line2:#1d2e3f;
+  --text:#e8f1fb; --muted:#95acc4; --head:#8fded0; --accent:#4fd1b8; --accent2:#6ea8fe;
+  --warn:#ffca5f; --bad:#ff7a7a; --ok:#5fe0a8;
+  --btnfg:#052923; --ghostbg:#1b2c3e;
+  --inp:#0b141f; --inpline:#34506c; --inpro:#0e1a26;
+  --li:#0e1926; --pre:#0b1420; --statbg:#0d1825;
+  --okbg:rgba(95,224,168,.14); --warnbg:rgba(255,202,95,.14); --badbg:rgba(255,122,122,.14);
+  --cbg:#08111b; --cgrid:#18293a; --cgrid2:#2b4258; --czero:#3d6a80; --caxis:#95acc4;
+  --c1:#4fd1b8; --c2:#6ea8fe; --cf0:#ffca5f; --cfc:#ff7a7a; --cfs:#7f8fa6;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1560px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:clamp(1.1rem,1.9vw,1.45rem);margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:.78rem;margin:0 0 8px;color:var(--head);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+h3{font-size:.85rem;margin:14px 0 7px;color:var(--text);text-transform:uppercase;letter-spacing:.06em}
+p.lead{color:var(--muted);margin:0 0 12px;max-width:120ch;font-size:.83rem}
+
+/* панель инструментов */
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.toolbar select,.toolbar button,.toolbar input{font:inherit;font-size:.82rem;width:auto}
+.toolbar select{max-width:330px}
+
+/* сетка карточек */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:10px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 12px;box-shadow:var(--shadow)}
+.card.span2{grid-column:1/-1}
+
+/* строка «подпись — поле» */
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:center;
+    padding:2.5px 0;border-top:1px solid var(--line2)}
+.fr:first-of-type{border-top:0}
+.fr.sel{grid-template-columns:minmax(0,1fr)}
+.fr label{margin:0;font-size:.755rem;color:var(--muted);line-height:1.25}
+.fr.sel label{margin-bottom:2px}
+label{display:block;font-size:.755rem;color:var(--muted)}
+input,select{width:100%;padding:3.5px 6px;color:var(--text);background:var(--inp);
+  border:1px solid var(--inpline);border-radius:5px;font-size:.83rem;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.fr input{text-align:right}
+select{font-family:inherit;font-size:.78rem;padding:3.5px 4px}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 38%,transparent);border-color:var(--accent)}
+input[readonly]{background:var(--inpro);color:var(--muted)}
+
+button{border:1px solid transparent;border-radius:6px;padding:5px 11px;background:var(--accent);
+  color:var(--btnfg);font-weight:700;cursor:pointer;font-size:.82rem;line-height:1.3}
+button.ghost{background:var(--ghostbg);color:var(--text);border-color:var(--line)}
+button:hover{filter:brightness(1.06)}
+
+/* плитки результатов */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin-top:2px}
+.stat{border:1px solid var(--line2);background:var(--statbg);border-radius:6px;padding:5px 7px}
+.stat small{display:block;color:var(--muted);font-size:.665rem;margin-bottom:1px;
+  text-transform:uppercase;letter-spacing:.03em;line-height:1.2}
+.stat b{font-size:.86rem;font-family:ui-monospace,Consolas,monospace;line-height:1.25}
+
+/* таблицы */
+table{width:100%;border-collapse:collapse;font-size:.795rem}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+tbody tr:hover{background:var(--panel2)}
+th{color:var(--head);font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}
+td.n{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+
+th.ntt{text-transform:none}
+.tw{overflow-x:auto}
+.tw table{min-width:1180px}
+td.nowrap{white-space:nowrap}
+.dim{color:var(--muted);font-size:.68rem}
+button.mini{padding:1px 7px;font-size:.7rem;font-weight:600;background:var(--ghostbg);color:var(--accent2);border-color:var(--line)}
+button.mini:hover{background:var(--accent);color:var(--btnfg);border-color:var(--accent)}
+#indLib table{margin-top:4px}
+#indLib details{border-bottom:1px solid var(--line2);padding-bottom:6px}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)} .mut{color:var(--muted)}
+.pill{display:inline-block;padding:1px 6px;border-radius:999px;font-size:.7rem;font-weight:700}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+
+/* диагностика — в две колонки на широком экране */
+.msgs{list-style:none;margin:0;padding:0}
+.msgs li{padding:5px 9px;border-radius:6px;margin:0 0 5px;border-left:3px solid var(--line);
+  background:var(--li);font-size:.79rem;line-height:1.4;break-inside:avoid}
+.msgs li.e{border-left-color:var(--bad)}
+.msgs li.w{border-left-color:var(--warn)}
+.msgs li.i{border-left-color:var(--accent2)}
+.msgs li.g{border-left-color:var(--ok)}
+@media(min-width:1080px){#msgs,.msgs.two{column-count:2;column-gap:12px}}
+
+canvas{width:100%;height:auto;display:block;background:var(--cbg);border:1px solid var(--line2);border-radius:7px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);margin-top:5px}
+.legend i{display:inline-block;width:15px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+.f{font-family:ui-monospace,Consolas,monospace;background:var(--pre);border:1px solid var(--line2);
+  border-radius:6px;padding:7px 9px;color:var(--text);font-size:.735rem;overflow-x:auto;white-space:pre;line-height:1.5}
+details{margin-top:7px}
+summary{cursor:pointer;color:var(--accent2);font-size:.79rem}
+.tabs{display:flex;gap:5px;margin:0 0 8px;flex-wrap:wrap;align-items:center}
+.tabs button{background:var(--ghostbg);color:var(--muted);border-color:var(--line);font-weight:600}
+.tabs button.on{background:var(--accent);color:var(--btnfg);border-color:var(--accent)}
+.hint{font-size:.715rem;color:var(--muted);margin-top:5px;line-height:1.4}
+
+@media(max-width:560px){
+  .fr{grid-template-columns:minmax(0,1fr) 76px}
+  main{padding:12px 10px 32px}
+}
+@media print{
+  /* печать всегда в светлой палитре, даже если включена тёмная тема */
+  :root,:root[data-theme="dark"]{
+    --bg:#fff; --panel:#fff; --panel2:#f4f6f9; --line:#b9c4d0; --line2:#dde4ec;
+    --text:#101820; --muted:#4a5a6b; --head:#0a5d50; --accent:#0a6b5c; --accent2:#1a49a8;
+    --warn:#8a5600; --bad:#b02525; --ok:#0c6b43; --btnfg:#fff; --ghostbg:#eef2f7;
+    --inp:#fff; --inpline:#b9c4d0; --inpro:#f4f6f9; --li:#f7f9fc; --pre:#f7f9fc; --statbg:#f7f9fc;
+    --okbg:#e2f4ea; --warnbg:#faf1da; --badbg:#fbe3e3;
+    --cbg:#fff; --cgrid:#e2e8ef; --cgrid2:#c2ccd8; --czero:#8090a0; --caxis:#4a5a6b;
+    --c1:#0a6b5c; --c2:#1a49a8; --cf0:#8a5600; --cfc:#b02525; --cfs:#6b7887;
+    --shadow:none;
+  }
+  body{background:#fff}
+  main{max-width:none;padding:0}
+  .card{break-inside:avoid;box-shadow:none}
+  .toolbar,.tabs,#ioStatus{display:none}
+  #msgs{column-count:2}
+  a[href]:after{content:""}
+}
+</style>
+</head>
+<body><main>
+
+<h1>JWH6346 — калькулятор силовой части и Type-III компенсации</h1>
+<p class="lead">Автономный инструмент: сеть не нужна. Считает делитель FB, R<sub>RT</sub>, дроссель, ёмкости, ограничение тока, soft-start, синтезирует Type-III компенсацию по методике даташита и <b>численно строит петлю регулирования</b> (диаграмма Боде, частота среза, запас по фазе и усилению). Есть режим верификации уже установленных номиналов — именно он показывает причину самовозбуждения.</p>
+
+<div class="toolbar">
+  <select id="preset">
+    <option value="ref">Пресет: референс даташита 48→5 В / 20 А / 200 кГц</option>
+    <option value="user" selected>Пресет: ваша плата 3.3 µH / 132 µF / R_COMP 1 MΩ</option>
+    <option value="lowv">Пресет: 24→3.3 В / 8 А / 500 кГц</option>
+  </select>
+  <input id="projname" type="text" placeholder="Название проекта / ревизия" style="max-width:230px;font-family:inherit">
+  <button id="btnXmlSave" title="Полный снимок проекта: введённые значения, результаты, диагностика, таблица Боде">Экспорт XML</button>
+  <button class="ghost" id="btnXmlLoad" title="Загрузить ранее сохранённый XML проекта">Импорт XML</button>
+  <input type="file" id="xmlfile" accept=".xml,text/xml,application/xml" style="display:none">
+  <button class="ghost" id="btnCsv">Экспорт CSV</button>
+  <button class="ghost" id="btnPrint">Печать / PDF</button>
+  <button class="ghost" id="btnTheme" title="Переключить светлую и тёмную тему">Тёмная тема</button>
+</div>
+<div id="ioStatus" class="hint" style="margin:-4px 0 8px;min-height:1.1em"></div>
+<div class="tabs">
+  <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:2px">Компенсация:</span>
+  <button id="tabSyn" class="on">Синтез номиналов</button>
+  <button id="tabVer">Верификация моих номиналов</button>
+</div>
+
+<div class="grid">
+
+  <section class="card">
+    <h2>Рабочая точка</h2>
+      <div class="fr"><label for="vin">V<sub>IN</sub>, В</label><input id="vin" type="number" step="0.1" value="12"></div>
+      <div class="fr"><label for="vinmin">V<sub>IN</sub> min, В</label><input id="vinmin" type="number" step="0.1" value="9"></div>
+      <div class="fr"><label for="vout">V<sub>OUT</sub> цель, В</label><input id="vout" type="number" step="0.01" value="5"></div>
+      <div class="fr"><label for="iout">I<sub>OUT</sub> max, А</label><input id="iout" type="number" step="0.1" value="0.05"></div>
+      <div class="fr"><label for="fsw">f<sub>SW</sub>, кГц</label><input id="fsw" type="number" step="1" value="400"></div>
+      <div class="fr"><label for="rip">ΔI<sub>L</sub>, % от I<sub>OUT</sub></label><input id="rip" type="number" step="1" value="30"></div>
+      <div class="fr"><label for="rload">R<sub>load</sub> факт., Ω</label><input id="rload" type="number" step="0.1" value="100"></div>
+      <div class="fr"><label for="dvout">ΔV<sub>OUT</sub> доп., мВ</label><input id="dvout" type="number" step="1" value="50"></div>
+    <p class="hint">R<sub>load</sub> используется для расчёта добротности выходного фильтра — именно на лёгкой нагрузке Q максимальна и петля наиболее склонна к генерации.</p>
+  </section>
+
+  <section class="card">
+    <h2>Силовая часть (факт)</h2>
+      <div class="fr sel"><label for="indprof">Профиль дросселя</label><select id="indprof"></select></div>
+      <div class="fr"><label for="l">L, µH</label><input id="l" type="number" step="0.01" value="3.3"></div>
+      <div class="fr"><label for="dcr">DCR дросселя, мΩ</label><input id="dcr" type="number" step="0.1" value="23"></div>
+      <div class="fr"><label for="isat">I<sub>sat</sub> дросселя, А</label><input id="isat" type="number" step="0.1" value="7"></div>
+      <div class="fr"><label for="lirms">I<sub>rms</sub> дросселя (ΔT = 40 K), А</label><input id="lirms" type="number" step="0.1" value="9"></div>
+    <p class="hint" id="indInfo"></p>
+      <div class="fr"><label for="cout">C<sub>OUT</sub> номинал, µF</label><input id="cout" type="number" step="1" value="132"></div>
+      <div class="fr"><label for="derate">Деградация MLCC, %</label><input id="derate" type="number" step="1" value="45"></div>
+      <div class="fr"><label for="couteff">C<sub>OUT</sub> эффект., µF</label><input id="couteff" readonly></div>
+      <div class="fr"><label for="esr">ESR банка C<sub>OUT</sub>, мΩ</label><input id="esr" type="number" step="0.1" value="2"></div>
+      <div class="fr"><label for="rdson">R<sub>DS(on)</sub> ключей, мΩ</label><input id="rdson" type="number" step="0.1" value="10"></div>
+    <p class="hint">Деградация — суммарная потеря ёмкости X7R от DC-bias, температуры и допуска. Для 22 µF/10 В 0805 при 5 В это обычно 40–60 %.</p>
+  </section>
+
+  <section class="card">
+    <h2>Делитель FB (V<sub>REF</sub> = 0.8 В)</h2>
+      <div class="fr sel"><label for="divmode">Задать по</label>
+        <select id="divmode">
+          <option value="rh">R<sub>H</sub> задан → считать R<sub>L</sub></option>
+          <option value="rl" selected>R<sub>L</sub> задан → считать R<sub>H</sub></option>
+          <option value="both">Оба заданы → проверить V<sub>OUT</sub></option>
+        </select></div>
+      <div class="fr"><label for="rh">R<sub>H</sub>, кΩ</label><input id="rh" type="number" step="0.01" value="82"></div>
+      <div class="fr"><label for="rl">R<sub>L</sub>, кΩ</label><input id="rl" type="number" step="0.01" value="15"></div>
+      <div class="fr sel"><label for="eres">Ряд округления резисторов</label>
+        <select id="eres"><option value="24">E24 (±5 %)</option><option value="96" selected>E96 (±1 %)</option></select></div>
+    <div class="stats" id="divOut" style="margin-top:7px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Частота, ток, soft-start</h2>
+    <div class="stats" id="miscOut"></div>
+      <div class="fr sel" style="margin-top:7px"><label for="ilimmode">Режим датчика тока</label>
+        <select id="ilimmode">
+          <option value="rdson" selected>R<sub>DS(on)</sub> нижнего ключа (I<sub>LIM</sub> = 200 µA @25 °C)</option>
+          <option value="rsense">Шунт R<sub>SENSE</sub> (I<sub>LIM</sub> = 100 µA)</option>
+        </select></div>
+      <div class="fr"><label for="rsense">R<sub>SENSE</sub>, мΩ (для режима шунта)</label><input id="rsense" type="number" step="0.1" value="2"></div>
+      <div class="fr"><label for="ioc">Порог OCP по valley-току, А</label><input id="ioc" type="number" step="0.1" value="12"></div>
+      <div class="fr"><label for="tss">Желаемое t<sub>SS</sub>, мс</label><input id="tss" type="number" step="0.1" value="4"></div>
+  </section>
+
+  <section class="card" id="cardSyn">
+    <h2>Цели синтеза</h2>
+      <div class="fr sel"><label for="fcratio">Частота среза f<sub>C</sub></label>
+        <select id="fcratio">
+          <option value="0.1">f<sub>SW</sub> / 10 — консервативно</option>
+          <option value="0.125" selected>f<sub>SW</sub> / 8</option>
+          <option value="0.1667">f<sub>SW</sub> / 6</option>
+          <option value="0.2">f<sub>SW</sub> / 5 — предел даташита</option>
+        </select></div>
+      <div class="fr sel"><label for="p2mode">Положение ВЧ-полюса ω<sub>p2</sub></label>
+        <select id="p2mode">
+          <option value="1" selected>ω<sub>SW</sub> (по Table 3 даташита)</option>
+          <option value="0.5">ω<sub>SW</sub> / 2 (осторожный вариант)</option>
+        </select></div>
+      <div class="fr"><label for="rhSyn">R<sub>H</sub> из блока делителя</label><input id="rhSyn" readonly></div>
+      <div class="fr sel"><label for="ecap">Ряд округления конденсаторов</label>
+        <select id="ecap"><option value="12">E12</option><option value="24" selected>E24</option></select></div>
+    <p class="hint">k<sub>FF</sub> = 15 В/В — встроенное прямое регулирование по входу, поэтому усиление модулятора не зависит от V<sub>IN</sub>: K<sub>mid</sub> = (f<sub>C</sub>/f<sub>0</sub>)/k<sub>FF</sub></p>
+  </section>
+
+  <section class="card" id="cardVer" style="display:none">
+    <h2>Установленные номиналы</h2>
+      <div class="fr"><label for="vRcomp">R<sub>COMP</sub>, кΩ</label><input id="vRcomp" type="number" step="0.1" value="1000"></div>
+      <div class="fr"><label for="vCc1">C<sub>COMP1</sub>, пФ</label><input id="vCc1" type="number" step="0.1" value="33"></div>
+      <div class="fr"><label for="vCc2">C<sub>COMP2</sub>, пФ</label><input id="vCc2" type="number" step="0.1" value="18"></div>
+      <div class="fr"><label for="vCff">C<sub>ff</sub>, пФ</label><input id="vCff" type="number" step="0.1" value="10"></div>
+      <div class="fr"><label for="vRff">R<sub>ff</sub>, кΩ</label><input id="vRff" type="number" step="0.1" value="82"></div>
+      <div class="fr"><label for="vCpar">Паразитная ёмкость узла COMP, пФ</label><input id="vCpar" type="number" step="0.1" value="3"></div>
+    <p class="hint">Паразитная ёмкость платы, корпуса и щупа суммируется с C<sub>COMP2</sub>. При R<sub>COMP</sub> ≈ 1 MΩ она сопоставима с номиналом и полностью меняет петлю.</p>
+  </section>
+
+  <section class="card">
+    <h2>MOSFET Q1 (верхний ключ)</h2>
+      <div class="fr sel"><label for="fetH">Профиль MOSFET</label><select id="fetH"></select></div>
+      <p class="hint" id="fetInfoH"></p>
+      <div class="fr"><label for="rdsH">R<sub>DS(on)</sub> @V<sub>GS</sub> драйвера, мΩ</label><input id="rdsH" type="number" step="0.1" value="10"></div>
+      <div class="fr"><label for="qgH">Q<sub>G</sub> полный, нКл</label><input id="qgH" type="number" step="0.1" value="15"></div>
+      <div class="fr"><label for="qgdH">Q<sub>GD</sub> (заряд Миллера), нКл</label><input id="qgdH" type="number" step="0.1" value="4"></div>
+      <div class="fr"><label for="qossH">Q<sub>OSS</sub> @V<sub>IN</sub>, нКл</label><input id="qossH" type="number" step="0.1" value="20"></div>
+      <div class="fr"><label for="rgiH">R<sub>G</sub> внутр., Ω</label><input id="rgiH" type="number" step="0.1" value="1.5"></div>
+      <div class="fr"><label for="rgeH">R<sub>G</sub> внешний, Ω</label><input id="rgeH" type="number" step="0.1" value="0"></div>
+      <div class="fr"><label for="rthjcH">R<sub>th,JC</sub> (переход→площадка), °C/Вт</label><input id="rthjcH" type="number" step="0.1" value="1.5"></div>
+      <div class="fr"><label for="rthjaH">R<sub>th,JA</sub> как установлен, °C/Вт</label><input id="rthjaH" type="number" step="1" value="50"></div>
+    <p class="hint">Q<sub>GD</sub> определяет длительность переключения и потери: это плоский участок на графике Q<sub>G</sub>(V<sub>GS</sub>) даташита MOSFET. R<sub>th,JA</sub> — фактическое сопротивление на вашей плате, оно задаёт оценку T<sub>j</sub>; R<sub>th,JC</sub> используется для расчёта требуемого полигона и радиатора.</p>
+  </section>
+
+  <section class="card">
+    <h2>MOSFET Q2 (нижний ключ)</h2>
+      <div class="fr sel"><label for="fetL">Профиль MOSFET</label><select id="fetL"></select></div>
+      <p class="hint" id="fetInfoL"></p>
+      <div class="fr"><label for="rdsL">R<sub>DS(on)</sub> @V<sub>GS</sub> драйвера, мΩ</label><input id="rdsL" type="number" step="0.1" value="10"></div>
+      <div class="fr"><label for="qgL">Q<sub>G</sub> полный, нКл</label><input id="qgL" type="number" step="0.1" value="15"></div>
+      <div class="fr"><label for="qgdL">Q<sub>GD</sub>, нКл</label><input id="qgdL" type="number" step="0.1" value="4"></div>
+      <div class="fr"><label for="qossL">Q<sub>OSS</sub> @V<sub>IN</sub>, нКл</label><input id="qossL" type="number" step="0.1" value="20"></div>
+      <div class="fr"><label for="qrrL">Q<sub>RR</sub> body-диода, нКл</label><input id="qrrL" type="number" step="1" value="60"></div>
+      <div class="fr"><label for="vfd">V<sub>F</sub> body-диода, В</label><input id="vfd" type="number" step="0.05" value="0.9"></div>
+      <div class="fr"><label for="rgiL">R<sub>G</sub> внутр., Ω</label><input id="rgiL" type="number" step="0.1" value="1.5"></div>
+      <div class="fr"><label for="rgeL">R<sub>G</sub> внешний, Ω</label><input id="rgeL" type="number" step="0.1" value="0"></div>
+      <div class="fr"><label for="rthjcL">R<sub>th,JC</sub>, °C/Вт</label><input id="rthjcL" type="number" step="0.1" value="1.5"></div>
+      <div class="fr"><label for="rthjaL">R<sub>th,JA</sub> как установлен, °C/Вт</label><input id="rthjaL" type="number" step="1" value="50"></div>
+    <p class="hint">Q<sub>RR</sub> нижнего ключа рассеивается в верхнем при его включении. Нижний ключ включается почти при нулевом напряжении (ZVS), поэтому его потери на переключение малы, но добавляется проводимость body-диода в оба мёртвых времени по 25 нс.</p>
+  </section>
+
+  <section class="card">
+    <h2>Драйвер затворов и питание VCC</h2>
+      <div class="fr sel"><label for="vccmode">Питание VCC</label>
+        <select id="vccmode">
+          <option value="ldo" selected>Внутренний LDO от V<sub>IN</sub></option>
+          <option value="ext">Внешний источник 8…13 В (LDO обойдён)</option>
+        </select></div>
+      <div class="fr sel"><label for="vccset">Вывод VCCSET (амплитуда затвора)</label>
+        <select id="vccset"><option value="7.5" selected>V<sub>CC</sub> = 7.5 В (VCCSET к GND)</option><option value="10">V<sub>CC</sub> = 10 В (VCCSET ≥ 5 В)</option></select></div>
+      <div class="fr"><label for="vccext">Внешнее V<sub>CC</sub>, В</label><input id="vccext" type="number" step="0.1" value="12"></div>
+      <div class="fr"><label for="vpl">Плато Миллера V<sub>GS(pl)</sub>, В</label><input id="vpl" type="number" step="0.1" value="4"></div>
+      <div class="fr"><label for="alpha">ТКС R<sub>DS(on)</sub>, %/К</label><input id="alpha" type="number" step="0.05" value="0.5"></div>
+      <div class="fr"><label for="dvdtmax">Допустимая dV/dt на SW, В/нс</label><input id="dvdtmax" type="number" step="0.5" value="10"></div>
+      <div class="fr sel"><label for="buf">Буфер затворов</label><select id="buf"></select></div>
+      <div class="fr"><label for="rinbuf">R<sub>IN</sub> входного резистора буфера, Ω</label><input id="rinbuf" type="number" step="1" value="25"></div>
+    <p class="hint" id="bufInfo">Буфер не выбран — затворы качает встроенный драйвер JWH6346.</p>
+    <p class="hint">Драйвер JWH6346: R<sub>источ.</sub> = 1.5 Ω, R<sub>стока</sub> = 0.9 Ω, пиковый ток 2.3 А (source) и 3.5 А (sink), мёртвое время 25 нс, LDO VCC с ограничением 40 мА (мин.). Плато Миллера обычно 3…5 В.</p>
+  </section>
+
+  <section class="card">
+    <h2>Тепловые условия</h2>
+      <div class="fr"><label for="tamb">T<sub>amb</sub>, °C</label><input id="tamb" type="number" step="1" value="40"></div>
+      <div class="fr"><label for="tjfet">Допустимая T<sub>j</sub> MOSFET, °C</label><input id="tjfet" type="number" step="1" value="125"></div>
+      <div class="fr"><label for="tjic">Допустимая T<sub>j</sub> JWH6346, °C</label><input id="tjic" type="number" step="1" value="125"></div>
+      <div class="fr"><label for="rthjaIC">R<sub>th,JA</sub> JWH6346, °C/Вт</label><input id="rthjaIC" type="number" step="1" value="37"></div>
+      <div class="fr"><label for="rthL">R<sub>th</sub> дросселя, °C/Вт</label><input id="rthL" type="number" step="1" value="40"></div>
+      <div class="fr"><label for="pcore">Потери в сердечнике L, мВт</label><input id="pcore" type="number" step="1" value="0"></div>
+      <div class="fr"><label for="esrcin">ESR банка C<sub>IN</sub>, мΩ</label><input id="esrcin" type="number" step="0.1" value="5"></div>
+    <p class="hint">Для корпуса QFN3.5×4.5-20 даташит даёт θ<sub>JA</sub> = 37, θ<sub>JC</sub> = 2.1, θ<sub>JB</sub> = 11.8 °C/Вт на 4-слойной плате JESD51-7. Тепловая защита срабатывает при T<sub>j</sub> = 180 °C.</p>
+  </section>
+
+  <section class="card">
+    <h2>Дорожки, полигон, радиатор</h2>
+      <div class="fr sel"><label for="dTtrace">Допустимый перегрев дорожки ΔT</label>
+        <select id="dTtrace"><option value="10">10 K — консервативно</option><option value="20" selected>20 K — типично</option><option value="30">30 K — предельно</option></select></div>
+      <div class="fr"><label for="hpoly">α полигона на плате, Вт/(м²·К)</label><input id="hpoly" type="number" step="1" value="20"></div>
+      <div class="fr"><label for="hhs">α медного радиатора, Вт/(м²·К)</label><input id="hhs" type="number" step="1" value="22"></div>
+      <div class="fr"><label for="rthif">R<sub>th</sub> границы корпус–радиатор, °C/Вт</label><input id="rthif" type="number" step="0.1" value="1"></div>
+      <div class="fr"><label for="viad">Диаметр термального переходного отв., мм</label><input id="viad" type="number" step="0.05" value="0.3"></div>
+      <div class="fr"><label for="viapl">Толщина меди в отв., мкм</label><input id="viapl" type="number" step="1" value="25"></div>
+      <div class="fr"><label for="pcbth">Толщина платы, мм</label><input id="pcbth" type="number" step="0.1" value="1.6"></div>
+    <p class="hint">α — суммарный коэффициент теплоотдачи с обеих сторон при естественной конвекции с учётом излучения. 20 Вт/(м²·К) — полигон на плате с массивом переходных отверстий, 22 — свободная медная пластина, 60…120 — при обдуве.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Итоговая сеть компенсации</h2>
+    <div style="overflow-x:auto"><table id="compTable"></table></div>
+    <div class="stats" id="loopStats" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card span2">
+    <h2>Диаграмма Боде петли регулирования</h2>
+    <canvas id="bode" width="1340" height="540"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--c1)"></i>|T(jω)|, дБ</span>
+      <span><i style="background:var(--c2)"></i>фаза T(jω), °</span>
+      <span><i style="background:var(--cf0)"></i>f<sub>0</sub> (LC-резонанс)</span>
+      <span><i style="background:var(--cfc)"></i>f<sub>C</sub> (срез)</span>
+      <span><i style="background:var(--cfs)"></i>f<sub>SW</sub></span>
+    </div>
+    <p class="hint">Петля считается численно по точным импедансам: T(jω) = (Z<sub>2</sub>/Z<sub>1</sub>) · k<sub>FF</sub> · H<sub>LC</sub>(jω), где Z<sub>1</sub> = R<sub>H</sub> ∥ (R<sub>ff</sub> + 1/jωC<sub>ff</sub>), Z<sub>2</sub> = (R<sub>COMP</sub> + 1/jωC<sub>COMP1</sub>) ∥ 1/jωC<sub>COMP2</sub>, H<sub>LC</sub> — выходной фильтр с DCR, R<sub>DS(on)</sub>, ESR и R<sub>load</sub>. Приближение малых сигналов, задержка модулятора не учитывается.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Энергетика: потери и температуры</h2>
+    <div class="stats" id="powStats"></div>
+    <div style="overflow-x:auto;margin-top:8px"><table id="lossTable"></table></div>
+    <p class="hint">Проводимость считается по RMS-токам с учётом ТКС R<sub>DS(on)</sub> и саморазогрева (замкнутое решение уравнения T<sub>j</sub> = T<sub>amb</sub> + R<sub>th</sub>·I²·R<sub>DS(on)</sub>(T<sub>j</sub>)). Потери переключения верхнего ключа — по заряду Миллера и фактическому току затвора, плюс Q<sub>RR</sub> нижнего ключа и заряд Q<sub>OSS</sub>. Потери затворов разделены между драйвером JWH6346, внешним R<sub>G</sub> и внутренним сопротивлением затвора MOSFET.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Драйвер затворов: токи, ограничение, влияние на потери</h2>
+    <div class="stats" id="drvStats"></div>
+    <div style="overflow-x:auto;margin-top:8px"><table id="drvTable"></table></div>
+    <p class="hint">Пиковый ток затвора ограничен либо сопротивлением цепи (R<sub>драйв</sub> + R<sub>G,внеш</sub> + R<sub>G,внутр</sub>), либо возможностями драйвера (2.3 А source / 3.5 А sink) — калькулятор показывает, что именно ограничивает. Средний ток перезаряда затворов I<sub>DRV</sub> = (Q<sub>G,H</sub> + Q<sub>G,L</sub>)·f<sub>SW</sub> целиком проходит через LDO VCC и определяет нагрев микросхемы.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Ширина дорожек печатной платы</h2>
+    <div style="overflow-x:auto"><table id="traceTable"></table></div>
+    <p class="hint">Расчёт по IPC-2221: A[mil²] = (I / (0.048·ΔT<sup>0.44</sup>))<sup>1/0.725</sup>, ширина = A / толщина фольги. Для внутренних слоёв расчётная ширина удвоена — теплоотвод из середины стека заметно хуже. Значения — по нагреву; для импульсных цепей минимальная ширина дополнительно определяется индуктивностью петли, а не нагревом.</p>
+    <div class="stats" id="traceStats" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card span2">
+    <h2>Теплоотводящий полигон и медный радиатор</h2>
+    <div style="overflow-x:auto"><table id="thermTable"></table></div>
+    <p class="hint">Полигон и радиатор считаются как плоское ребро с растеканием тепла: m = √(α/(λ<sub>Cu</sub>·t)), КПД ребра η = th(m·r)/(m·r), R<sub>th</sub> = 1/(α·A·η), λ<sub>Cu</sub> = 390 Вт/(м·К). Отсюда видно насыщение: увеличивать полигон тоньше 35 мкм дальше характеристического радиуса 1/m почти бесполезно — тепло не доходит до края.</p>
+    <div class="stats" id="thermStats" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card span2">
+    <h2>Диагностика и предупреждения</h2>
+    <ul class="msgs" id="msgs"></ul>
+  </section>
+
+  <section class="card span2">
+    <h2>Библиотека профилей MOSFET</h2>
+    <div class="tw" id="fetLib"></div>
+    <p class="hint">Все значения — паспортные, из официальных даташитов производителей (ссылка PDF в каждой строке). При подстановке в поля Q1/Q2 R<sub>DS(on)</sub> и Q<sub>G</sub> пересчитываются на фактическую амплитуду затвора V<sub>CC</sub>, а Q<sub>OSS</sub> — на фактическое V<sub>IN</sub> по модели C<sub>OSS</sub> ∝ 1/√V. Для сдвоенных сборок (AO4832, AO4884, AON7804, VBA3211, VBA3615) параметры относятся к одному каналу.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Библиотека дросселей</h2>
+    <div id="indLib"></div>
+    <p class="hint">ABC Taiwan Electronics, экранированные SMD-дроссели; данные из приложенных спецификаций. В поле DCR подставляется максимальное значение (запас по потерям), в I<sub>sat</sub> и I<sub>rms</sub> — паспортные типовые. R<sub>th</sub> — не паспортный параметр, а оценка из условия «при I<sub>rms</sub> перегрев равен 40 K»: R<sub>th</sub> ≈ 40 / (I<sub>rms</sub>²·DCR<sub>тип</sub>). Она не учитывает потери в сердечнике, поэтому реальный перегрев на высокой частоте будет больше — потери сердечника задаются отдельным полем.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Библиотека буферов затворов</h2>
+    <div class="tw" id="bufLib"></div>
+    <p class="hint">Три принципиально разных класса. <b>Последовательный буфер</b> (ZXGD, дискретная пара) — комплементарный эмиттерный повторитель с <i>токовым</i> входом и без логического порога: включается прямо после HO или LO, работает на плавающем узле верхнего плеча и питается от той же шины (для верхнего ключа — от бутстрапа), поэтому средний ток затворов по-прежнему проходит через LDO VCC контроллера и его предел 40 мА не снимается. Платой за это является потеря амплитуды на затворе: V<sub>GS</sub> = V<sub>CC</sub> − V<sub>BE</sub>, что калькулятор учитывает и в пересчёте R<sub>DS(on)</sub> профиля MOSFET. <b>Внешний half-bridge драйвер</b> заменяет встроенный: HO/LO идут на логические входы HI/LI, а затворы питаются от собственного V<sub>DD</sub> — LDO разгружается полностью, но добавляются задержки 22…120 нс и мёртвое время приходится пересчитывать. <b>Low-side драйвер</b> применим только к нижнему ключу: его вход берётся прямо с LO (сигнал относительно PGND), верхнее плечо остаётся на встроенном драйвере, из-за чего задержки плеч расходятся на 13…44 нс — при 25 нс паспортного мёртвого времени это прямой риск сквозного тока.</p>
+    <p class="hint">Сознательно не включены как заведомо слабее встроенного драйвера (2.3 А source / 3.5 А sink): пара BC817-40 + BC807-40 (I<sub>CM</sub> всего 1 А, <a href="https://assets.nexperia.com/documents/data-sheet/BC817_SER.pdf" target="_blank" rel="noopener">BC817</a>, <a href="https://assets.nexperia.com/documents/data-sheet/BC807_SER.pdf" target="_blank" rel="noopener">BC807</a>) и пара MMBT2222A + MMBT2907A (I<sub>CM</sub> 800 мА, <a href="https://www.diodes.com/assets/Datasheets/ds30041.pdf" target="_blank" rel="noopener">MMBT2222A</a>, <a href="https://www.diodes.com/assets/Datasheets/MMBT2907A.pdf" target="_blank" rel="noopener">MMBT2907A</a>). Такой «буфер» только добавит V<sub>BE</sub> и задержку, не ускорив фронты.</p>
+  </section>
+
+  <section class="card span2">
+    <h2>Опорные формулы (JWH6346, Rev. 0.21)</h2>
+    <div class="f">V_OUT = 0.8 · (1 + R_H / R_L)                      R_RT[kΩ] = 10^4 / f_SW[kHz] − 0.3
+ΔI_L = V_OUT · (V_IN − V_OUT) / (V_IN · L · f_SW)     t_SS = C_SS · 0.8 / 10 µA
+f_0 = 1 / (2π√(L·C_OUT,eff))                          f_ESR = 1 / (2π·R_ESR·C_OUT)
+K_mid = (f_C / f_0) / k_FF = R_COMP / R_H             k_FF = 15 В/В
+ω_z1 = 0.5·ω_0   ω_z2 = ω_0   ω_p1 = ω_ESR   ω_p2 = ω_SW
+C_COMP1 = 2 / (ω_0 · R_COMP) = 1/(ω_z1·R_COMP)        C_COMP2 = 1 / (ω_p2 · R_COMP)
+C_ff    = 1 / (ω_z2 · R_H)                            R_ff    = 1 / (ω_p1 · C_ff)
+R_ILIM  = (I_OUT − ΔI_L/2) · R_sense / I_LIM</div>
+    <h2 style="margin-top:14px">Опорные формулы энергетики, драйвера и теплоотвода</h2>
+    <div class="f">I_L,rms = √(I_OUT² + ΔI_L²/12)            I_Q1,rms = I_L,rms·√D        I_Q2,rms = I_L,rms·√(1−D)
+I_CIN,rms = I_OUT·√(D(1−D))               I_COUT,rms = ΔI_L/√12
+P_пров = I_rms² · R_DS(on)(T_j),  R_DS(on)(T_j) = R_DS(on),25·(1 + α·(T_j − 25))
+T_j = (T_amb + R_th·P_фикс + a·(1 − 25α)) / (1 − a·α),   a = I_rms²·R_DS(on),25·R_th   (разгон при a·α ≥ 1)
+I_G,вкл = min((V_CC − V_GS(pl)) / (1.5 + R_G,внеш + R_G,внутр), 2.3 А)
+I_G,выкл = min(V_GS(pl) / (0.9 + R_G,внеш + R_G,внутр), 3.5 А)
+t_комм = Q_GD / I_G                        dV/dt = V_IN / t_комм
+P_комм,Q1 = 0.5·V_IN·(I_valley·t_вкл + I_peak·t_выкл)·f_SW
+P_Qrr = Q_RR·V_IN·f_SW                     P_Qoss = (Q_OSS,H + Q_OSS,L)·V_IN·f_SW
+P_мертв = V_F·I_OUT·2·t_dead·f_SW,  t_dead = 25 нс
+P_затв = Q_G·V_CC·f_SW, делится по R: драйвер / R_G,внеш / R_G,внутр (по 1/2 энергии на каждый фронт)
+I_DRV = (Q_G,H + Q_G,L)·f_SW               P_LDO = (V_IN − V_CC)·(I_DRV + I_Q)
+Ограничение: I_DRV ≤ 40 мА − I_Q  и  P_IC ≤ (T_j,max − T_amb)/θ_JA  →  допустимое Q_G·f_SW
+Дорожка (IPC-2221): A[mil²] = (I / (0.048·ΔT^0.44))^(1/0.725),  w = A / (t_фольги/25.4) · 0.0254 мм
+                     внутренний слой: w_внутр = 2·w_внеш
+Полигон / радиатор: m = √(α/(λ_Cu·t)),  r = √(A/π),  η = th(m·r)/(m·r),  R_th = 1/(α·A·η),  λ_Cu = 390 Вт/(м·К)
+Требуемая площадь: R_th ≤ (T_j,max − T_amb)/P − θ_JC (− R_th,граница для радиатора)
+Переходное отверстие: R_th = h_платы / (λ_Cu · π · d · t_меди)</div>
+    <details><summary>Замечания по применению</summary>
+      <ul class="msgs" style="margin-top:8px">
+        <li class="i">В Table 3 даташита второй нуль записан через R<sub>H</sub>: C<sub>ff</sub> = 1/(ω<sub>z2</sub>·R<sub>H</sub>). Точное положение нуля сети R<sub>ff</sub>–C<sub>ff</sub> — 1/(2π(R<sub>H</sub>+R<sub>ff</sub>)C<sub>ff</sub>); калькулятор выводит обе величины, поэтому расхождение видно сразу.</li>
+        <li class="i">ω<sub>p2</sub> в Table 3 указан как ω<sub>SW</sub>. Референсный дизайн это подтверждает: R<sub>COMP</sub> = 5 kΩ, C<sub>COMP2</sub> = 150 пФ дают полюс 212 кГц при f<sub>SW</sub> = 200 кГц.</li>
+        <li class="i">Строго C<sub>COMP1</sub> определяет нуль как 1/(2π·R<sub>COMP</sub>·C<sub>COMP1</sub>), а полюс ω<sub>p2</sub> — по параллельному соединению C<sub>COMP1</sub> ∥ C<sub>COMP2</sub>. Калькулятор считает именно так.</li>
+        <li class="i">Кнопка «Экспорт XML» пишет полный снимок проекта, «Импорт XML» его восстанавливает: блок <b>inputs</b> со всеми введёнными значениями (атрибуты id, name, unit, section), а также информационные блоки <b>results</b>, <b>diagnostics</b> и <b>bode</b>. При импорте применяются только <b>inputs</b>, название проекта, пресет, тема из <b>meta/theme</b> и режим вкладки из <b>meta/mode</b>, остальное игнорируется — поэтому файл можно править вручную. Неизвестные id и нечисловые значения пропускаются с сообщением.</li><li class="i">Кнопка «Экспорт CSV» выгружает четыре секции одним файлом: введённые значения, результаты расчёта, текст диагностики и таблицу диаграммы Боде (100 точек: частота, усиление в дБ, фаза). Разделитель «;», строка sep=; и BOM — Excel и LibreOffice открывают файл без диалога импорта.</li><li class="i">Потери на переключение считаются по заряду Миллера Q<sub>GD</sub> и фактическому току затвора: длительность фронта t = Q<sub>GD</sub>/I<sub>G</sub>, за это время ток уже течёт, а напряжение ещё меняется. Модель не учитывает звон паразитных индуктивностей и обратное восстановление в самом верхнем ключе, поэтому реальные потери обычно на 20…40 % выше.</li><li class="i">Влияние драйвера на потери MOSFET прямое: внешний R<sub>G</sub> снижает dV/dt и ЭМП, но удлиняет фронт и пропорционально увеличивает P<sub>комм</sub> верхнего ключа. При этом энергия перезаряда затвора не меняется, меняется только её распределение — часть уходит из корпуса JWH6346 во внешний резистор, что разгружает микросхему по теплу.</li><li class="i">Средний ток перезаряда затворов целиком проходит через внутренний LDO VCC, поэтому в корпусе рассеивается (V<sub>IN</sub> − V<sub>CC</sub>)·I<sub>DRV</sub>. Это, как правило, доминирующая потеря микросхемы: при V<sub>IN</sub> = 48 В, V<sub>CC</sub> = 7.5 В и I<sub>DRV</sub> = 12 мА это уже 0.49 Вт. Даташит (Figure 14) поэтому рекомендует питать VCC от выхода или вспомогательной шины 8…13 В через диод.</li><li class="i">Ширина дорожек по IPC-2221 — это нагрев, а не падение напряжения. Для сильноточных выходных цепей отдельно проверяйте падение: R = ρ·L/(w·t), ρ<sub>Cu</sub> = 1.72·10⁻⁸ Ω·м при 20 °C и примерно на 20 % выше при 70 °C.</li><li class="i">Удвоение расчётной ширины во внутренних слоях — консервативный подход, заложенный по вашему требованию; IPC-2221 сам по себе даёт для внутренних слоёв коэффициент по площади 0.5, что эквивалентно тому же удвоению ширины.</li><li class="w">Коэффициент теплоотдачи α — самый неопределённый параметр в тепловом расчёте. 20…25 Вт/(м²·К) соответствуют естественной конвекции в открытом воздухе при ΔT около 40 K с учётом излучения от неполированной меди. В закрытом корпусе реально 8…12, при обдуве 2 м/с — 40…60. Считайте площадь по пессимистичному α и проверяйте термопарой или тепловизором.</li><li class="i">Полигон толщиной 35 мкм имеет характеристический радиус растекания около 34 мм при α = 20: площадь дальше этого радиуса почти не работает. Если требуемая площадь получается больше, эффективнее не расширять полигон, а добавить массив переходных отверстий под площадкой, продублировать полигон на противоположной стороне и во внутренних слоях либо перейти к отдельному радиатору.</li><li class="w">Расчёт даёт стартовые номиналы. Финальную петлю обязательно снимать анализатором на крайних V<sub>IN</sub>, нагрузке и температуре.</li>
+      </ul>
+    </details>
+  </section>
+
+</div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TAU = 2*Math.PI, VREF = 0.8, KFF = 15, ISS = 10e-6;
+
+/* ---------- E-серии ---------- */
+const E24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const E12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];
+const E96=(()=>{const a=[100,102,105,107,110,113,115,118,121,124,127,130,133,137,140,143,147,150,154,158,162,165,169,174,178,182,187,191,196,200,205,210,215,221,226,232,237,243,249,255,261,267,274,280,287,294,301,309,316,324,332,340,348,357,365,374,383,392,402,412,422,432,442,453,464,475,487,499,511,523,536,549,562,576,590,604,619,634,649,665,681,698,715,732,750,768,787,806,825,845,866,887,909,931,953,976];return a.map(v=>v/100);})();
+function snap(x, series){
+  if(!isFinite(x)||x<=0) return NaN;
+  const d = Math.floor(Math.log10(x));
+  const cands=[];
+  for(const dd of [d-1,d,d+1]) for(const m of series) cands.push(m*Math.pow(10,dd));
+  let best=cands[0], be=Infinity;
+  for(const c of cands){const e=Math.abs(Math.log(c/x)); if(e<be){be=e;best=c;}}
+  return best;
+}
+const snapR = x => snap(x, $('eres').value==='96'?E96:E24);
+const snapC = x => snap(x, $('ecap').value==='24'?E24:E12);
+
+/* ---------- форматирование ---------- */
+function eng(v,u,dig){
+  if(!isFinite(v)) return '—';
+  const a=Math.abs(v); let s=1,p='';
+  if(a>=1e9){s=1e9;p='G'} else if(a>=1e6){s=1e6;p='M'} else if(a>=1e3){s=1e3;p='k'}
+  else if(a>=1){s=1;p=''} else if(a>=1e-3){s=1e-3;p='m'} else if(a>=1e-6){s=1e-6;p='µ'}
+  else if(a>=1e-9){s=1e-9;p='n'} else {s=1e-12;p='p'}
+  const x=v/s; const d = dig!==undefined?dig:(Math.abs(x)>=100?1:Math.abs(x)>=10?2:3);
+  let s2=x.toFixed(d);
+  if(s2.indexOf('.')>=0) s2=s2.replace(/0+$/,'').replace(/\.$/,'');
+  return s2+' '+p+u;
+}
+const fx=(v,d=2)=> isFinite(v)? v.toFixed(d) : '—';
+const fHz=v=>eng(v,'Hz');
+
+/* ---------- комплексная арифметика ---------- */
+const C=(re,im=0)=>({re,im});
+const cadd=(a,b)=>C(a.re+b.re,a.im+b.im);
+const cmul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const cdiv=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
+const cabs=a=>Math.hypot(a.re,a.im);
+const carg=a=>Math.atan2(a.im,a.re)*180/Math.PI;
+const cpar=(a,b)=>cdiv(cmul(a,b),cadd(a,b));
+const zc=(Cv,w)=>C(0,-1/(w*Cv));
+
+/* ---------- модель ---------- */
+function readIn(){
+  const g=id=>parseFloat($(id).value);
+  return {
+    vin:g('vin'), vinmin:g('vinmin'), vout:g('vout'), iout:g('iout'),
+    fsw:g('fsw')*1e3, rip:g('rip')/100, rload:g('rload'), dvout:g('dvout')/1e3,
+    L:g('l')*1e-6, dcr:g('dcr')/1e3, isat:g('isat'),
+    coutNom:g('cout')*1e-6, derate:g('derate')/100, esr:g('esr')/1e3, rdson:g('rdson')/1e3,
+    rh:g('rh')*1e3, rl:g('rl')*1e3, divmode:$('divmode').value,
+    ilimmode:$('ilimmode').value, rsense:g('rsense')/1e3, ioc:g('ioc'), tssTarget:g('tss')/1e3,
+    fcratio:parseFloat($('fcratio').value), p2mode:parseFloat($('p2mode').value),
+    mode: verMode?'ver':'syn',
+    vRcomp:g('vRcomp')*1e3, vCc1:g('vCc1')*1e-12, vCc2:g('vCc2')*1e-12,
+    vCff:g('vCff')*1e-12, vRff:g('vRff')*1e3, vCpar:g('vCpar')*1e-12
+  };
+}
+
+function divider(p){
+  let rh=p.rh, rl=p.rl;
+  if(p.divmode==='rh'){ rl = snapR(rh/(p.vout/VREF-1)); }
+  else if(p.divmode==='rl'){ rh = snapR(rl*(p.vout/VREF-1)); }
+  const vo = VREF*(1+rh/rl);
+  return {rh, rl, vo, voMin:0.792*(1+rh/rl), voMax:0.808*(1+rh/rl)};
+}
+
+function powerStage(p,vo){
+  const D = vo/p.vin, Dmin = vo/p.vinmin;
+  const dIL = vo*(p.vin-vo)/(p.vin*p.L*p.fsw);
+  const dILmin = vo*(p.vinmin-vo)/(p.vinmin*p.L*p.fsw);
+  const ipk = p.iout + Math.max(dIL,dILmin)/2;
+  const ceff = p.coutNom*(1-p.derate);
+  const f0 = 1/(TAU*Math.sqrt(p.L*ceff));
+  const fesr = p.esr>0 ? 1/(TAU*p.esr*ceff) : Infinity;
+  const Rd = p.dcr + p.rdson;
+  const Q = (1/(Rd + p.L/(p.rload*ceff)))*Math.sqrt(p.L/ceff);
+  const vripESR = Math.max(dIL,dILmin)*p.esr;
+  const vripC = Math.max(dIL,dILmin)/(8*ceff*p.fsw);
+  const Lmin = vo*(p.vin-vo)/(p.vin*p.fsw*(p.rip*p.iout||1e-9));
+  return {D,Dmin,dIL,dILmin,ipk,ceff,f0,fesr,Rd,Q,vrip:vripESR+vripC,Lmin};
+}
+
+function synth(p,ps,rh){
+  const fc = p.fcratio*p.fsw;
+  const Kmid = (fc/ps.f0)/KFF;
+  const Rcomp = Kmid*rh;
+  const wz1 = 0.5*TAU*ps.f0, wz2 = TAU*ps.f0;
+  const wp1 = isFinite(ps.fesr)? TAU*ps.fesr : TAU*p.fsw*5;
+  const wp2 = TAU*p.fsw*p.p2mode;
+  const Cc1 = 1/(wz1*Rcomp);          // Table 3: 2/(w0*Rcomp), т.к. wz1 = 0.5*w0
+  const Cc2 = 1/(wp2*Rcomp);
+  const Cff = 1/(wz2*rh);
+  const Rff = 1/(wp1*Cff);
+  return {
+    fc, Kmid,
+    ideal:{Rcomp,Cc1,Cc2,Cff,Rff},
+    real:{Rcomp:snapR(Rcomp), Cc1:snapC(Cc1), Cc2:snapC(Cc2), Cff:snapC(Cff), Rff:snapR(Rff)}
+  };
+}
+
+/* петля: T(jw) = (Z2/Z1) * kFF * Hlc(jw) */
+function loopAt(w,net,p,ps){
+  // Z1 = RH || (Rff + 1/(jwCff))
+  const branch = C(net.Rff, -1/(w*net.Cff));
+  const z1 = cpar(C(net.RH), branch);
+  // Z2 = (Rcomp + 1/(jwCc1)) || 1/(jwCc2tot)
+  const zA = C(net.Rcomp, -1/(w*net.Cc1));
+  const zB = C(0, -1/(w*net.Cc2));
+  const z2 = cpar(zA, zB);
+  // выходной фильтр
+  const zCap = C(p.esr, -1/(w*ps.ceff));
+  const zp = cpar(zCap, C(p.rload));
+  const H = cdiv(zp, cadd(C(ps.Rd, w*p.L), zp));
+  const T = cmul(cmul(cdiv(z2,z1), C(KFF)), H);
+  return T;
+}
+
+function analyseLoop(net,p,ps){
+  const f1=10, f2=Math.max(p.fsw*4,1e6), N=900;
+  const pts=[]; let prev=null;
+  for(let i=0;i<N;i++){
+    const f = f1*Math.pow(f2/f1, i/(N-1));
+    const T = loopAt(TAU*f, net, p, ps);
+    let ph = carg(T);
+    if(prev!==null){ while(ph-prev>180) ph-=360; while(prev-ph>180) ph+=360; }
+    prev = ph;
+    pts.push({f, db:20*Math.log10(cabs(T)), ph});
+  }
+  // частота среза: последний переход через 0 дБ
+  let fc=NaN, pm=NaN;
+  for(let i=pts.length-1;i>0;i--){
+    if((pts[i].db<=0 && pts[i-1].db>0)){
+      const t=(0-pts[i-1].db)/(pts[i].db-pts[i-1].db);
+      fc = pts[i-1].f*Math.pow(pts[i].f/pts[i-1].f,t);
+      const ph = pts[i-1].ph + t*(pts[i].ph-pts[i-1].ph);
+      pm = 180+ph;
+      break;
+    }
+  }
+  // запас по усилению: где фаза = -180
+  let gm=NaN, f180=NaN;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1].ph, b=pts[i].ph;
+    if((a>-180&&b<=-180)||(a<-180&&b>=-180)){
+      const t=(-180-a)/(b-a);
+      f180 = pts[i-1].f*Math.pow(pts[i].f/pts[i-1].f,t);
+      gm = -(pts[i-1].db + t*(pts[i].db-pts[i-1].db));
+      break;
+    }
+  }
+  return {pts, fc, pm, gm, f180};
+}
+
+/* ---------- отрисовка Боде ---------- */
+function drawBode(A,p,ps,fcTarget){
+  const cv=$('bode'), ctx=cv.getContext('2d');
+  const W=cv.width, Hh=cv.height, dpr=1;
+  const CS=getComputedStyle(document.documentElement);
+  const C=n=>CS.getPropertyValue(n).trim();
+  const cGrid=C('--cgrid'), cGrid2=C('--cgrid2'), cZero=C('--czero'), cAx=C('--caxis'),
+        cGain=C('--c1'), cPh=C('--c2'), cF0=C('--cf0'), cFc=C('--cfc'), cFs=C('--cfs'),
+        cHead=C('--head'), cOk=C('--ok'), cWarn=C('--warn'), cBad=C('--bad'), cBg=C('--cbg');
+  ctx.clearRect(0,0,W,Hh);
+  ctx.fillStyle=cBg; ctx.fillRect(0,0,W,Hh);
+  const m={l:66,r:66,t:22,b:44};
+  const topH=(Hh-m.t-m.b-30)*0.58, botY=m.t+topH+30, botH=Hh-m.b-botY;
+  const f1=A.pts[0].f, f2=A.pts[A.pts.length-1].f;
+  const X = f => m.l + (Math.log10(f/f1)/Math.log10(f2/f1))*(W-m.l-m.r);
+  const dbMin=-60, dbMax=100;
+  const Yg = d => m.t + (dbMax-d)/(dbMax-dbMin)*topH;
+  let pMin=Infinity,pMax=-Infinity;
+  A.pts.forEach(q=>{ if(q.ph<pMin)pMin=q.ph; if(q.ph>pMax)pMax=q.ph; });
+  const phMin=Math.max(-540, Math.min(-270, Math.floor(pMin/45)*45));
+  const phMax=Math.min(180, Math.max(0, Math.ceil(pMax/45)*45));
+  const Yp = v => botY + (phMax-Math.max(phMin,Math.min(phMax,v)))/(phMax-phMin)*botH;
+
+  ctx.font='11px ui-monospace,Consolas,monospace';
+  ctx.lineWidth=1;
+  // сетка по частоте
+  for(let d=Math.floor(Math.log10(f1)); d<=Math.ceil(Math.log10(f2)); d++){
+    for(let k=1;k<10;k++){
+      const f=k*Math.pow(10,d); if(f<f1||f>f2) continue;
+      const x=X(f);
+      ctx.strokeStyle = k===1?cGrid2:cGrid;
+      ctx.beginPath(); ctx.moveTo(x,m.t); ctx.lineTo(x,m.t+topH); ctx.moveTo(x,botY); ctx.lineTo(x,botY+botH); ctx.stroke();
+      if(k===1){ ctx.fillStyle=cAx; ctx.textAlign='center'; ctx.fillText(eng(f,'Hz',0), x, Hh-m.b+18); }
+    }
+  }
+  // сетка дБ
+  for(let d=dbMin; d<=dbMax; d+=20){
+    const y=Yg(d);
+    ctx.strokeStyle = d===0?cZero:cGrid; ctx.beginPath(); ctx.moveTo(m.l,y); ctx.lineTo(W-m.r,y); ctx.stroke();
+    ctx.fillStyle=cAx; ctx.textAlign='right'; ctx.fillText(d+' дБ', m.l-8, y+4);
+  }
+  // сетка фазы
+  for(let v=phMin; v<=phMax; v+=45){
+    const y=Yp(v);
+    ctx.strokeStyle = (v===-180)?cBad:cGrid; ctx.beginPath(); ctx.moveTo(m.l,y); ctx.lineTo(W-m.r,y); ctx.stroke();
+    ctx.fillStyle=cAx; ctx.textAlign='right'; ctx.fillText(v+'°', m.l-8, y+4);
+  }
+  // вертикальные маркеры
+  const marks=[[ps.f0,cF0,'f0'],[p.fsw,cFs,'fSW']];
+  if(isFinite(A.fc)) marks.push([A.fc,cFc,'fC']);
+  for(const [f,c,lab] of marks){
+    if(f<f1||f>f2) continue;
+    const x=X(f);
+    ctx.strokeStyle=c; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x,m.t); ctx.lineTo(x,botY+botH); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=c; ctx.textAlign='left'; ctx.fillText(lab+' '+eng(f,'Hz',1), x+4, m.t+12);
+  }
+  // кривые
+  ctx.lineWidth=2.2; ctx.strokeStyle=cGain; ctx.beginPath();
+  A.pts.forEach((q,i)=>{const x=X(q.f),y=Yg(Math.max(dbMin,Math.min(dbMax,q.db))); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.stroke();
+  ctx.strokeStyle=cPh; ctx.beginPath();
+  let started=false;
+  A.pts.forEach(q=>{
+    if(q.ph<phMin-40) { started=false; return; }
+    const x=X(q.f),y=Yp(q.ph); started?ctx.lineTo(x,y):ctx.moveTo(x,y); started=true;
+  });
+  ctx.stroke();
+  // подписи осей
+  ctx.fillStyle=cHead; ctx.textAlign='left'; ctx.font='bold 12px sans-serif';
+  ctx.fillText('Усиление петли', m.l, m.t-6);
+  ctx.fillText('Фаза петли', m.l, botY-8);
+  if(isFinite(A.pm)){
+    ctx.fillStyle = A.pm>=45?cOk:A.pm>=25?cWarn:cBad;
+    ctx.textAlign='right';
+    ctx.fillText('Запас по фазе '+A.pm.toFixed(1)+'°', W-m.r, botY-8);
+  } else {
+    ctx.fillStyle=cBad; ctx.textAlign='right';
+    ctx.fillText('Среза 0 дБ не найдено в диапазоне', W-m.r, botY-8);
+  }
+}
+
+/* ---------- сборка ---------- */
+let verMode=false;
+function calc(){
+  try{ refreshProfileInfo(); }catch(e){}
+  const p=readIn();
+  const dv=divider(p);
+  $('rh').value = (dv.rh/1e3).toFixed(dv.rh>=1e5?1:2);
+  $('rl').value = (dv.rl/1e3).toFixed(dv.rl>=1e5?1:2);
+  $('rhSyn').value = (dv.rh/1e3).toFixed(2)+' кΩ';
+  const ps=powerStage(p,dv.vo);
+  $('couteff').value = (ps.ceff*1e6).toFixed(1);
+
+  $('divOut').innerHTML =
+    stat('V_OUT факт.', fx(dv.vo,3)+' В') +
+    stat('Разброс по V_FB ±1 %', fx(dv.voMin,3)+'…'+fx(dv.voMax,3)+' В') +
+    stat('Ошибка от цели', ((dv.vo/p.vout-1)*100).toFixed(2)+' %') +
+    stat('Ток делителя', eng(dv.vo/(dv.rh+dv.rl),'A'));
+
+  // RT, ILIM, SS
+  const rrtIdeal = (1e4/(p.fsw/1e3) - 0.3)*1e3;
+  const rrt = snapR(rrtIdeal);
+  const fswAct = 1e4/((rrt/1e3)+0.3)*1e3;
+  const ilim = p.ilimmode==='rdson'?200e-6:100e-6;
+  const rs = p.ilimmode==='rdson'?p.rdson:p.rsense;
+  const rilimIdeal = (p.ioc)*rs/ilim;
+  const rilim = snapR(rilimIdeal);
+  const css = p.tssTarget*ISS/VREF;
+  const cssR = snapC(css);
+  const tssAct = cssR*VREF/ISS;
+
+  $('miscOut').innerHTML =
+    stat('R_RT', eng(rrt,'Ω')+' <span class="mut">('+eng(rrtIdeal,'Ω')+')</span>') +
+    stat('f_SW факт.', fHz(fswAct)) +
+    stat('D @ V_IN', (ps.D*100).toFixed(1)+' %') +
+    stat('D @ V_IN min', (ps.Dmin*100).toFixed(1)+' %') +
+    stat('ΔI_L', fx(ps.dIL,2)+' A p-p') +
+    stat('I_pk', fx(ps.ipk,2)+' A') +
+    stat('L мин. для ΔI_L', eng(ps.Lmin,'H')) +
+    stat('ΔV_OUT расч.', eng(ps.vrip,'V')) +
+    stat('f_0 (LC)', fHz(ps.f0)) +
+    stat('f_ESR', fHz(ps.fesr)) +
+    stat('Q фильтра', fx(ps.Q,2)) +
+    stat('R_ILIM', eng(rilim,'Ω')) +
+    stat('C_SS', eng(cssR,'F')) +
+    stat('t_SS факт.', eng(tssAct,'s'));
+
+  // сеть компенсации
+  const sy = synth(p,ps,dv.rh);
+  let net, rows, srcLabel;
+  if(verMode){
+    net = {RH:dv.rh, Rff:p.vRff, Cff:p.vCff, Rcomp:p.vRcomp, Cc1:p.vCc1, Cc2:p.vCc2+p.vCpar};
+    srcLabel='установленные номиналы';
+  } else {
+    net = {RH:dv.rh, Rff:sy.real.Rff, Cff:sy.real.Cff, Rcomp:sy.real.Rcomp, Cc1:sy.real.Cc1, Cc2:sy.real.Cc2};
+    srcLabel='синтез';
+  }
+  const fz1 = 1/(TAU*net.Rcomp*net.Cc1);
+  const fz2 = 1/(TAU*(net.RH+net.Rff)*net.Cff);
+  const fz2ds = 1/(TAU*net.RH*net.Cff);
+  const fp1 = 1/(TAU*net.Rff*net.Cff);
+  const fp2 = 1/(TAU*net.Rcomp*(net.Cc1*net.Cc2/(net.Cc1+net.Cc2)));
+  const KmidAct = net.Rcomp/net.RH;
+
+  const tgt = {z1:0.5*ps.f0, z2:ps.f0, p1:ps.fesr, p2:p.fsw*p.p2mode};
+  const trow=(name,formula,val,target,unit)=>{
+    const ratio = (isFinite(target)&&target>0)? val/target : NaN;
+    let cls='mut', badge='';
+    if(isFinite(ratio)){
+      const dev=Math.abs(Math.log2(ratio));
+      cls = dev<0.585?'ok':dev<1.32?'warn':'bad';           // <1.5x / <2.5x / хуже
+      badge = '<span class="pill '+cls+'">×'+ratio.toFixed(2)+'</span>';
+    }
+    return `<tr><td>${name}</td><td class="n mut">${formula}</td><td class="n"><b>${val===null?'—':eng(val,unit)}</b></td><td class="n mut">${isFinite(target)?eng(target,unit):'—'}</td><td>${badge}</td></tr>`;
+  };
+
+  $('compTable').innerHTML =
+  `<thead><tr><th>Параметр</th><th>Выражение</th><th>Факт (${srcLabel})</th><th>Цель</th><th>Откл.</th></tr></thead><tbody>
+   <tr><td>R<sub>H</sub></td><td class="n mut">делитель FB</td><td class="n"><b>${eng(net.RH,'Ω')}</b></td><td class="n mut">—</td><td></td></tr>
+   <tr><td>R<sub>COMP</sub></td><td class="n mut">K<sub>mid</sub>·R<sub>H</sub></td><td class="n"><b>${eng(net.Rcomp,'Ω')}</b></td><td class="n mut">${eng(sy.ideal.Rcomp,'Ω')}</td><td>${verMode?'<span class="pill '+(Math.abs(Math.log2(net.Rcomp/sy.ideal.Rcomp))<1?'ok':'bad')+'">×'+(net.Rcomp/sy.ideal.Rcomp).toFixed(2)+'</span>':''}</td></tr>
+   <tr><td>C<sub>COMP1</sub></td><td class="n mut">2/(ω<sub>0</sub>R<sub>COMP</sub>)</td><td class="n"><b>${eng(net.Cc1,'F')}</b></td><td class="n mut">${eng(sy.ideal.Cc1,'F')}</td><td></td></tr>
+   <tr><td>C<sub>COMP2</sub>${verMode?' + C<sub>пар</sub>':''}</td><td class="n mut">1/(ω<sub>p2</sub>R<sub>COMP</sub>)</td><td class="n"><b>${eng(net.Cc2,'F')}</b></td><td class="n mut">${eng(sy.ideal.Cc2,'F')}</td><td></td></tr>
+   <tr><td>C<sub>ff</sub></td><td class="n mut">1/(ω<sub>z2</sub>R<sub>H</sub>)</td><td class="n"><b>${eng(net.Cff,'F')}</b></td><td class="n mut">${eng(sy.ideal.Cff,'F')}</td><td></td></tr>
+   <tr><td>R<sub>ff</sub></td><td class="n mut">1/(ω<sub>p1</sub>C<sub>ff</sub>)</td><td class="n"><b>${eng(net.Rff,'Ω')}</b></td><td class="n mut">${eng(sy.ideal.Rff,'Ω')}</td><td></td></tr>
+   <tr><td colspan="5" style="border-bottom:1px solid #283d52"></td></tr>
+   ${trow('f<sub>z1</sub> нуль R<sub>COMP</sub>C<sub>COMP1</sub>','1/(2πR<sub>COMP</sub>C<sub>COMP1</sub>)',fz1,tgt.z1,'Hz')}
+   ${trow('f<sub>z2</sub> нуль ветви FF (точно)','1/(2π(R<sub>H</sub>+R<sub>ff</sub>)C<sub>ff</sub>)',fz2,tgt.z2,'Hz')}
+   ${trow('f<sub>z2</sub> по Table 3','1/(2πR<sub>H</sub>C<sub>ff</sub>)',fz2ds,tgt.z2,'Hz')}
+   ${trow('f<sub>p1</sub> полюс R<sub>ff</sub>C<sub>ff</sub>','1/(2πR<sub>ff</sub>C<sub>ff</sub>)',fp1,tgt.p1,'Hz')}
+   ${trow('f<sub>p2</sub> ВЧ-полюс','1/(2πR<sub>COMP</sub>(C<sub>1</sub>∥C<sub>2</sub>))',fp2,tgt.p2,'Hz')}
+   <tr><td>K<sub>mid</sub></td><td class="n mut">R<sub>COMP</sub>/R<sub>H</sub></td><td class="n"><b>${fx(KmidAct,3)} (${(20*Math.log10(KmidAct)).toFixed(1)} дБ)</b></td><td class="n mut">${fx(sy.Kmid,3)}</td><td></td></tr>
+   </tbody>`;
+
+  const A = analyseLoop(net,p,ps);
+  $('loopStats').innerHTML =
+    stat('f<sub>C</sub> целевая', fHz(sy.fc)) +
+    stat('f<sub>C</sub> расчётная', isFinite(A.fc)?fHz(A.fc):'<span class="bad">не найдена</span>') +
+    stat('f<sub>C</sub>/f<sub>SW</sub>', isFinite(A.fc)?'1 / '+(p.fsw/A.fc).toFixed(1):'—') +
+    stat('Запас по фазе', pmBadge(A.pm)) +
+    stat('Запас по усилению', isFinite(A.gm)?A.gm.toFixed(1)+' дБ @ '+fHz(A.f180):'нет пересечения −180°');
+
+  drawBode(A,p,ps,sy.fc);
+  const th=readTh();
+  const T=thermal(p,ps,dv,th);
+  renderThermal(p,ps,dv,T);
+
+  diagnose(p,ps,dv,A,{fz1,fz2,fz2ds,fp1,fp2,KmidAct,net,sy,rilim,fswAct,tssAct,css:cssR,T});
+  window.__export={p,ps,dv,A,net,sy,fz1,fz2,fp1,fp2,KmidAct,rrt,fswAct,rilim,cssR,tssAct,T,th};
+}
+
+/* ---------- энергетика, драйвер, тепло ---------- */
+const DRV={rsrc:1.5,rsink:0.9,isrc:2.3,isink:3.5,td:25e-9,iq:0.6e-3,ildo:40e-3,thjc:2.1,tsd:180};
+const KCU=390;
+
+function readTh(){
+  const g=id=>parseFloat($(id).value);
+  const vccmode=$('vccmode').value;
+  const vdrv = vccmode==='ext' ? g('vccext') : parseFloat($('vccset').value);
+  return {vccmode, vdrv, vccext:g('vccext'), vpl:g('vpl'), alpha:g('alpha')/100, rinbuf:g('rinbuf'), dvdtmax:g('dvdtmax')*1e9,
+    H:{rds:g('rdsH')/1e3,qg:g('qgH')*1e-9,qgd:g('qgdH')*1e-9,qoss:g('qossH')*1e-9,
+       rgi:g('rgiH'),rge:g('rgeH'),rthjc:g('rthjcH'),rthja:g('rthjaH')},
+    L:{rds:g('rdsL')/1e3,qg:g('qgL')*1e-9,qgd:g('qgdL')*1e-9,qoss:g('qossL')*1e-9,qrr:g('qrrL')*1e-9,
+       vf:g('vfd'),rgi:g('rgiL'),rge:g('rgeL'),rthjc:g('rthjcL'),rthja:g('rthjaL')},
+    tamb:g('tamb'), tjfet:g('tjfet'), tjic:g('tjic'), rthjaIC:g('rthjaIC'),
+    rthL:g('rthL'), pcore:g('pcore')/1e3, esrcin:g('esrcin')/1e3,
+    dT:parseFloat($('dTtrace').value), hpoly:g('hpoly'), hhs:g('hhs'), rthif:g('rthif'),
+    viad:g('viad')/1e3, viapl:g('viapl')*1e-6, pcbth:g('pcbth')/1e3};
+}
+
+/* T_j = T_amb + Rth·(I²·Rds25·(1+α(Tj−25)) + Pfix)  — замкнутое решение с саморазогревом */
+function fetTj(rds25,alpha,irms,pfix,rthja,tamb){
+  const a = irms*irms*rds25*rthja;
+  const den = 1 - a*alpha;
+  if(den<=0.02) return {rds:NaN,pc:NaN,ptot:NaN,tj:NaN,runaway:true};
+  const tj = (tamb + rthja*pfix + a*(1-25*alpha))/den;
+  const rds = rds25*(1+alpha*(tj-25));
+  const pc = irms*irms*rds;
+  return {rds,pc,ptot:pc+pfix,tj,runaway:false};
+}
+
+/* распределение энергии перезаряда затвора по сопротивлениям цепи */
+function gsplit(qg,vdrv,fsw,rdrv,rgi,rge){
+  const rt=rdrv+rgi+rge, e=0.5*qg*vdrv*fsw;
+  return {tot:e, drv:e*rdrv/rt, int:e*rgi/rt, ext:e*rge/rt, rt};
+}
+
+/* ширина дорожки по IPC-2221, мм */
+function ipcW(I,dT,tum,inner){
+  if(!(I>0)) return 0;
+  const A=Math.pow(I/(0.048*Math.pow(dT,0.44)),1/0.725);   // mil²
+  const w=A/(tum/25.4)*0.0254;                              // мм
+  return inner? 2*w : w;
+}
+
+/* R_th плоского ребра площадью A (м²), толщина t, коэффициент α */
+function finRth(A,t,h){
+  if(!(A>0)) return Infinity;
+  const m=Math.sqrt(h/(KCU*t)), r=Math.sqrt(A/Math.PI), mr=m*r;
+  const eta = mr<1e-6 ? 1 : Math.tanh(mr)/mr;
+  return 1/(h*A*eta);
+}
+/* обратная задача: площадь ребра для заданного R_th */
+function finArea(rth,t,h){
+  if(!(rth>0)||!isFinite(rth)) return NaN;
+  let lo=1e-8, hi=0.25;                        // до 0.25 м² = 500×500 мм
+  if(finRth(hi,t,h)>rth) return Infinity;
+  for(let i=0;i<90;i++){ const mid=Math.sqrt(lo*hi); if(finRth(mid,t,h)>rth) lo=mid; else hi=mid; }
+  return hi;
+}
+
+function thermal(p,ps,dv,t){
+  const D=Math.min(1,Math.max(0,ps.D)), iout=p.iout, dIL=ps.dIL;
+  const irmsL=Math.sqrt(iout*iout+dIL*dIL/12);
+  const iv=iout-dIL/2, ipk=iout+dIL/2;
+  const irmsH=irmsL*Math.sqrt(D), irmsLo=irmsL*Math.sqrt(1-D);
+  const irmsCin=iout*Math.sqrt(Math.max(0,D*(1-D)));
+  const irmsCout=dIL/Math.sqrt(12);
+
+  // --- цепи затворов ---
+  const B=bufNow();
+  const stage=side=>{
+    const b = (B && (B.scope==='both' || side==='L')) ? B : null;
+    if(!b) return {b:null,name:'JWH6346 (встроенный)',rsrc:DRV.rsrc,rsink:DRV.rsink,
+      isrc:DRV.isrc,isink:DRV.isink,vg:t.vdrv,ext:false,vdrop:0,est:false,td:DRV.td*1e9};
+    const vg=Math.max(0.5,t.vdrv-b.vdrop);
+    const rsrc = b.roh!=null ? b.roh : Math.max(0.05,(vg-t.vpl)/b.isrc);
+    const rsink= b.rol!=null ? b.rol : Math.max(0.05,t.vpl/b.isink);
+    return {b,name:b.n,rsrc,rsink,isrc:b.isrc,isink:b.isink,vg,ext:b.kind!=='ef',
+      vdrop:b.vdrop,est:(b.roh==null||b.rest),td:(b.td!=null?b.td:0)+DRV.td*1e9};
+  };
+  const SH=stage('H'), SL=stage('L');
+  const rgOnH=SH.rsrc+t.H.rgi+t.H.rge, rgOffH=SH.rsink+t.H.rgi+t.H.rge;
+  const rgOnL=SL.rsrc+t.L.rgi+t.L.rge, rgOffL=SL.rsink+t.L.rgi+t.L.rge;
+  const igROnH=(SH.vg-t.vpl)/rgOnH, igROffH=t.vpl/rgOffH;
+  const igROnL=(SL.vg-t.vpl)/rgOnL, igROffL=t.vpl/rgOffL;
+  const igOnH=Math.min(igROnH,SH.isrc), igOffH=Math.min(igROffH,SH.isink);
+  const igOnL=Math.min(igROnL,SL.isrc), igOffL=Math.min(igROffL,SL.isink);
+  const limOnH=igROnH>SH.isrc, limOffH=igROffH>SH.isink;
+  const limOnL=igROnL>SL.isrc, limOffL=igROffL>SL.isink;
+  const tonH=t.H.qgd/igOnH, toffH=t.H.qgd/igOffH;
+  const tonL=t.L.qgd/igOnL, toffL=t.L.qgd/igOffL;
+  const dvdtOn=p.vin/tonH, dvdtOff=p.vin/toffH;
+  // требуемое ограничение (по пределу того каскада, который реально качает затвор)
+  const rgMinSrc=(SH.vg-t.vpl)/SH.isrc, rgMinSink=t.vpl/SH.isink;
+  const rgMinSrcL=(SL.vg-t.vpl)/SL.isrc, rgMinSinkL=t.vpl/SL.isink;
+  const rgeNeedH=Math.max(rgMinSrc-SH.rsrc-t.H.rgi, rgMinSink-SH.rsink-t.H.rgi, 0);
+  const rgeNeedL=Math.max(rgMinSrcL-SL.rsrc-t.L.rgi, rgMinSinkL-SL.rsink-t.L.rgi, 0);
+  const rgeDvdt = (t.H.qgd>0 && t.dvdtmax>0) ? Math.max(0, (p.vin/t.dvdtmax)*(SH.vg-t.vpl)/t.H.qgd - SH.rsrc - t.H.rgi) : 0;
+
+  const gHon=gsplit(t.H.qg,SH.vg,p.fsw,SH.rsrc,t.H.rgi,t.H.rge);
+  const gHoff=gsplit(t.H.qg,SH.vg,p.fsw,SH.rsink,t.H.rgi,t.H.rge);
+  const gLon=gsplit(t.L.qg,SL.vg,p.fsw,SL.rsrc,t.L.rgi,t.L.rge);
+  const gLoff=gsplit(t.L.qg,SL.vg,p.fsw,SL.rsink,t.L.rgi,t.L.rge);
+  const pgH=gHon.tot+gHoff.tot, pgL=gLon.tot+gLoff.tot;
+  const pgExt=gHon.ext+gHoff.ext+gLon.ext+gLoff.ext;
+  const pgIntH=gHon.int+gHoff.int, pgIntL=gLon.int+gLoff.int;
+  // распределение потерь перезаряда между буфером, контроллером и входным резистором
+  const share=(S,gon,goff,qg)=>{
+    if(!S.b) return {buf:0, ic:gon.drv+goff.drv, rin:0, iin:0, qgIC:qg};
+    const pv=S.vdrop*qg*p.fsw;                                   // падение на повторителе
+    if(S.b.kind==='ef'){
+      const gain=Math.max(1,S.b.gain||1), qin=qg/gain, ein=qin*t.vdrv*p.fsw;
+      const k=DRV.rsrc/(DRV.rsrc+Math.max(0,t.rinbuf));
+      return {buf:gon.drv+goff.drv+pv, ic:ein*k, rin:ein*(1-k), iin:qin*p.fsw, qgIC:qg};
+    }
+    return {buf:gon.drv+goff.drv+pv, ic:0, rin:0, iin:0, qgIC:0};
+  };
+  const shH=share(SH,gHon,gHoff,t.H.qg), shL=share(SL,gLon,gLoff,t.L.qg);
+  const pDrvIC=shH.ic+shL.ic, pBuf=shH.buf+shL.buf, pBufIn=shH.rin+shL.rin;
+  const iinBuf=shH.iin+shL.iin;
+  const iinNeedH = (SH.b && SH.b.kind==='ef' && SH.b.iinmax) ? Math.max(0,(t.vdrv-t.vpl)/SH.b.iinmax-DRV.rsrc) : 0;
+  const rinNeed = iinNeedH;
+
+  // --- потери ключей ---
+  const pswH=0.5*p.vin*(Math.max(0,iv)*tonH + ipk*toffH)*p.fsw;
+  const pqrr=t.L.qrr*p.vin*p.fsw;
+  const poss=(t.H.qoss+t.L.qoss)*p.vin*p.fsw;
+  const pdt=t.L.vf*Math.max(0,iout)*2*DRV.td*p.fsw;
+  const H=fetTj(t.H.rds,t.alpha,irmsH,pswH+pqrr+poss+pgIntH,t.H.rthja,t.tamb);
+  const L=fetTj(t.L.rds,t.alpha,irmsLo,pdt+pgIntL,t.L.rthja,t.tamb);
+
+  // --- микросхема ---
+  const qgIC=shH.qgIC+shL.qgIC, qgBuf=(t.H.qg+t.L.qg)-qgIC;
+  const idrv=qgIC*p.fsw + iinBuf;
+  const idrvBuf=qgBuf*p.fsw;
+  const vsrc = t.vccmode==='ext' ? t.vccext : p.vin;
+  const pldo = t.vccmode==='ext' ? 0 : Math.max(0,p.vin-t.vdrv)*(idrv+DRV.iq);
+  const pq = t.vdrv*DRV.iq;
+  const pic = pDrvIC+pldo+pq;
+  const tjIC = t.tamb + pic*t.rthjaIC;
+  // предельный суммарный заряд затворов
+  const qgTot=qgIC;
+  const iMaxLdo=DRV.ildo-DRV.iq;
+  const qgMaxLdo = t.vccmode==='ext' ? Infinity : iMaxLdo/p.fsw;
+  const picMax=(t.tjic-t.tamb)/t.rthjaIC;
+  const kPerA = idrv>0 ? (pDrvIC+pldo)/idrv : 0;                 // Вт на ампер тока затворов
+  const idrvMaxTh = kPerA>0 ? Math.max(0,(picMax-pq)/kPerA) : Infinity;
+  const qgMaxTh = idrvMaxTh/p.fsw;
+  const qgMax=Math.min(qgMaxLdo,qgMaxTh);
+
+  // --- пассивные ---
+  const pdcr=irmsL*irmsL*p.dcr, pL=pdcr+t.pcore, tL=t.tamb+pL*t.rthL;
+  const pcin=irmsCin*irmsCin*t.esrcin, pcout=irmsCout*irmsCout*p.esr;
+
+  const pout=dv.vo*iout;
+  const plist=[H.ptot,L.ptot,pic,pL,pcin,pcout,pgExt,pBuf,pBufIn].map(v=>isFinite(v)?v:0);
+  const ploss=plist.reduce((a,b)=>a+b,0);
+  const eff=pout/(pout+ploss);
+
+  // --- дорожки ---
+  const traces=[
+    {n:'V<sub>IN</sub> → сток Q1', i:irmsH, f:'I<sub>L,rms</sub>·√D', note:'импульсный, петля с C<sub>IN</sub>'},
+    {n:'Сток Q2 → SW → дроссель', i:irmsL, f:'I<sub>L,rms</sub>', note:'узел SW, минимальная площадь'},
+    {n:'Дроссель → C<sub>OUT</sub> → нагрузка', i:iout, f:'I<sub>OUT</sub>', note:'постоянный ток'},
+    {n:'Исток Q2 → PGND', i:irmsLo, f:'I<sub>L,rms</sub>·√(1−D)', note:'обратный ток силовой петли'},
+    {n:'Возврат C<sub>IN</sub> → PGND', i:irmsCin, f:'I<sub>OUT</sub>·√(D(1−D))', note:'RMS входного конденсатора'},
+    {n:'Ветвь C<sub>OUT</sub>', i:irmsCout, f:'ΔI<sub>L</sub>/√12', note:'только пульсация'}
+  ];
+
+  // --- полигон и радиатор ---
+  const aVia=Math.PI*t.viad*t.viapl;
+  const rthVia=aVia>0? t.pcbth/(KCU*aVia) : Infinity;
+  const comps=[
+    {k:'Q1', name:'MOSFET Q1', pw:H.ptot, tj:H.tj, tjmax:t.tjfet, rjc:t.H.rthjc, rthja:t.H.rthja},
+    {k:'Q2', name:'MOSFET Q2', pw:L.ptot, tj:L.tj, tjmax:t.tjfet, rjc:t.L.rthjc, rthja:t.L.rthja},
+    {k:'IC', name:'JWH6346', pw:pic, tj:tjIC, tjmax:t.tjic, rjc:DRV.thjc, rthja:t.rthjaIC}
+  ].map(c=>{
+    const rNeed = c.pw>0 ? (c.tjmax-t.tamb)/c.pw : Infinity;         // полное допустимое R_th переход→среда
+    const rCA = rNeed-c.rjc;                                          // на полигон / радиатор
+    const aPoly35 = rCA>0? finArea(rCA,35e-6,t.hpoly) : NaN;
+    const aPoly70 = rCA>0? finArea(rCA,70e-6,t.hpoly) : NaN;
+    const rHs = rCA - t.rthif;
+    const aHs = rHs>0? finArea(rHs,1e-3,t.hhs) : NaN;
+    const nVia = (rCA>0 && isFinite(rthVia))? Math.ceil(rthVia/(0.25*rCA)) : NaN;
+    return Object.assign(c,{rNeed,rCA,aPoly35,aPoly70,rHs,aHs,nVia});
+  });
+  const mPoly35=Math.sqrt(t.hpoly/(KCU*35e-6)), mPoly70=Math.sqrt(t.hpoly/(KCU*70e-6));
+  const mHs=Math.sqrt(t.hhs/(KCU*1e-3));
+
+  return {irmsL,irmsH,irmsLo,irmsCin,irmsCout,iv,ipk,D,
+    rgOnH,rgOffH,rgOnL,rgOffL,igOnH,igOffH,igOnL,igOffL,igROnH,igROffH,igROnL,igROffL,
+    limOnH,limOffH,limOnL,limOffL,tonH,toffH,tonL,toffL,dvdtOn,dvdtOff,
+    rgMinSrc,rgMinSink,rgeNeedH,rgeNeedL,rgeDvdt,
+    pswH,pqrr,poss,pdt,pgH,pgL,pgExt,pgIntH,pgIntL,pDrvIC,H,L,
+    idrv,vsrc,pldo,pq,pic,tjIC,qgTot,qgMax,qgMaxLdo,qgMaxTh,picMax,
+    B,SH,SL,pBuf,pBufIn,iinBuf,idrvBuf,qgBuf,rinNeed,rgMinSrcL,rgMinSinkL,
+    pdcr,pL,tL,pcin,pcout,pout,ploss,eff,traces,comps,rthVia,aVia,
+    mPoly35,mPoly70,mHs,rSat35:1/mPoly35,rSat70:1/mPoly70,rSatHs:1/mHs, t};
+}
+
+/* ---------- вывод энергетики ---------- */
+const mm2=(a)=> isFinite(a)? (a>=0.25? 'не достигается' : (a*1e6).toFixed(0)+' мм² <span class="mut">('+(Math.sqrt(a)*1e3).toFixed(0)+'×'+(Math.sqrt(a)*1e3).toFixed(0)+' мм)</span>') : '—';
+const degC=(v)=> isFinite(v)? v.toFixed(0)+' °C' : '<span class="bad">разгон</span>';
+
+function renderThermal(p,ps,dv,T){
+  const t=T.t;
+  const tcls=(tj,lim)=> !isFinite(tj)?'bad' : tj>lim?'bad' : tj>lim-25?'warn':'ok';
+  $('powStats').innerHTML =
+    stat('Суммарные потери', eng(T.ploss,'W')) +
+    stat('P<sub>OUT</sub>', eng(T.pout,'W')) +
+    stat('КПД оценка', (T.eff*100).toFixed(1)+' %') +
+    stat('T<sub>j</sub> Q1', '<span class="'+tcls(T.H.tj,t.tjfet)+'">'+degC(T.H.tj)+'</span>') +
+    stat('T<sub>j</sub> Q2', '<span class="'+tcls(T.L.tj,t.tjfet)+'">'+degC(T.L.tj)+'</span>') +
+    stat('T<sub>j</sub> JWH6346', '<span class="'+tcls(T.tjIC,t.tjic)+'">'+degC(T.tjIC)+'</span>') +
+    stat('T дросселя', degC(T.tL));
+
+  const lr=(name,irms,pc,psw,pg,ptot,tj,tjmax,extra)=>
+    `<tr><td>${name}</td><td class="n">${(irms===null||!isFinite(irms))?'—':fx(irms,3)+' А'}</td>`+
+    `<td class="n">${pc===null?'—':eng(pc,'W')}</td><td class="n">${psw===null?'—':eng(psw,'W')}</td>`+
+    `<td class="n">${pg===null?'—':eng(pg,'W')}</td><td class="n"><b>${eng(ptot,'W')}</b></td>`+
+    `<td class="n">${(T.ploss+T.pout)>0?(100*ptot/(T.ploss+T.pout)).toFixed(2)+' %':'—'}</td>`+
+    `<td class="n ${tj===null?'':tcls(tj,tjmax)}">${tj===null?'—':degC(tj)}</td><td class="mut">${extra}</td></tr>`;
+
+  $('lossTable').innerHTML =
+  `<thead><tr><th>Компонент</th><th>I<sub>rms</sub></th><th>Проводимость</th><th>Переключение</th><th>Затвор</th><th>Итого</th><th>Доля от P<sub>вх</sub></th><th>T<sub>j</sub> / T</th><th>Состав</th></tr></thead><tbody>`+
+  lr('MOSFET Q1 (верхний)',T.irmsH,T.H.pc,T.pswH+T.pqrr+T.poss,T.pgIntH,T.H.ptot,T.H.tj,t.tjfet,
+     `R<sub>DS(on)</sub> горячий ${eng(T.H.rds,'Ω')}; коммутация ${eng(T.pswH,'W')} + Q<sub>RR</sub> ${eng(T.pqrr,'W')} + Q<sub>OSS</sub> ${eng(T.poss,'W')}`)+
+  lr('MOSFET Q2 (нижний)',T.irmsLo,T.L.pc,T.pdt,T.pgIntL,T.L.ptot,T.L.tj,t.tjfet,
+     `R<sub>DS(on)</sub> горячий ${eng(T.L.rds,'Ω')}; включение при нулевом напряжении, только body-диод в мёртвое время`)+
+  lr('JWH6346',null,null,null,T.pDrvIC,T.pic,T.tjIC,t.tjic,
+     `драйвер ${eng(T.pDrvIC,'W')} + LDO VCC ${eng(T.pldo,'W')} + собственное потребление ${eng(T.pq,'W')}`)+
+  lr('Дроссель',T.irmsL,T.pdcr,null,null,T.pL,T.tL,200,
+     `DCR ${eng(p.dcr,'Ω')}; сердечник ${eng(t.pcore,'W')} задан вручную`)+
+  lr('Банк C<sub>IN</sub>',T.irmsCin,T.pcin,null,null,T.pcin,null,0,`ESR ${eng(t.esrcin,'Ω')}`)+
+  lr('Банк C<sub>OUT</sub>',T.irmsCout,T.pcout,null,null,T.pcout,null,0,`ESR ${eng(p.esr,'Ω')}`)+
+  (T.pgExt>0? lr('Внешние R<sub>G</sub>',null,null,null,T.pgExt,T.pgExt,null,0,'рассеивается на затворных резисторах'):'')+
+  (T.B? lr('Буфер затворов ('+T.B.n+')',null,null,null,T.pBuf,T.pBuf,null,0,
+     `выходной каскад буфера${T.B.vdrop>0?' + падение '+fx(T.B.vdrop,2)+' В на повторителе':''}${T.B.pmax!=null?'; предел корпуса '+T.B.pmax+' Вт':''}`):'')+
+  (T.pBufIn>1e-6? lr('R<sub>IN</sub> буфера',null,null,null,T.pBufIn,T.pBufIn,null,0,
+     `входной резистор ${fx(t.rinbuf,1)} Ω при токе базы ${eng(T.iinBuf,'A')}`):'')+
+  `<tr><td><b>Итого потери</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${eng(T.ploss,'W')}</b></td><td class="n"><b>${(100*(1-T.eff)).toFixed(2)} %</b></td><td colspan="2" class="mut">КПД ${(T.eff*100).toFixed(1)} % при P<sub>OUT</sub> = ${eng(T.pout,'W')}</td></tr>`+
+  `</tbody>`;
+
+  // --- драйвер ---
+  const qgLim=T.qgTot>0? T.qgMax/T.qgTot : Infinity;
+  const qcls = qgLim>2?'ok': qgLim>1.2?'warn':'bad';
+  $('drvStats').innerHTML =
+    stat('V<sub>CC</sub> шина / затвор', fx(t.vdrv,1)+' В'+(T.SH.vg<t.vdrv-1e-3? ' → <b>'+fx(T.SH.vg,2)+' В</b>':'')) +
+    stat('I<sub>DRV</sub> средний', eng(T.idrv,'A')) +
+    stat('Предел LDO 40 мА', t.vccmode==='ext'?'внешнее V<sub>CC</sub>':eng(T.qgMaxLdo,'C')+' сум. Q<sub>G</sub>') +
+    stat('Предел по нагреву IC', eng(T.qgMaxTh,'C')+' сум. Q<sub>G</sub>') +
+    stat('Фактический сум. Q<sub>G</sub>', '<span class="'+qcls+'">'+eng(T.qgTot,'C')+'</span>') +
+    stat('Запас по Q<sub>G</sub>', '<span class="'+qcls+'">×'+(isFinite(qgLim)?qgLim.toFixed(2):'∞')+'</span>') +
+    stat('Мощность драйвера', eng(T.pgH+T.pgL,'W')) +
+    stat('dV/dt на SW (вкл.)', fx(T.dvdtOn/1e9,2)+' В/нс') +
+    stat('Буфер затворов', T.B? T.B.n : '<span class="mut">не используется</span>') +
+    stat('Потери в буфере', T.B? eng(T.pBuf,'W') : '—') +
+    stat('I средний от питания буфера', T.idrvBuf>0? eng(T.idrvBuf,'A') : '—') +
+    stat('Q<sub>G</sub> через собств. питание буфера', T.qgBuf>0? eng(T.qgBuf,'C') : '—');
+
+  const dr=(name,vals)=>`<tr><td>${name}</td>`+vals.map(v=>`<td class="n">${v}</td>`).join('')+`</tr>`;
+  const amp=(i,lim,ir)=> `${fx(i,2)} А`+(lim?` <span class="pill warn">предел драйвера, по R было бы ${fx(ir,2)} А</span>`:'');
+  const rg0=v=> v>5e-3? eng(v,'Ω') : '<span class="mut">не требуется</span>';
+  $('drvTable').innerHTML =
+  `<thead><tr><th>Параметр</th><th>Q1 включение</th><th>Q1 выключение</th><th>Q2 включение</th><th>Q2 выключение</th></tr></thead><tbody>`+
+  dr('Сопротивление цепи затвора',[eng(T.rgOnH,'Ω'),eng(T.rgOffH,'Ω'),eng(T.rgOnL,'Ω'),eng(T.rgOffL,'Ω')])+
+  dr('Пиковый ток затвора',[amp(T.igOnH,T.limOnH,T.igROnH),amp(T.igOffH,T.limOffH,T.igROffH),amp(T.igOnL,T.limOnL,T.igROnL),amp(T.igOffL,T.limOffL,T.igROffL)])+
+  dr('Время коммутации (Q<sub>GD</sub>/I<sub>G</sub>)',[eng(T.tonH,'s'),eng(T.toffH,'s'),eng(T.tonL,'s'),eng(T.toffL,'s')])+
+  dr('dV/dt на узле SW',[fx(T.dvdtOn/1e9,2)+' В/нс',fx(T.dvdtOff/1e9,2)+' В/нс','—','—'])+
+  dr('Заряд затвора Q<sub>G</sub>',[eng(t.H.qg,'C'),'',eng(t.L.qg,'C'),''])+
+  dr('Мощность перезаряда затвора',[eng(T.pgH,'W'),'',eng(T.pgL,'W'),''])+
+  `<tr><td colspan="5" style="border-bottom:1px solid var(--line)"></td></tr>`+
+  dr('Минимальное R<sub>G</sub> цепи по пределу драйвера',[eng(T.rgMinSrc,'Ω')+' (source)',eng(T.rgMinSink,'Ω')+' (sink)','',''])+
+  dr('Требуемый внешний R<sub>G</sub> (ограничение пика тока)',[rg0(T.rgeNeedH),'',rg0(T.rgeNeedL),''])+
+  dr('Внешний R<sub>G</sub> для dV/dt ≤ '+fx(t.dvdtmax/1e9,1)+' В/нс',[rg0(T.rgeDvdt),'','',''])+
+  `<tr><td colspan="5" style="border-bottom:1px solid var(--line)"></td></tr>`+
+  dr('Каскад, качающий затвор',[T.SH.name,'',T.SL.name,''])+
+  dr('Амплитуда на затворе',[fx(T.SH.vg,2)+' В','',fx(T.SL.vg,2)+' В',''])+
+  dr('Выходное сопротивление каскада',[eng(T.SH.rsrc,'Ω')+(T.SH.est?' <span class="pill warn">оценка</span>':''),eng(T.SH.rsink,'Ω'),
+     eng(T.SL.rsrc,'Ω')+(T.SL.est?' <span class="pill warn">оценка</span>':''),eng(T.SL.rsink,'Ω')])+
+  dr('Предел пикового тока каскада',[fx(T.SH.isrc,2)+' А','',fx(T.SL.isink,2)+' А',''])+
+  dr('Полная задержка тракта (драйвер + буфер)',[fx(T.SH.td,1)+' нс','',fx(T.SL.td,1)+' нс',''])+
+  (T.B&&T.B.kind==='ef'? dr('Ток на входе буфера (база) / R<sub>IN</sub> мин.',[eng(T.iinBuf,'A'),'',fx(T.rinNeed,1)+' Ω','']):'')+
+  `</tbody>`;
+
+  // --- дорожки ---
+  const th=[18,35,70];
+  $('traceTable').innerHTML =
+  `<thead><tr><th rowspan="2">Цепь</th><th rowspan="2">Ток</th><th rowspan="2">Формула</th>`+
+  th.map(x=>`<th colspan="2" class="ntt">фольга ${x} мкм</th>`).join('')+`<th rowspan="2">Примечание</th></tr>`+
+  `<tr>`+th.map(()=>`<th class="ntt">внеш., мм</th><th class="ntt">внутр., мм</th>`).join('')+`</tr></thead><tbody>`+
+  T.traces.map(tr=>`<tr><td>${tr.n}</td><td class="n"><b>${fx(tr.i,3)} А</b></td><td class="n mut">${tr.f}</td>`+
+    th.map(x=>`<td class="n">${fx(ipcW(tr.i,t.dT,x,false),2)}</td><td class="n mut">${fx(ipcW(tr.i,t.dT,x,true),2)}</td>`).join('')+
+    `<td class="mut">${tr.note}</td></tr>`).join('')+
+  `</tbody>`;
+  $('traceStats').innerHTML =
+    stat('ΔT дорожки', t.dT+' K') +
+    stat('Максимальный ток цепей', fx(Math.max.apply(null,T.traces.map(x=>x.i)),2)+' А') +
+    stat('Затворные цепи', '≥ 0.4 мм') +
+    stat('BST и C<sub>BST</sub>', '≥ 0.4 мм') +
+    stat('Единицы', 'ширина в мм');
+
+  // --- полигон и радиатор ---
+  $('thermTable').innerHTML =
+  `<thead><tr><th>Компонент</th><th>P</th><th>T<sub>j</sub> при заданном R<sub>th,JA</sub></th><th>Допустимое R<sub>th</sub> переход→среда</th><th>Требуется на теплоотвод</th><th class="ntt">Полигон 35 мкм</th><th class="ntt">Полигон 70 мкм</th><th>Медный радиатор 1 мм</th><th>Термо-отверстий 0.3 мм</th></tr></thead><tbody>`+
+  T.comps.map(c=>`<tr><td>${c.name}</td><td class="n">${eng(c.pw,'W')}</td>`+
+    `<td class="n ${tcls(c.tj,c.tjmax)}">${degC(c.tj)}</td>`+
+    `<td class="n">${isFinite(c.rNeed)?fx(c.rNeed,1)+' °C/Вт':'—'}</td>`+
+    `<td class="n">${c.rCA>0?fx(c.rCA,1)+' °C/Вт':'<span class="bad">не хватает даже R<sub>th,JC</sub></span>'}</td>`+
+    `<td class="n">${mm2(c.aPoly35)}</td><td class="n">${mm2(c.aPoly70)}</td>`+
+    `<td class="n">${c.rHs>0?mm2(c.aHs):'<span class="bad">—</span>'}</td>`+
+    `<td class="n">${isFinite(c.nVia)?c.nVia+' шт':'—'}</td></tr>`).join('')+
+  `</tbody>`;
+  $('thermStats').innerHTML =
+    stat('R<sub>th</sub> одного отв. 0.3 мм', fx(T.rthVia,0)+' °C/Вт') +
+    stat('Радиус насыщения 35 мкм', fx(T.rSat35*1e3,0)+' мм') +
+    stat('Радиус насыщения 70 мкм', fx(T.rSat70*1e3,0)+' мм') +
+    stat('Радиус насыщения Cu 1 мм', fx(T.rSatHs*1e3,0)+' мм') +
+    stat('α полигона / радиатора', t.hpoly+' / '+t.hhs+' Вт/(м²·К)');
+}
+
+const stat=(t,v)=>`<div class="stat"><small>${t}</small><b>${v}</b></div>`;
+function pmBadge(pm){
+  if(!isFinite(pm)) return '<span class="bad">—</span>';
+  const c = pm>=45?'ok':pm>=30?'warn':'bad';
+  return `<span class="${c}">${pm.toFixed(1)}°</span>`;
+}
+
+function diagnose(p,ps,dv,A,r){
+  const M=[];
+  const add=(cls,txt)=>M.push(`<li class="${cls}">${txt}</li>`);
+
+  // устойчивость
+  if(!isFinite(A.fc)) add('e','Петля не пересекает 0 дБ в диапазоне 10 Гц…'+eng(p.fsw*4,'Hz',0)+'. Усиление либо слишком велико на всей полосе, либо сеть собрана не так, как предполагает модель. Проверьте топологию подключения C<sub>COMP1</sub>, C<sub>COMP2</sub>, R<sub>ff</sub>, C<sub>ff</sub>.');
+  else if(A.pm < 0) add('e','<b>Петля неустойчива:</b> запас по фазе '+A.pm.toFixed(1)+'° на частоте среза '+fHz(A.fc)+'. Это и есть самовозбуждение.');
+  else if(A.pm < 30) add('e','<b>Критически малый запас по фазе</b> '+A.pm.toFixed(1)+'° на '+fHz(A.fc)+'. При разбросе L, C и температуре схема уйдёт в генерацию. Норма — не менее 45°.');
+  else if(A.pm < 45) add('w','Запас по фазе '+A.pm.toFixed(1)+'° — на границе. Желательно 45…60°.');
+  else if(A.pm > 80) add('w','Запас по фазе '+A.pm.toFixed(1)+'° очень велик: петля переcкомпенсирована, переходная характеристика будет вялой.');
+  else add('g','Запас по фазе '+A.pm.toFixed(1)+'° и запас по усилению '+(isFinite(A.gm)?A.gm.toFixed(1)+' дБ':'—')+' — приемлемо как стартовая точка.');
+
+  if(isFinite(A.gm) && A.gm < 6) add('e','Запас по усилению всего '+A.gm.toFixed(1)+' дБ на '+fHz(A.f180)+'. Норма — не менее 6…10 дБ.');
+
+  // частота среза
+  if(isFinite(A.fc)){
+    if(A.fc > 0.2*p.fsw) add('e','Частота среза '+fHz(A.fc)+' выше f<sub>SW</sub>/5 = '+fHz(p.fsw/5)+'. Даташит ограничивает диапазон f<sub>SW</sub>/10…f<sub>SW</sub>/5; выше начинает работать дискретность ШИМ и петля возбуждается.');
+    else if(A.fc < 0.05*p.fsw) add('w','Частота среза '+fHz(A.fc)+' ниже f<sub>SW</sub>/20 — избыточно медленная петля, большой провал при набросе нагрузки.');
+  }
+
+  // Kmid
+  if(r.KmidAct > 1.5) add('e','K<sub>mid</sub> = R<sub>COMP</sub>/R<sub>H</sub> = '+r.KmidAct.toFixed(2)+' (' + (20*Math.log10(r.KmidAct)).toFixed(1) + ' дБ). Со встроенным k<sub>FF</sub> = 15 это даёт срез около '+fHz(r.KmidAct*KFF*ps.f0)+'. Целевое K<sub>mid</sub> для выбранной f<sub>C</sub> — '+r.sy.Kmid.toFixed(3)+', то есть R<sub>COMP</sub> ≈ '+eng(r.sy.ideal.Rcomp,'Ω')+'.');
+
+  // Rcomp мегомы
+  if(r.net.Rcomp > 3e5){
+    const c2 = 1/(TAU*p.fsw*p.p2mode*r.net.Rcomp);
+    add('e','R<sub>COMP</sub> = '+eng(r.net.Rcomp,'Ω')+' практически неприменим: корректный C<sub>COMP2</sub> для ω<sub>p2</sub> составил бы '+eng(c2,'F')+', что меньше паразитной ёмкости платы и щупа. Утечки по FB/COMP при таком сопротивлении дают заметную ошибку. Возьмите R<sub>COMP</sub> в диапазоне 5…50 kΩ.');
+  }
+
+  // расстановка полюсов и нулей
+  const chk=(name,val,target,note)=>{
+    if(!isFinite(target)||target<=0) return;
+    const k=val/target;
+    if(k>2.5||k<0.4) add('e',name+' = '+fHz(val)+' против цели '+fHz(target)+' (×'+k.toFixed(2)+'). '+note);
+    else if(k>1.5||k<0.67) add('w',name+' = '+fHz(val)+' против цели '+fHz(target)+' (×'+k.toFixed(2)+'). '+note);
+  };
+  chk('f<sub>z1</sub>', r.fz1, 0.5*ps.f0, 'Первый нуль должен стоять на половине LC-резонанса, чтобы подъём фазы начинался до двойного полюса.');
+  chk('f<sub>z2</sub>', r.fz2, ps.f0, 'Второй нуль компенсирует вторую половину падения фазы двойного полюса LC.');
+  chk('f<sub>p2</sub>', r.fp2, p.fsw*p.p2mode, 'ВЧ-полюс должен стоять около частоты переключения, а не в области LC.');
+  if(isFinite(ps.fesr)) chk('f<sub>p1</sub>', r.fp1, ps.fesr, 'Полюс R<sub>ff</sub>C<sub>ff</sub> должен гасить нуль ESR.');
+
+  if(r.fp2 < 3*ps.f0) add('e','ВЧ-полюс f<sub>p2</sub> = '+fHz(r.fp2)+' попадает в область LC-резонанса '+fHz(ps.f0)+'. Он вычитает фазу именно там, где её и без того не хватает — типичная причина самовозбуждения.');
+
+  // силовая часть
+  const _lirms=parseFloat(($('lirms')||{}).value);
+  if(isFinite(_lirms) && _lirms>0 && r && r.T && isFinite(r.T.irmsL)){
+    if(r.T.irmsL > _lirms) add('e','Действующий ток дросселя '+r.T.irmsL.toFixed(2)+' А превышает паспортный I<sub>rms</sub> = '+_lirms+' А (он нормирован при перегреве 40 K). Перегрев будет больше 40 K даже без потерь в сердечнике — берите дроссель крупнее или с меньшим DCR.');
+    else if(r.T.irmsL > _lirms*0.85) add('w','Действующий ток дросселя '+r.T.irmsL.toFixed(2)+' А — это '+Math.round(100*r.T.irmsL/_lirms)+' % от паспортного I<sub>rms</sub> = '+_lirms+' А. С учётом потерь в сердечнике перегрев подойдёт к 40 K.');
+  }
+  const _fh=$('fetH')&&$('fetH').value, _fl=$('fetL')&&$('fetL').value;
+  [[_fh,'Q1'],[_fl,'Q2']].forEach(([k,tag])=>{
+    if(!k||!FETS[k]) return; const f=FETS[k];
+    if(f.vdss < p.vin*1.3) add('e',tag+' — '+f.n+': V<sub>DSS</sub> = '+f.vdss+' В при V<sub>IN</sub> = '+p.vin+' В. Для полумоста нужен запас не менее 1.3× на выбросы SW.');
+    else if(f.vdss < p.vin*1.5) add('w',tag+' — '+f.n+': запас по V<sub>DSS</sub> '+(f.vdss/p.vin).toFixed(2)+'× от V<sub>IN</sub>. Приемлемо только при аккуратной разводке и снаббере.');
+    if(f.cls==='std') add('w',tag+' — '+f.n+': стандартный уровень затвора (V<sub>GS(th)</sub> до 4 В), R<sub>DS(on)</sub> нормирован только при 10 В. При V<sub>CC</sub> = '+fx(vgateNow(),1)+' В сопротивление канала будет выше подставленного, а потери проводимости — выше расчётных.');
+  });
+  if(ps.ipk > p.isat*0.9) add('e','Пиковый ток дросселя '+ps.ipk.toFixed(2)+' А против I<sub>sat</sub> = '+p.isat+' А. Запаса нет, при насыщении L падает и петля уезжает вверх по частоте.');
+  else if(ps.ipk > p.isat*0.75) add('w','Пиковый ток '+ps.ipk.toFixed(2)+' А — запас до I<sub>sat</sub> менее 25 %.');
+  if(ps.Q > 5) add('w','Добротность выходного фильтра Q = '+ps.Q.toFixed(1)+' очень высока: чисто керамический банк почти не демпфирован. Резонанс даёт узкий пик и резкий сдвиг фазы. Полезно добавить полимерный или электролитический конденсатор с известной ESR либо RC-снаббер на выходе.');
+  if(p.esr < 3e-3 && isFinite(ps.fesr)) add('i','ESR '+eng(p.esr,'Ω')+' даёт f<sub>ESR</sub> = '+fHz(ps.fesr)+'. Этот нуль лежит выше f<sub>SW</sub>, поэтому полюс R<sub>ff</sub>C<sub>ff</sub> лучше ставить не по f<sub>ESR</sub>, а около f<sub>SW</sub>: гасить нечего, а лишний ВЧ-полюс только съест фазу.');
+  if(p.derate < 0.2) add('w','Заданная деградация MLCC всего '+(p.derate*100).toFixed(0)+' %. Для X7R 0805 при рабочем напряжении, близком к номиналу конденсатора, реально теряется 40…60 % ёмкости — считайте по худшему случаю.');
+  if(ps.D>0.85 || ps.Dmin>0.85) add('w','Коэффициент заполнения '+(Math.max(ps.D,ps.Dmin)*100).toFixed(0)+' % близок к D<sub>MAX</sub> (89 % @400 кГц, 97 % @100 кГц).');
+  if(p.fsw<1e5||p.fsw>1e6) add('e','f<sub>SW</sub> вне диапазона 100 кГц…1 МГц, поддерживаемого R<sub>RT</sub>.');
+  if(r.css < 2e-9) add('w','C<sub>SS</sub> = '+eng(r.css,'F')+'. Даташит требует не менее 2 нФ для устойчивости схемы ограничения при перегрузке — увеличьте t<sub>SS</sub>.');
+  if(Math.abs(dv.vo/p.vout-1) > 0.01) add('w','Фактическое V<sub>OUT</sub> = '+fx(dv.vo,3)+' В отличается от цели '+p.vout+' В на '+((dv.vo/p.vout-1)*100).toFixed(2)+' %. Подберите R<sub>H</sub>/R<sub>L</sub> в ряду E96.');
+
+  // --- энергетика и тепло ---
+  const T=r.T, th=T?T.t:null;
+  if(T){
+    const chk=(nm,tj,lim,pw)=>{
+      if(!isFinite(tj)) add('e','<b>'+nm+': тепловой разгон.</b> При заданных R<sub>th,JA</sub> и ТКС R<sub>DS(on)</sub> уравнение саморазогрева не имеет решения — рабочая точка нереализуема. Нужен ключ с меньшим R<sub>DS(on)</sub>, лучший теплоотвод или параллельное включение.');
+      else if(tj>lim) add('e','<b>'+nm+': T<sub>j</sub> = '+tj.toFixed(0)+' °C выше допустимых '+lim.toFixed(0)+' °C.</b> Требуется R<sub>th,JA</sub> не более '+fx((lim-th.tamb)/pw,1)+' °C/Вт или другой компонент.');
+      else if(tj>lim-25) add('w',nm+': T<sub>j</sub> = '+tj.toFixed(0)+' °C — до предела '+lim.toFixed(0)+' °C менее 25 K. Учтите, что расчёт не включает нагрев от соседних компонентов и разброс R<sub>DS(on)</sub> (даташиты дают до +30 % от типового).');
+      else add('g',nm+': T<sub>j</sub> = '+tj.toFixed(0)+' °C при P = '+eng(pw,'W')+' — запас есть.');
+    };
+    chk('Q1 (верхний ключ)',T.H.tj,th.tjfet,T.H.ptot);
+    chk('Q2 (нижний ключ)',T.L.tj,th.tjfet,T.L.ptot);
+    chk('JWH6346',T.tjIC,th.tjic,T.pic);
+    if(T.tjIC>DRV.tsd) add('e','T<sub>j</sub> микросхемы выше порога тепловой защиты '+DRV.tsd+' °C — сработает shutdown.');
+
+    if(th.vccmode==='ldo'){
+      if(T.idrv+DRV.iq > DRV.ildo) add('e','<b>Ток перезаряда затворов '+eng(T.idrv,'A')+' превышает возможности внутреннего LDO VCC (гарантированные 40 мА).</b> Уменьшите Q<sub>G</sub> или f<sub>SW</sub>, либо питайте VCC от внешнего источника 8…13 В через диод (Figure 14 даташита) — тогда LDO обходится и (V<sub>IN</sub>−V<sub>CC</sub>)·I<sub>DRV</sub> = '+eng(T.pldo,'W')+' в корпусе не рассеивается.');
+      else if(T.idrv+DRV.iq > 0.7*DRV.ildo) add('w','Ток затворов '+eng(T.idrv,'A')+' — более 70 % от гарантированного предела LDO 40 мА. Запас мал.');
+      if(T.pldo > 0.5*T.pic && T.pldo>0.15) add('w','На внутреннем LDO рассеивается '+eng(T.pldo,'W')+' — это '+(100*T.pldo/T.pic).toFixed(0)+' % всех потерь микросхемы. Питание VCC от выхода или вспомогательной шины 8…13 В через диод снимает эту мощность с корпуса.');
+      if(dv.vo>=8 && dv.vo<=13) add('i','V<sub>OUT</sub> = '+fx(dv.vo,2)+' В попадает в диапазон 8…13 В: VCC можно питать прямо с выхода через диод, LDO при этом отключается автоматически. Экономия по нагреву корпуса — до '+eng(T.pldo,'W')+'.');
+    }
+    if(isFinite(T.qgMax) && T.qgTot>T.qgMax) add('e','Суммарный заряд затворов '+eng(T.qgTot,'C')+' выше допустимого '+eng(T.qgMax,'C')+' при f<sub>SW</sub> = '+fHz(p.fsw)+' ('+(T.qgMaxLdo<T.qgMaxTh?'ограничение по току LDO':'ограничение по нагреву корпуса')+'). Допустимое произведение Q<sub>G</sub>·f<sub>SW</sub> = '+eng(T.qgMax*p.fsw,'A')+'.');
+    else if(isFinite(T.qgMax) && T.qgTot>0.6*T.qgMax) add('w','Суммарный Q<sub>G</sub> = '+eng(T.qgTot,'C')+' — '+(100*T.qgTot/T.qgMax).toFixed(0)+' % от допустимого '+eng(T.qgMax,'C')+'.');
+
+    if(T.limOnH||T.limOffH||T.limOnL||T.limOffL) add('w','Пиковый ток затвора ограничен самим драйвером (2.3 А source / 3.5 А sink), а не резистором: реальные фронты будут длиннее расчётных по R. Для предсказуемых фронтов и подавления звона поставьте внешний R<sub>G</sub> ≥ '+eng(Math.max(T.rgeNeedH,T.rgeNeedL),'Ω')+'.');
+    if(T.dvdtOn > th.dvdtmax) add('w','dV/dt на узле SW '+fx(T.dvdtOn/1e9,1)+' В/нс выше заданного предела '+fx(th.dvdtmax/1e9,1)+' В/нс. Это источник ЭМП и ложных срабатываний; внешний R<sub>G</sub> ≈ '+eng(T.rgeDvdt,'Ω')+' на верхнем ключе снизит скорость до нормы за счёт роста потерь на переключение примерно пропорционально.');
+    if(T.toffH > DRV.td) add('e','Время выключения верхнего ключа '+eng(T.toffH,'s')+' больше мёртвого времени 25 нс — возможна сквозная проводимость. Уменьшите R<sub>G</sub> выключения или возьмите ключ с меньшим Q<sub>GD</sub>.');
+    else if(T.toffH > 0.6*DRV.td) add('w','Время выключения верхнего ключа '+eng(T.toffH,'s')+' — более 60 % мёртвого времени 25 нс. Запас до сквозного тока мал.');
+    // --- буфер затворов ---
+    if(T.B){
+      const B=T.B;
+      add('i','Буфер затворов <b>'+B.n+'</b> ('+bufKindName(B.kind)+', '+B.pkg+'): пиковый ток '+B.isrc+' / '+B.isink+' А против 2.3 / 3.5 А встроенного драйвера. Выходное сопротивление каскада в расчёте: '+eng(T.SH.rsrc,'Ω')+' / '+eng(T.SH.rsink,'Ω')+(T.SH.est?' (оценка из пикового тока, R в даташите не нормируется)':' (паспортное)')+'.');
+      if(th.vdrv>B.vddmax) add('e','Напряжение затворной шины V<sub>CC</sub> = '+fx(th.vdrv,1)+' В превышает abs. max питания буфера '+B.vddmax+' В.');
+      if(B.isrc<DRV.isrc || B.isink<DRV.isink) add('w','Пиковый ток буфера ('+B.isrc+' / '+B.isink+' А в указанных условиях: '+B.icond+') не превышает собственный выход JWH6346 (2.3 / 3.5 А). Выигрыш появится только при большем входном токе буфера — уменьшите R<sub>IN</sub> в допустимых пределах или возьмите ZXGD3003E6 / ZXGD3004E6.');
+      if(B.pmax!=null && T.pBuf>0.7*B.pmax) add(T.pBuf>B.pmax?'e':'w','Потери в буфере '+eng(T.pBuf,'W')+' против предела корпуса '+B.pmax+' Вт.');
+      if(B.kind==='ef'){
+        add('w','Эмиттерный повторитель теряет V<sub>BE</sub>: амплитуда на затворе '+fx(T.SH.vg,2)+' В вместо '+fx(th.vdrv,1)+' В. Для приборов, у которых R<sub>DS(on)</sub> нормирован только при 10 В, это дополнительно ухудшает открытие канала.');
+        if(B.iinmax) { if(th.rinbuf < T.rinNeed) add('e','Входной резистор R<sub>IN</sub> = '+fx(th.rinbuf,1)+' Ω мал: при выходе контроллера '+DRV.isrc+' А входной ток буфера превысит abs. max ±'+B.iinmax+' А. Нужно R<sub>IN</sub> ≥ '+fx(T.rinNeed,1)+' Ω.'); else add('g','R<sub>IN</sub> = '+fx(th.rinbuf,1)+' Ω ≥ требуемых '+fx(T.rinNeed,1)+' Ω — входной ток буфера в пределах abs. max ±'+B.iinmax+' А.'); }
+        add('w','Питание буфера — та же шина VCC (для верхнего плеча бутстрап), поэтому средний ток затворов '+eng(T.idrv,'A')+' по-прежнему идёт через LDO контроллера: ограничение 40 мА и потеря (V<sub>IN</sub>−V<sub>CC</sub>)·I<sub>DRV</sub> = '+eng(T.pldo,'W')+' сохраняются. Буфер ускоряет фронты, но не разгружает LDO.');
+        add('i','Ток, отдаваемый контроллером, падает до тока базы '+eng(T.iinBuf,'A')+' (усиление '+B.gain+'), поэтому доля потерь перезаряда в корпусе JWH6346 снижается до '+eng(T.pDrvIC,'W')+', а '+eng(T.pBuf,'W')+' переносится в буфер и '+eng(T.pBufIn,'W')+' — в R<sub>IN</sub>.');
+      } else {
+        add('i','Затворы питаются от собственной шины буфера: через неё идёт '+eng(T.idrvBuf,'A')+' (Q<sub>G</sub> '+eng(T.qgBuf,'C')+'), поэтому предел LDO 40 мА для этой части заряда не действует, а в корпусе JWH6346 остаётся '+eng(T.pic,'W')+'.');
+        if(B.kind==='hb') add('w','Это ЗАМЕНА встроенного драйвера, а не добавка: HO/LO контроллера подаются на логические входы HI/LI внешнего драйвера, бутстрап и мёртвое время формируются уже им. Полная задержка тракта '+fx(T.SH.td,1)+' нс — паспортные 25 нс мёртвого времени JWH6346 в такой схеме не применимы, проверяйте перекрытие осциллографом.');
+        if(B.kind==='ls') add('e','Буфер применён только к нижнему ключу: задержка тракта Q2 '+fx(T.SL.td,1)+' нс против '+fx(T.SH.td,1)+' нс у Q1. Разница '+fx(Math.abs(T.SL.td-T.SH.td),1)+' нс сравнима с мёртвым временем 25 нс — риск сквозного тока. Либо буферируйте оба плеча, либо выравнивайте задержки.');
+      }
+    } else if(T.qgTot>0 && isFinite(T.qgMax) && T.qgTot>0.8*T.qgMax){
+      add('i','Заряд затворов близок к пределу микросхемы. Ускорить фронты без роста тока от LDO позволяет последовательный буфер с токовым входом (ZXGD3003E6 / ZXGD3004E6) — см. библиотеку буферов; для полного снятия нагрузки с LDO нужен внешний драйвер с собственным питанием.');
+    }
+    if(T.pswH+T.pqrr+T.poss > 1.5*T.H.pc) add('i','У верхнего ключа потери на переключение ('+eng(T.pswH+T.pqrr+T.poss,'W')+') превышают проводимость ('+eng(T.H.pc,'W')+'). Дальше выгоднее ключ с меньшими Q<sub>GD</sub>/Q<sub>OSS</sub>, а не с меньшим R<sub>DS(on)</sub>, либо снижение f<sub>SW</sub>.');
+    if(T.pqrr > 0.15*T.H.ptot) add('w','Восстановление body-диода нижнего ключа даёт '+eng(T.pqrr,'W')+' в верхнем ключе. Ключ с меньшим Q<sub>RR</sub> или параллельный Шоттки заметно снизит нагрев Q1.');
+    if(T.eff<0.85) add('w','Оценочный КПД '+(T.eff*100).toFixed(1)+' %. Основной вклад: '+[['Q1',T.H.ptot],['Q2',T.L.ptot],['JWH6346',T.pic],['дроссель',T.pL],['C_IN',T.pcin]].sort((a,b)=>b[1]-a[1])[0][0]+'.');
+    add('i','Экспонированную площадку JWH6346 паять на большой полигон GND — прямое требование даташита; θ<sub>JA</sub> = 37 °C/Вт получен на 4-слойной плате JESD51-7, на двухслойной без полигона реально 60…80 °C/Вт.');
+    add('i','Расчётные ширины дорожек — по нагреву при ΔT = '+th.dT+' K. Для внутренних слоёв ширина удвоена. Затворные цепи и цепь BST по току не критичны, но их надо вести короткими парами с обратным проводником: определяющей там является индуктивность петли, а не сечение.');
+    add('i','Полигон толщиной 35 мкм перестаёт помогать за пределами радиуса '+fx(T.rSat35*1e3,0)+' мм от корпуса: дальше тепло не растекается. Эффективнее массив переходных отверстий под площадкой (одно отверстие 0.3 мм = '+fx(T.rthVia,0)+' °C/Вт) и полигон на противоположной стороне.');
+  }
+
+  add('i','Измерять COMP только активным щупом с малой входной ёмкостью. Обычный ×10 щуп (10…15 пФ) сопоставим с C<sub>COMP2</sub> и полностью меняет петлю; ×1 использовать нельзя.');
+  add('i','Трассу FB держать короткой, вдали от SW-узла, дросселя и силовых цепей — прямое требование даташита.');
+
+  $('msgs').innerHTML = M.join('');
+}
+
+/* ---------- пресеты ---------- */
+const PRESETS={
+  ref:{vin:48,vinmin:36,vout:5,iout:20,fsw:200,rip:30,rload:0.25,dvout:50,l:3.5,dcr:1.5,isat:35,lirms:25,cout:329,derate:20,esr:8,rdson:3.7,divmode:'rh',rh:23.2,rl:4.42,ioc:24,tss:4,
+    rdsH:3.7,qgH:35,qgdH:11,qossH:60,rgiH:1.5,rgeH:0,rthjcH:1.2,rthjaH:35,
+    rdsL:3.7,qgL:35,qgdL:11,qossL:60,qrrL:150,vfd:0.9,rgiL:1.5,rgeL:0,rthjcL:1.2,rthjaL:35,
+    vccmode:'ldo',vccset:'7.5',vccext:12,vpl:4.5,alpha:0.6,dvdtmax:10,rinbuf:25,tamb:40,tjfet:125,tjic:125,rthjaIC:37,rthL:25,pcore:300,esrcin:5,
+    vRcomp:5,vCc1:4700,vCc2:150,vCff:1800,vRff:1,vCpar:3,fcratio:'0.2'},
+  user:{vin:12,vinmin:9,vout:5,iout:0.05,fsw:400,rip:30,rload:100,dvout:50,l:3.3,dcr:23,isat:7,lirms:9,cout:132,derate:45,esr:2,rdson:10,divmode:'both',rh:82,rl:15,ioc:6,tss:4,
+    rdsH:10,qgH:15,qgdH:4,qossH:20,rgiH:1.5,rgeH:0,rthjcH:1.5,rthjaH:50,
+    rdsL:10,qgL:15,qgdL:4,qossL:20,qrrL:60,vfd:0.9,rgiL:1.5,rgeL:0,rthjcL:1.5,rthjaL:50,
+    vccmode:'ldo',vccset:'7.5',vccext:12,vpl:4,alpha:0.5,dvdtmax:10,rinbuf:25,tamb:40,tjfet:125,tjic:125,rthjaIC:37,rthL:40,pcore:0,esrcin:5,
+    vRcomp:1000,vCc1:33,vCc2:18,vCff:10,vRff:82,vCpar:3,fcratio:'0.125'},
+  lowv:{vin:24,vinmin:18,vout:3.3,iout:8,fsw:500,rip:30,rload:0.41,dvout:30,l:2.2,dcr:4,isat:15,lirms:15,cout:200,derate:35,esr:5,rdson:6,divmode:'rl',rh:31.6,rl:10,ioc:10,tss:3,
+    rdsH:6,qgH:22,qgdH:6,qossH:35,rgiH:1.5,rgeH:0,rthjcH:1.4,rthjaH:45,
+    rdsL:6,qgL:22,qgdL:6,qossL:35,qrrL:90,vfd:0.85,rgiL:1.5,rgeL:0,rthjcL:1.4,rthjaL:45,
+    vccmode:'ldo',vccset:'7.5',vccext:12,vpl:4,alpha:0.5,dvdtmax:10,rinbuf:25,tamb:40,tjfet:125,tjic:125,rthjaIC:37,rthL:30,pcore:120,esrcin:5,
+    vRcomp:10,vCc1:2200,vCc2:33,vCff:1000,vRff:2.2,vCpar:3,fcratio:'0.125'}
+};
+function applyPreset(k){
+  const P=PRESETS[k];
+  ['fetH','fetL','indprof','buf'].forEach(id=>{ const el=$(id); if(el && !(id in P)) el.value=''; });
+  for(const [id,v] of Object.entries(P)){
+    const el=$(id); if(!el) continue;
+    el.value=v;
+  }
+  calc();
+}
+
+/* ---------- метаданные полей ---------- */
+const SKIP_IDS = ['preset','projname','xmlfile'];
+function fieldEls(){
+  return Array.from(document.querySelectorAll('main input, main select'))
+    .filter(el => el.id && !SKIP_IDS.includes(el.id) && el.type!=='file' && !el.readOnly);
+}
+function labelOf(el){
+  let n = el.previousElementSibling;
+  if(n && n.tagName==='LABEL') return n.textContent.replace(/\s+/g,' ').trim();
+  const p = el.closest('label');
+  if(p) return p.textContent.replace(/\s+/g,' ').trim();
+  return el.id;
+}
+function sectionOf(el){
+  const sec = el.closest('section.card');
+  const h = sec && sec.querySelector('h2');
+  return h ? h.textContent.replace(/\s+/g,' ').trim() : 'Прочее';
+}
+function splitUnit(lbl){
+  const m = lbl.match(/^(.*?),\s*([^,]+)$/);
+  return m ? [m[1].trim(), m[2].trim()] : [lbl, ''];
+}
+
+/* ---------- строки для экспорта ---------- */
+function inputRows(){
+  return fieldEls().map(el=>{
+    const [name,unit] = splitUnit(labelOf(el));
+    let val = el.value, disp = val;
+    if(el.tagName==='SELECT'){
+      const o = el.options[el.selectedIndex];
+      disp = o ? o.textContent.replace(/\s+/g,' ').trim() : val;
+    }
+    return {id:el.id, section:sectionOf(el), name, unit, value:val, display:disp,
+            kind:el.tagName==='SELECT'?'select':'number'};
+  });
+}
+function resultRows(){
+  const e=window.__export; if(!e) return [];
+  const {p,ps,dv,A,net,sy}=e;
+  const R=(sec,name,unit,val)=>({section:sec,name,unit,value:val});
+  const num=(v,d)=> isFinite(v)? (d===undefined? String(v) : v.toFixed(d)) : '';
+  const exp=v=> isFinite(v)? v.toExponential(4) : '';
+  return [
+    R('Делитель FB','VOUT факт.','В',num(dv.vo,4)),
+    R('Делитель FB','VOUT min (VFB 0.792 В)','В',num(dv.voMin,4)),
+    R('Делитель FB','VOUT max (VFB 0.808 В)','В',num(dv.voMax,4)),
+    R('Делитель FB','RH принятый','Ω',num(net.RH,0)),
+    R('Делитель FB','RL принятый','Ω',num(dv.rl,1)),
+    R('Делитель FB','Ток делителя','А',exp(dv.vo/(net.RH+dv.rl))),
+    R('Частота','RRT','Ω',num(e.rrt,0)),
+    R('Частота','fSW факт.','Гц',num(e.fswAct,0)),
+    R('Силовая часть','D при VIN','%',num(ps.D*100,2)),
+    R('Силовая часть','D при VIN min','%',num(ps.Dmin*100,2)),
+    R('Силовая часть','ΔIL','А p-p',num(ps.dIL,3)),
+    R('Силовая часть','Ipk','А',num(ps.ipk,3)),
+    R('Силовая часть','L мин. для заданного ΔIL','Гн',exp(ps.Lmin)),
+    R('Силовая часть','COUT эффективная','Ф',exp(ps.ceff)),
+    R('Силовая часть','ΔVOUT расчётная','В',exp(ps.vrip)),
+    R('Силовая часть','Rd (DCR + RDS(on))','Ω',exp(ps.Rd)),
+    R('Силовая часть','Q выходного фильтра','',num(ps.Q,3)),
+    R('Силовая часть','f0 LC','Гц',num(ps.f0,1)),
+    R('Силовая часть','fESR','Гц',isFinite(ps.fesr)?num(ps.fesr,1):''),
+    R('Защита и пуск','RILIM','Ω',num(e.rilim,0)),
+    R('Защита и пуск','CSS','Ф',exp(e.cssR)),
+    R('Защита и пуск','tSS факт.','с',exp(e.tssAct)),
+    R('Компенсация','RCOMP','Ω',num(net.Rcomp,0)),
+    R('Компенсация','CCOMP1','Ф',exp(net.Cc1)),
+    R('Компенсация','CCOMP2 (с паразитной)','Ф',exp(net.Cc2)),
+    R('Компенсация','Cff','Ф',exp(net.Cff)),
+    R('Компенсация','Rff','Ω',num(net.Rff,1)),
+    R('Компенсация','RCOMP идеальный','Ω',num(sy.ideal.Rcomp,1)),
+    R('Компенсация','CCOMP1 идеальная','Ф',exp(sy.ideal.Cc1)),
+    R('Компенсация','CCOMP2 идеальная','Ф',exp(sy.ideal.Cc2)),
+    R('Компенсация','Cff идеальная','Ф',exp(sy.ideal.Cff)),
+    R('Компенсация','Rff идеальный','Ω',num(sy.ideal.Rff,1)),
+    R('Полюсы и нули','fz1','Гц',num(e.fz1,1)),
+    R('Полюсы и нули','fz1 цель (0.5·f0)','Гц',num(0.5*ps.f0,1)),
+    R('Полюсы и нули','fz2 точно','Гц',num(e.fz2,1)),
+    R('Полюсы и нули','fz2 по Table 3','Гц',num(1/(TAU*net.RH*net.Cff),1)),
+    R('Полюсы и нули','fz2 цель (f0)','Гц',num(ps.f0,1)),
+    R('Полюсы и нули','fp1','Гц',num(e.fp1,1)),
+    R('Полюсы и нули','fp1 цель (fESR)','Гц',isFinite(ps.fesr)?num(ps.fesr,1):''),
+    R('Полюсы и нули','fp2','Гц',num(e.fp2,1)),
+    R('Полюсы и нули','fp2 цель','Гц',num(p.fsw*p.p2mode,1)),
+    R('Петля','Kmid факт.','',num(e.KmidAct,5)),
+    R('Петля','Kmid факт.','дБ',num(20*Math.log10(e.KmidAct),2)),
+    R('Петля','Kmid цель','',num(sy.Kmid,5)),
+    R('Петля','fC целевая','Гц',num(sy.fc,0)),
+    R('Петля','fC расчётная','Гц',isFinite(A.fc)?num(A.fc,0):''),
+    R('Петля','fSW / fC','',isFinite(A.fc)?num(p.fsw/A.fc,2):''),
+    R('Петля','Запас по фазе','°',isFinite(A.pm)?num(A.pm,2):''),
+    R('Петля','Запас по усилению','дБ',isFinite(A.gm)?num(A.gm,2):''),
+    R('Петля','Частота фазы -180°','Гц',isFinite(A.f180)?num(A.f180,1):''),
+    R('Петля','Режим','',window.__export.p.mode==='ver'?'верификация номиналов':'синтез')
+  ].concat(thermRows());
+}
+function thermRows(){
+  const e=window.__export; if(!e||!e.T) return [];
+  const {p,T,th}=e;
+  const R=(sec,name,unit,val)=>({section:sec,name,unit,value:val});
+  const num=(v,d)=> isFinite(v)? (d===undefined? String(v) : v.toFixed(d)) : '';
+  const exp=v=> isFinite(v)? v.toExponential(4) : '';
+  const out=[
+    R('Токи','IL rms','А',num(T.irmsL,4)),
+    R('Токи','I Q1 rms','А',num(T.irmsH,4)),
+    R('Токи','I Q2 rms','А',num(T.irmsLo,4)),
+    R('Токи','I CIN rms','А',num(T.irmsCin,4)),
+    R('Токи','I COUT rms','А',num(T.irmsCout,4)),
+    R('Токи','I valley','А',num(T.iv,4)),
+    R('Токи','I peak','А',num(T.ipk,4)),
+    R('Потери','Q1 проводимость','Вт',num(T.H.pc,4)),
+    R('Потери','Q1 переключение','Вт',num(T.pswH,4)),
+    R('Потери','Q1 от Qrr нижнего ключа','Вт',num(T.pqrr,4)),
+    R('Потери','Qoss обоих ключей','Вт',num(T.poss,4)),
+    R('Потери','Q1 итого','Вт',num(T.H.ptot,4)),
+    R('Потери','Q2 проводимость','Вт',num(T.L.pc,4)),
+    R('Потери','Q2 body-диод в мёртвое время','Вт',num(T.pdt,4)),
+    R('Потери','Q2 итого','Вт',num(T.L.ptot,4)),
+    R('Потери','Затвор Q1 полная','Вт',num(T.pgH,4)),
+    R('Потери','Затвор Q2 полная','Вт',num(T.pgL,4)),
+    R('Потери','Затворы: доля драйвера JWH6346','Вт',num(T.pDrvIC,4)),
+    R('Потери','Затворы: внешние RG','Вт',num(T.pgExt,4)),
+    R('Потери','Буфер затворов','Вт',num(T.pBuf,4)),
+    R('Потери','RIN буфера','Вт',num(T.pBufIn,4)),
+    R('Драйвер','Буфер затворов','',T.B?T.B.n:'не используется'),
+    R('Драйвер','Амплитуда на затворе Q1','В',num(T.SH.vg,3)),
+    R('Драйвер','Амплитуда на затворе Q2','В',num(T.SL.vg,3)),
+    R('Драйвер','Задержка тракта Q1','нс',num(T.SH.td,2)),
+    R('Драйвер','Задержка тракта Q2','нс',num(T.SL.td,2)),
+    R('Драйвер','Ток от собственного питания буфера','А',num(T.idrvBuf,6)),
+    R('Потери','LDO VCC','Вт',num(T.pldo,4)),
+    R('Потери','JWH6346 итого','Вт',num(T.pic,4)),
+    R('Потери','Дроссель (DCR)','Вт',num(T.pdcr,4)),
+    R('Потери','Дроссель итого','Вт',num(T.pL,4)),
+    R('Потери','CIN (ESR)','Вт',num(T.pcin,4)),
+    R('Потери','COUT (ESR)','Вт',num(T.pcout,4)),
+    R('Потери','Суммарные потери','Вт',num(T.ploss,4)),
+    R('Потери','POUT','Вт',num(T.pout,3)),
+    R('Потери','КПД','%',num(T.eff*100,2)),
+    R('Температуры','Tj Q1','°C',num(T.H.tj,1)),
+    R('Температуры','Tj Q2','°C',num(T.L.tj,1)),
+    R('Температуры','Tj JWH6346','°C',num(T.tjIC,1)),
+    R('Температуры','T дросселя','°C',num(T.tL,1)),
+    R('Температуры','RDS(on) Q1 горячий','Ω',exp(T.H.rds)),
+    R('Температуры','RDS(on) Q2 горячий','Ω',exp(T.L.rds)),
+    R('Драйвер','VCC (амплитуда затвора)','В',num(th.vdrv,2)),
+    R('Драйвер','IDRV средний','А',exp(T.idrv)),
+    R('Драйвер','Пиковый ток Q1 вкл.','А',num(T.igOnH,3)),
+    R('Драйвер','Пиковый ток Q1 выкл.','А',num(T.igOffH,3)),
+    R('Драйвер','Пиковый ток Q2 вкл.','А',num(T.igOnL,3)),
+    R('Драйвер','Пиковый ток Q2 выкл.','А',num(T.igOffL,3)),
+    R('Драйвер','Время вкл. Q1','с',exp(T.tonH)),
+    R('Драйвер','Время выкл. Q1','с',exp(T.toffH)),
+    R('Драйвер','dV/dt SW вкл.','В/нс',num(T.dvdtOn/1e9,3)),
+    R('Драйвер','dV/dt SW выкл.','В/нс',num(T.dvdtOff/1e9,3)),
+    R('Драйвер','Мин. RG цепи по пределу source','Ω',num(T.rgMinSrc,2)),
+    R('Драйвер','Мин. RG цепи по пределу sink','Ω',num(T.rgMinSink,2)),
+    R('Драйвер','Требуемый внешний RG Q1','Ω',num(T.rgeNeedH,2)),
+    R('Драйвер','Требуемый внешний RG Q2','Ω',num(T.rgeNeedL,2)),
+    R('Драйвер','Внешний RG для заданного dV/dt','Ω',num(T.rgeDvdt,2)),
+    R('Драйвер','Суммарный QG факт.','Кл',exp(T.qgTot)),
+    R('Драйвер','Допустимый QG по току LDO','Кл',isFinite(T.qgMaxLdo)?exp(T.qgMaxLdo):'внешнее VCC'),
+    R('Драйвер','Допустимый QG по нагреву IC','Кл',exp(T.qgMaxTh)),
+    R('Драйвер','Допустимый QG итог','Кл',isFinite(T.qgMax)?exp(T.qgMax):''),
+    R('Драйвер','Допустимое QG·fSW','А',isFinite(T.qgMax)?exp(T.qgMax*p.fsw):'')
+  ];
+  [18,35,70].forEach(t=>T.traces.forEach(tr=>{
+    out.push(R('Дорожки '+t+' мкм',tr.n.replace(/<[^>]+>/g,'')+' — внешний слой','мм',num(ipcW(tr.i,th.dT,t,false),3)));
+    out.push(R('Дорожки '+t+' мкм',tr.n.replace(/<[^>]+>/g,'')+' — внутренний слой','мм',num(ipcW(tr.i,th.dT,t,true),3)));
+  }));
+  T.comps.forEach(c=>{
+    const n=c.name;
+    out.push(R('Теплоотвод',n+': допустимое Rth переход→среда','°C/Вт',num(c.rNeed,2)));
+    out.push(R('Теплоотвод',n+': требуется на теплоотвод','°C/Вт',num(c.rCA,2)));
+    out.push(R('Теплоотвод',n+': полигон 35 мкм','мм²',isFinite(c.aPoly35)&&c.aPoly35<0.25?num(c.aPoly35*1e6,0):''));
+    out.push(R('Теплоотвод',n+': полигон 70 мкм','мм²',isFinite(c.aPoly70)&&c.aPoly70<0.25?num(c.aPoly70*1e6,0):''));
+    out.push(R('Теплоотвод',n+': радиатор Cu 1 мм','мм²',isFinite(c.aHs)&&c.aHs<0.25?num(c.aHs*1e6,0):''));
+    out.push(R('Теплоотвод',n+': сторона радиатора','мм',isFinite(c.aHs)&&c.aHs<0.25?num(Math.sqrt(c.aHs)*1e3,1):''));
+    out.push(R('Теплоотвод',n+': термо-отверстий 0.3 мм','шт',isFinite(c.nVia)?String(c.nVia):''));
+  });
+  out.push(R('Теплоотвод','Rth одного отверстия','°C/Вт',num(T.rthVia,1)));
+  out.push(R('Теплоотвод','Радиус насыщения полигона 35 мкм','мм',num(T.rSat35*1e3,1)));
+  out.push(R('Теплоотвод','Радиус насыщения полигона 70 мкм','мм',num(T.rSat70*1e3,1)));
+  out.push(R('Теплоотвод','Радиус насыщения меди 1 мм','мм',num(T.rSatHs*1e3,1)));
+  return out;
+}
+function bodeRows(){
+  const e=window.__export; if(!e||!e.A) return [];
+  return e.A.pts.filter((q,i)=>i%9===0).map(q=>({f:q.f.toFixed(2), db:q.db.toFixed(3), ph:q.ph.toFixed(3)}));
+}
+
+/* ---------- служебное ---------- */
+function dl(name,text,type){
+  const b=new Blob([type.indexOf('csv')>=0?'\ufeff'+text:text],{type});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function stamp(){
+  const d=new Date(), z=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes());
+}
+function baseName(){
+  const n=($('projname').value||'jwh6346').trim().replace(/[^\wа-яА-ЯёЁ .\-]+/g,'_').replace(/\s+/g,'_');
+  return (n||'jwh6346')+'_'+stamp();
+}
+function say(txt,cls){
+  const el=$('ioStatus');
+  el.innerHTML = '<span class="'+(cls||'mut')+'">'+txt+'</span>';
+  clearTimeout(say._t); say._t=setTimeout(()=>{el.innerHTML='';},9000);
+}
+
+/* ---------- CSV ---------- */
+function csvEsc(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; }
+function buildCsv(){
+  const L=[];
+  const push=(...c)=>L.push(c.map(csvEsc).join(';'));
+  L.push('sep=;');
+  push('JWH6346 — расчёт buck-регулятора и Type-III компенсации');
+  push('Проект', $('projname').value||'(без названия)');
+  push('Дата', new Date().toLocaleString('ru-RU'));
+  push('Режим компенсации', verMode?'верификация установленных номиналов':'синтез номиналов');
+  L.push('');
+  push('РАЗДЕЛ','ПАРАМЕТР','ЕДИНИЦА','ЗНАЧЕНИЕ','ID ПОЛЯ');
+  L.push('');
+  push('=== ВВЕДЁННЫЕ ЗНАЧЕНИЯ ===');
+  let sec='';
+  inputRows().forEach(r=>{
+    if(r.section!==sec){ sec=r.section; }
+    push(r.section, r.name, r.unit, r.kind==='select'?r.display:r.value, r.id);
+  });
+  L.push('');
+  push('=== РЕЗУЛЬТАТЫ РАСЧЁТА ===');
+  resultRows().forEach(r=>push(r.section, r.name, r.unit, r.value, ''));
+  L.push('');
+  push('=== ДИАГНОСТИКА ===');
+  Array.from(document.querySelectorAll('#msgs li')).forEach(li=>{
+    const t = li.className==='e'?'ошибка':li.className==='w'?'внимание':li.className==='g'?'норма':'справка';
+    push(t, li.textContent.replace(/\s+/g,' ').trim(), '', '', '');
+  });
+  L.push('');
+  push('=== ДИАГРАММА БОДЕ ===');
+  push('f, Гц','|T|, дБ','фаза, °','','');
+  bodeRows().forEach(r=>push(r.f, r.db, r.ph, '', ''));
+  return L.join('\r\n');
+}
+
+/* ---------- XML ---------- */
+function xesc(v){
+  return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function buildXml(){
+  const X=[];
+  X.push('<?xml version="1.0" encoding="UTF-8"?>');
+  X.push('<jwh6346project schema="2" app="JWH6346 calculator">');
+  X.push('  <meta>');
+  X.push('    <name>'+xesc($('projname').value)+'</name>');
+  X.push('    <saved>'+new Date().toISOString()+'</saved>');
+  X.push('    <mode>'+(verMode?'ver':'syn')+'</mode>');
+  X.push('    <preset>'+xesc($('preset').value)+'</preset>');
+  X.push('    <theme>'+curTheme()+'</theme>');
+  X.push('  </meta>');
+  X.push('  <inputs>');
+  inputRows().forEach(r=>{
+    X.push('    <field id="'+xesc(r.id)+'" kind="'+r.kind+'" name="'+xesc(r.name)+'"'
+      + (r.unit?' unit="'+xesc(r.unit)+'"':'') + ' section="'+xesc(r.section)+'">'
+      + xesc(r.value) + '</field>');
+  });
+  X.push('  </inputs>');
+  X.push('  <!-- Блок results информационный: при загрузке он игнорируется, восстанавливаются только inputs. -->');
+  X.push('  <results>');
+  resultRows().forEach(r=>{
+    X.push('    <value section="'+xesc(r.section)+'" name="'+xesc(r.name)+'"'
+      + (r.unit?' unit="'+xesc(r.unit)+'"':'') + '>' + xesc(r.value) + '</value>');
+  });
+  X.push('  </results>');
+  X.push('  <diagnostics>');
+  Array.from(document.querySelectorAll('#msgs li')).forEach(li=>{
+    const lv = li.className==='e'?'error':li.className==='w'?'warning':li.className==='g'?'ok':'info';
+    X.push('    <item level="'+lv+'">'+xesc(li.textContent.replace(/\s+/g,' ').trim())+'</item>');
+  });
+  X.push('  </diagnostics>');
+  X.push('  <bode>');
+  bodeRows().forEach(r=>X.push('    <p f="'+r.f+'" gain="'+r.db+'" phase="'+r.ph+'"/>'));
+  X.push('  </bode>');
+  X.push('</jwh6346project>');
+  return X.join('\n');
+}
+function loadXml(text){
+  let doc;
+  try { doc = new DOMParser().parseFromString(text,'application/xml'); }
+  catch(err){ say('Не удалось разобрать XML: '+err.message,'bad'); return; }
+  const perr = doc.querySelector('parsererror');
+  if(perr){ say('Файл повреждён или это не XML: '+perr.textContent.slice(0,120),'bad'); return; }
+  const root = doc.documentElement;
+  if(!root || root.nodeName!=='jwh6346project'){
+    say('Это не файл проекта JWH6346 (корневой элемент «'+(root?root.nodeName:'?')+'»).','bad'); return;
+  }
+  const fields = Array.from(doc.querySelectorAll('inputs > field'));
+  if(!fields.length){ say('В файле нет блока inputs — нечего восстанавливать.','bad'); return; }
+
+  const known = new Set(fieldEls().map(el=>el.id));
+  let ok=0; const skipped=[], bad=[];
+  fields.forEach(f=>{
+    const id=f.getAttribute('id'), v=(f.textContent||'').trim();
+    if(!id || !known.has(id)){ skipped.push(id||'?'); return; }
+    const el=$(id);
+    if(el.tagName==='SELECT'){
+      const hit = Array.from(el.options).some(o=>o.value===v);
+      if(!hit){ bad.push(id); return; }
+      el.value=v;
+    } else {
+      if(v==='' || !isFinite(parseFloat(v))){ bad.push(id); return; }
+      el.value=parseFloat(v);
+    }
+    ok++;
+  });
+
+  const nm = doc.querySelector('meta > name');
+  if(nm) $('projname').value = (nm.textContent||'').trim();
+  const pr = doc.querySelector('meta > preset');
+  if(pr && Array.from($('preset').options).some(o=>o.value===pr.textContent.trim()))
+    $('preset').value = pr.textContent.trim();
+
+  const th = doc.querySelector('meta > theme');
+  if(th){ const v=(th.textContent||'').trim(); if(v==='dark'||v==='light') setTheme(v); }
+
+  const md = doc.querySelector('meta > mode');
+  const wantVer = md ? (md.textContent||'').trim()!=='syn' : verMode;
+  if(wantVer !== verMode){ $(wantVer?'tabVer':'tabSyn').click(); } else { calc(); }
+
+  const miss = fields.length - ok;
+  let msg = 'Загружено полей: '+ok+' из '+fields.length+'. Режим: '+(wantVer?'верификация':'синтез')+'.';
+  if(skipped.length) msg += ' Неизвестные поля пропущены: '+skipped.slice(0,6).join(', ')+(skipped.length>6?'…':'')+'.';
+  if(bad.length) msg += ' Некорректные значения пропущены: '+bad.join(', ')+'.';
+  say(msg, miss? 'warn':'ok');
+}
+
+/* ---------- обработчики ---------- */
+$('btnXmlSave').onclick = ()=>{
+  dl(baseName()+'.xml', buildXml(), 'application/xml;charset=utf-8');
+  say('Снимок проекта сохранён в XML: все введённые значения, результаты, диагностика и точки диаграммы Боде.','ok');
+};
+$('btnXmlLoad').onclick = ()=>{ $('xmlfile').value=''; $('xmlfile').click(); };
+$('xmlfile').onchange = ev=>{
+  const f = ev.target.files && ev.target.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => loadXml(String(rd.result).replace(/^\ufeff/,''));
+  rd.onerror = () => say('Не удалось прочитать файл.','bad');
+  rd.readAsText(f,'UTF-8');
+};
+$('btnCsv').onclick = ()=>{
+  dl(baseName()+'.csv', buildCsv(), 'text/csv;charset=utf-8');
+  say('CSV сохранён: введённые значения, результаты, диагностика и таблица Боде. Разделитель «;», BOM для Excel.','ok');
+};
+$('btnPrint').onclick=()=>window.print();
+
+/* ---------- тема ---------- */
+const THEME_KEY='jwh6346_theme';
+function setTheme(t,save){
+  const dark = t==='dark';
+  document.documentElement.setAttribute('data-theme', dark?'dark':'light');
+  const b=$('btnTheme'); if(b) b.textContent = dark?'Светлая тема':'Тёмная тема';
+  if(save!==false){ try{ localStorage.setItem(THEME_KEY, dark?'dark':'light'); }catch(e){} }
+  if(typeof calc==='function') calc();          // перерисовать канвас в цветах темы
+}
+function curTheme(){ return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'; }
+/* при печати временно переключаемся на светлую палитру, чтобы канвас лёг на белый лист */
+let __printedDark=false;
+window.addEventListener('beforeprint',()=>{ if(curTheme()==='dark'){ __printedDark=true; setTheme('light',false); } });
+window.addEventListener('afterprint',()=>{ if(__printedDark){ __printedDark=false; setTheme('dark',false); } });
+$('btnTheme').onclick=()=>setTheme(curTheme()==='dark'?'light':'dark');
+(function(){
+  let t='light';
+  try{ const v=localStorage.getItem(THEME_KEY); if(v==='dark'||v==='light') t=v; }catch(e){}
+  setTheme(t,false);
+})();
+
+
+/* ================= БИБЛИОТЕКА MOSFET =================
+   Все значения — из официальных даташитов производителей.
+   rds10/rds45 — мОм при V_GS = 10 / 4.5 В; qg10/qg45 — нКл; qgd, qgs — нКл;
+   qoss — нКл при vqoss; coss — пФ при vcoss; rgi — Ω; rthjc/rthja — °C/Вт;
+   jck — какой именно параметр нормирован (JC / JL / JF); qrr — нКл (тип.); vf — В. */
+const FETS={
+ IRFR1010Z:{n:"IRFR1010Z (IRFR1010ZTRLPBF)",mfr:"Infineon (IR)",pkg:"D-Pak (TO-252AA)",vdss:55,id:"91 А (кристалл) / 42 А (корпус) @T_C = 25 °C",
+   rds10:7.5,rds10i:"макс. @I_D = 42 А, T_J = 25 °C",rds45:null,qg10:63,qg45:null,qgd:23,qgs:17,vth:"2.0…4.0 В",
+   qoss:24.6,vqoss:44,coss:470,vcoss:25,rgi:null,rthjc:1.11,jck:"JC",rthja:40,qrr:20,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfr1010z-datasheet-en.pdf",cls:"std"},
+ IRF1324S7P:{n:"IRF1324S-7P",mfr:"Infineon (IR)",pkg:"D²Pak-7",vdss:24,id:"429 А (кристалл) / 240 А (корпус) @T_C = 25 °C",
+   rds10:1.0,rds10i:"макс. @I_D = 160 А (тип. 0.80)",rds45:null,qg10:180,qg45:null,qgd:58,qgs:47,vth:"2.0…4.0 В",
+   qoss:null,vqoss:null,coss:3380,vcoss:19,rgi:3.0,rthjc:0.50,jck:"JC",rthja:40,qrr:83,vf:1.3,
+   url:"https://www.infineon.com/dgdl/irf1324s-7ppbf.pdf",cls:"lf"},
+ IRF2804S:{n:"IRF2804S",mfr:"Infineon (IR)",pkg:"D²Pak",vdss:40,id:"270 А (кристалл) / 75 А (корпус) @T_C = 25 °C",
+   rds10:2.0,rds10i:"макс. @I_D = 75 А (тип. 1.5)",rds45:null,qg10:160,qg45:null,qgd:66,qgs:41,vth:"2.0…4.0 В",
+   qoss:null,vqoss:null,coss:1690,vcoss:25,rgi:null,rthjc:0.50,jck:"JC",rthja:40,qrr:67,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf2804-datasheet-en.pdf",cls:"lf"},
+ IRF2804S7PP:{n:"IRF2804S-7PP",mfr:"Infineon (IR)",pkg:"D²Pak-7",vdss:40,id:"320 А (кристалл) / 160 А (корпус) @T_C = 25 °C",
+   rds10:1.6,rds10i:"макс. @I_D = 160 А (тип. 1.2)",rds45:null,qg10:170,qg45:null,qgd:71,qgs:63,vth:"2.0…4.0 В",
+   qoss:null,vqoss:null,coss:1750,vcoss:25,rgi:null,rthjc:0.50,jck:"JC",rthja:40,qrr:48,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf2804s-7p-datasheet-en.pdf",cls:"lf"},
+ IRFHM830:{n:"IRFHM830",mfr:"Infineon (IR)",pkg:"PQFN 3.3×3.3 мм",vdss:30,id:"77 А @T_C(низ) = 25 °C; 21 А @T_A = 25 °C",
+   rds10:3.8,rds10i:"макс. @I_D = 20 А (тип. 3.0)",rds45:6.0,qg10:31,qg45:15,qgd:5.0,qgs:5.8,vth:"1.8 В тип.",
+   qoss:9.7,vqoss:16,coss:350,vcoss:25,rgi:2.5,rthjc:3.4,jck:"JC (низ)",rthja:46,qrr:23,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfhm830-datasheet-en.pdf",cls:"sync"},
+ IRFHM8326:{n:"IRFHM8326 (IRFHM8326TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 3.3×3.3 мм",vdss:30,id:"70 А (кристалл) / 25 А (разварка истока) @T_C = 25 °C; 19 А @T_A = 25 °C",
+   rds10:4.7,rds10i:"макс. @I_D = 20 А (тип. 3.8)",rds45:6.7,qg10:39,qg45:20,qgd:6.5,qgs:7.4,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:11,vqoss:16,coss:524,vcoss:10,rgi:1.9,rthjc:3.4,jck:"JC (низ)",rthja:44,qrr:14,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfhm8326-datasheet-en.pdf",cls:"sync"},
+ IRFHM8363:{n:"IRFHM8363 (IRFHM8363TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN Dual 3.3×3.3 мм (2 независимых N)",vdss:30,id:"29 А (кристалл) / 10 А (корпус) @T_C = 25 °C; 11 А @T_A = 25 °C — на канал",
+   rds10:14.9,rds10i:"макс. @I_D = 10 А (тип. 12.2)",rds45:20.4,qg10:15,qg45:6.7,qgd:2.0,qgs:3.1,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:7.6,vqoss:24,coss:260,vcoss:10,rgi:1.6,rthjc:6.7,jck:"JC (низ)",rthja:47,qrr:24,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfhm8363-datasheet-en.pdf",cls:"sync",alert:"Сдвоенная сборка: два независимых N-канальных ключа в одном корпусе, внутренней перемычки полумоста нет. Все параметры даны на один канал — для полумоста нужны оба канала."},
+ IRFHS8342:{n:"IRFHS8342 (IRFHS8342TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 2×2 мм",vdss:30,id:"19 А (кристалл) / 8.5 А (корпус) @T_C = 25 °C; 8.8 А @T_A = 25 °C",
+   rds10:16.0,rds10i:"макс. @I_D = 8.5 А (тип. 13)",rds45:25,qg10:8.7,qg45:4.2,qgd:1.3,qgs:1.5,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:3.0,vqoss:16,coss:100,vcoss:25,rgi:1.9,rthjc:13,jck:"JC (низ)",rthja:60,qrr:13,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfhs8342-datasheet-en.pdf",cls:"sync",alert:"Корпус PQFN 2×2 мм: рабочий ток ограничен корпусом 8.5 А, R<sub>th,JC</sub> = 13 °C/Вт — для мощной силовой части подходит только при малых токах."},
+ IRFH3702:{n:"IRFH3702 (IRFH3702TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 3×3 мм",vdss:30,id:"42 А (кристалл) / 25 А (корпус) @T_C = 25 °C; 16 А @T_A = 25 °C",
+   rds10:7.1,rds10i:"макс. @I_D = 16 А (тип. 5.7)",rds45:11.8,qg10:null,qg45:9.6,qgd:3.1,qgs:3.6,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:7.4,vqoss:16,coss:306,vcoss:15,rgi:2.2,rthjc:6.0,jck:"JC",rthja:45,qrr:15,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh3702-datasheet-en.pdf",cls:"sync",alert:"Полный Q<sub>G</sub> нормирован только при V<sub>GS</sub> = 4.5 В (9.6 нКл). При V<sub>CC</sub> около 6…8 В фактический заряд затвора будет больше подставленного — проверьте кривую Q<sub>G</sub>(V<sub>GS</sub>) даташита."},
+ IRFH3707:{n:"IRFH3707 (IRFH3707TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 3×3 мм",vdss:30,id:"29 А (кристалл) / 18 А (корпус) @T_C = 25 °C; 12 А @T_A = 25 °C",
+   rds10:12.4,rds10i:"макс. @I_D = 12 А (тип. 9.4)",rds45:17.9,qg10:null,qg45:5.4,qgd:2.2,qgs:1.8,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:3.8,vqoss:16,coss:171,vcoss:15,rgi:2.0,rthjc:7.5,jck:"JC",rthja:45,qrr:27,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh3707-datasheet-en.pdf",cls:"sync",alert:"Полный Q<sub>G</sub> нормирован только при V<sub>GS</sub> = 4.5 В (5.4 нКл) — при большей амплитуде затвора фактический заряд выше подставленного."},
+ IRFH8318:{n:"IRFH8318 (IRFH8318TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм",vdss:30,id:"120 А (кристалл) / 50 А (корпус) @T_C(низ) = 25 °C; 27 А @T_A = 25 °C",
+   rds10:3.1,rds10i:"макс. @I_D = 20 А (тип. 2.5)",rds45:4.6,qg10:41,qg45:19,qgd:4.4,qgs:8.1,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:18,vqoss:16,coss:700,vcoss:10,rgi:1.7,rthjc:1.7,jck:"JC (низ)",rthja:35,qrr:35,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh8318-datasheet-en.pdf",cls:"sync"},
+ IRFH8321:{n:"IRFH8321 (IRFH8321TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм",vdss:30,id:"83 А (кристалл) / 25 А (разварка истока) @T_C = 25 °C; 21 А @T_A = 25 °C",
+   rds10:4.9,rds10i:"макс. @I_D = 20 А (тип. 3.9)",rds45:6.8,qg10:39,qg45:19.4,qgd:6.7,qgs:6.9,vth:"1.2…2.2 В (тип. 1.7)",
+   qoss:16.7,vqoss:16,coss:530,vcoss:10,rgi:0.9,rthjc:2.3,jck:"JC (низ)",rthja:37,qrr:20,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/non-assigned/49/infineon-irfh8321-datasheet-en.pdf",cls:"sync"},
+ IRFH5300:{n:"IRFH5300 (IRFH5300TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм",vdss:30,id:"336 А (кристалл) @T_C(низ) = 25 °C; 40 А @T_A = 25 °C",
+   rds10:1.4,rds10i:"макс. @I_D = 50 А (тип. 1.1)",rds45:2.1,qg10:120,qg45:50,qgd:16,qgs:18.5,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:30,vqoss:16,coss:1360,vcoss:15,rgi:1.3,rthjc:0.5,jck:"JC (низ)",rthja:35,qrr:68,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh5300-datasheet-en.pdf",cls:"sync"},
+ IRFH5301:{n:"IRFH5301 (IRFH5301TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм",vdss:30,id:"100 А @T_C(низ) = 25 °C (предел корпуса); 35 А @T_A = 25 °C",
+   rds10:1.85,rds10i:"макс. @I_D = 50 А (тип. 1.55)",rds45:2.9,qg10:77,qg45:37,qgd:12,qgs:14.8,vth:"1.35…2.35 В (тип. 1.8)",
+   qoss:22,vqoss:16,coss:1017,vcoss:15,rgi:1.5,rthjc:1.1,jck:"JC (низ)",rthja:35,qrr:53,vf:1.0,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh5301-datasheet-en.pdf",cls:"sync"},
+ IRFH7004:{n:"IRFH7004 (IRFH7004TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм · StrongIRFET",vdss:40,id:"259 А (кристалл) / 100 А (корпус) @T_C = 25 °C",
+   rds10:1.4,rds10i:"макс. @I_D = 100 А (тип. 1.1)",rds45:null,qg10:129,qg45:null,qgd:40,qgs:34,vth:"2.2…3.9 В (тип. 3.0)",
+   qoss:41.8,vqoss:32,coss:952,vcoss:25,rgi:2.4,rthjc:0.8,jck:"JC (низ)",rthja:34,qrr:26,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh7004-datasheet-en.pdf",cls:"std",alert:"Вторая точка R<sub>DS(on)</sub> задана при V<sub>GS</sub> = 6.0 В (тип. 1.7 мΩ, без максимума); при 4.5 В прибор не нормируется. Q<sub>OSS</sub> получен как C<sub>o(tr)</sub> = 1305 пФ × 32 В."},
+ IRFH7084:{n:"IRFH7084 (IRFH7084TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм · StrongIRFET",vdss:40,id:"265 А (кристалл) @T_C(низ) = 25 °C; 40 А @T_A = 25 °C",
+   rds10:1.25,rds10i:"макс. @I_D = 100 А (тип. 0.95)",rds45:null,qg10:127,qg45:null,qgd:41,qgs:35,vth:"2.2…3.9 В",
+   qoss:41.6,vqoss:32,coss:940,vcoss:25,rgi:1.4,rthjc:0.8,jck:"JC (низ)",rthja:35,qrr:38,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh7084-datasheet-en.pdf",cls:"std",alert:"Q<sub>OSS</sub> получен как C<sub>o(tr)</sub> = 1300 пФ × 32 В (отдельного Q<sub>OSS</sub> в даташите нет)."},
+ IRFH7440:{n:"IRFH7440 (IRFH7440TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм · StrongIRFET",vdss:40,id:"159 А (кристалл) @T_C(низ) = 25 °C",
+   rds10:2.4,rds10i:"макс. @I_D = 50 А (тип. 1.8)",rds45:null,qg10:92,qg45:null,qgd:29,qgs:22,vth:"2.2…3.9 В",
+   qoss:39.3,vqoss:32,coss:700,vcoss:25,rgi:2.6,rthjc:1.2,jck:"JC (низ)",rthja:35,qrr:16,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh7440-datasheet-en.pdf",cls:"std",alert:"Вторая точка R<sub>DS(on)</sub> задана при V<sub>GS</sub> = 6.0 В (тип. 2.7 мΩ, без максимума). Q<sub>OSS</sub> получен как C<sub>o(tr)</sub> = 1229 пФ × 32 В."},
+ IRFH5007:{n:"IRFH5007 (IRFH5007TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм",vdss:75,id:"100 А @T_mb = 25 °C; 17 А @T_A = 25 °C",
+   rds10:5.9,rds10i:"макс. @I_D = 50 А (тип. 5.1)",rds45:null,qg10:65,qg45:null,qgd:20,qgs:15.5,vth:"2.0…4.0 В",
+   qoss:21,vqoss:16,coss:510,vcoss:25,rgi:1.2,rthjc:0.8,jck:"JC (низ)",rthja:35,qrr:170,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh5007-datasheet-en.pdf",cls:"std",alert:"R<sub>th</sub> нормирован как Junction-to-Mounting Base (нижняя монтажная база), тип. 0.5 / макс. 0.8 °C/Вт. Q<sub>RR</sub> = 170 нКл — обратное восстановление тяжёлое, для верхнего ключа в синхронном понижающем это заметные потери."},
+ IRFH5010:{n:"IRFH5010 (IRFH5010TRPBF)",mfr:"Infineon (IR)",pkg:"PQFN 5×6 мм",vdss:100,id:"100 А @T_C(низ) = 25 °C (предел корпуса); 13 А @T_A = 25 °C",
+   rds10:9.0,rds10i:"макс. @I_D = 50 А (тип. 7.5)",rds45:null,qg10:67,qg45:null,qgd:18,qgs:17.3,vth:"2.0…4.0 В",
+   qoss:18,vqoss:16,coss:425,vcoss:25,rgi:1.2,rthjc:0.5,jck:"JC (низ)",rthja:35,qrr:256,vf:1.3,
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfh5010-datasheet-en.pdf",cls:"std",alert:"Q<sub>RR</sub> = 256 нКл при 100 В — самый тяжёлый диод в библиотеке; в синхронном полумосте это большие потери на восстановление."},
+ AO4832:{n:"AO4832",mfr:"Alpha & Omega",pkg:"SOIC-8 (сдвоенный N)",vdss:30,id:"10 А @T_A = 25 °C",
+   rds10:13,rds10i:"макс. @I_D = 10 А (тип. 10.8)",rds45:17.5,qg10:14,qg45:6.6,qgd:3.0,qgs:2.4,vth:"1.9 В тип.",
+   qoss:null,vqoss:null,coss:125,vcoss:15,rgi:1.6,rthjc:32,jck:"JL",rthja:74,qrr:8,vf:0.75,
+   url:"https://www.aosmd.com/res/data_sheets/AO4832.pdf",cls:"sync"},
+ AO4884:{n:"AO4884",mfr:"Alpha & Omega",pkg:"SOIC-8 (сдвоенный N)",vdss:40,id:"10 А @T_A = 25 °C",
+   rds10:13,rds10i:"макс. @I_D = 10 А (тип. 11)",rds45:16,qg10:27.2,qg45:13.6,qgd:6.4,qgs:4.5,vth:"2.2 В тип.",
+   qoss:null,vqoss:null,coss:215,vcoss:20,rgi:3.5,rthjc:32,jck:"JL",rthja:74,qrr:35,vf:0.7,
+   url:"https://www.aosmd.com/res/data_sheets/AO4884.pdf",cls:"sync"},
+ AON7804:{n:"AON7804",mfr:"Alpha & Omega",pkg:"DFN 3×3 (сдвоенный N)",vdss:30,id:"22 А @T_C = 25 °C; 19 А @T_A = 25 °C",
+   rds10:21,rds10i:"макс. @I_D = 8 А (тип. 17)",rds45:26,qg10:15,qg45:7.5,qgd:3.0,qgs:2.5,vth:"1.8 В тип.",
+   qoss:null,vqoss:null,coss:110,vcoss:15,rgi:1.1,rthjc:6.2,jck:"JC",rthja:60,qrr:18,vf:0.75,
+   url:"https://www.aosmd.com/res/data_sheets/AON7804.pdf",cls:"sync"},
+ VBA3211:{n:"VBA3211",mfr:"VBsemi",pkg:"SO-8 (сдвоенный N)",vdss:20,id:"10 А @T_C = 25 °C; 8.1 А @T_A = 25 °C",
+   rds10:null,rds10i:"не нормируется",rds45:9,qg10:15,qg45:3.7,qgd:1.05,qgs:1.4,vth:"0.5…1.0 В",
+   qoss:null,vqoss:null,coss:117,vcoss:10,rgi:4.3,rthjc:38,jck:"JF",rthja:110,qrr:4,vf:0.8,
+   url:"https://www.vbsemi.com/data/upload/file/VBA3211.PDF",cls:"sync"},
+ VBA3860:{n:"VBA3860",mfr:"VBsemi",pkg:"SO-8",vdss:80,id:"3.5 А @T_A = 25 °C",
+   rds10:62,rds10i:"@I_D = 3.5 А (113 мОм при T_J = 125 °C)",rds45:null,qg10:11,qg45:5.5,qgd:1.2,qgs:5.0,vth:"4.2 В тип.",
+   qoss:null,vqoss:null,coss:40,vcoss:40,rgi:1.8,rthjc:32,jck:"JL",rthja:74,qrr:50,vf:0.77,
+   url:"https://www.vbsemi.com/data/upload/file/VBA3860.PDF",cls:"lf"},
+ VBA3615:{n:"VBA3615",mfr:"VBsemi",pkg:"SO-8 (сдвоенный N)",vdss:60,id:"10 А @T_C = 25 °C; 7.2 А @T_A = 25 °C",
+   rds10:12,rds10i:"@I_D = 5 А",rds45:15,qg10:15,qg45:6.7,qgd:3.05,qgs:4.4,vth:"1.0…2.5 В",
+   qoss:null,vqoss:null,coss:217,vcoss:15,rgi:4.3,rthjc:38,jck:"JF",rthja:110,qrr:4,vf:0.8,
+   url:"https://www.vbsemi.com/data/upload/file/VBA3615.PDF",cls:"sync"},
+ VBQA1202:{n:"VBQA1202",mfr:"VBsemi",pkg:"DFN 5×6",vdss:20,id:"150 А (кристалл) / 90 А (корпус) @T_C = 25 °C; 55 А @T_A = 25 °C",
+   rds10:null,rds10i:"не нормируется",rds45:1.7,qg10:null,qg45:64,qgd:33,qgs:37,vth:"0.5…2.5 В",
+   qoss:null,vqoss:null,coss:1995,vcoss:12.5,rgi:1.4,rthjc:1.1,jck:"JC",rthja:90,qrr:70.2,vf:0.7,
+   url:"https://www.vbsemi.com/data/upload/file/VBQA1202.PDF",cls:"sync"},
+ VBQF1206:{n:"VBQF1206",mfr:"VBsemi",pkg:"DFN 3×3 EP",vdss:20,id:"58 А @T_C = 25 °C; 19.8 А @T_A = 25 °C",
+   rds10:null,rds10i:"не нормируется",rds45:5.5,qg10:19.4,qg45:9.4,qgd:1.8,qgs:4.0,vth:"0.5…1.5 В",
+   qoss:12.5,vqoss:15,coss:445,vcoss:15,rgi:1.65,rthjc:3.0,jck:"JC",rthja:70,qrr:14,vf:0.76,
+   url:"https://www.vbsemi.com/data/upload/file/VBQF1206.PDF",cls:"sync"},
+ VBQF1208N:{n:"VBQF1208N",mfr:"VBsemi",pkg:"DFN 3×3 EP",vdss:200,id:"14.1 А @T_C = 25 °C; 4.1 А @T_A = 25 °C",
+   rds10:85,rds10i:"тип. @I_D = 7 А (89 мОм при V_GS = 7.5 В)",rds45:null,qg10:12.1,qg45:null,qgd:2.9,qgs:2.9,vth:"2…4 В",
+   qoss:19.5,vqoss:100,coss:57,vcoss:100,rgi:1.9,rthjc:1.7,jck:"JC",rthja:70,qrr:258,vf:0.82,
+   url:"https://www.vbsemi.com/data/upload/file/VBQF1208N.PDF",cls:"lf",}
+};
+const FET_ORDER=["IRFHM830","IRFHM8326","IRFHM8363","IRFHS8342","IRFH3702","IRFH3707","IRFH8318","IRFH8321","IRFH5300","IRFH5301","IRFH7004","IRFH7084","IRFH7440","IRFH5007","IRFH5010","AON7804","AO4832","AO4884","VBA3211","VBA3615","VBQA1202","VBQF1206","VBQF1208N","VBA3860","IRFR1010Z","IRF1324S7P","IRF2804S","IRF2804S7PP"];
+
+/* ================= БИБЛИОТЕКА ДРОССЕЛЕЙ =================
+   ABC Taiwan Electronics, экранированные SMD-дроссели; параметры из приложенных
+   спецификаций. rdc/rdcmax — мОм (тип./макс.), isat/irms — А. */
+const IND={
+ HE1040:{t:"HE1040□□□□S · 11.5×10.0×4.0 мм",core:"moulded powder, экранированный",tol:"±20 %",lt:"500 кГц / 0.25 В",sat:"ΔL −30 %",ds:"he1040_s_-7.pdf (rev. 20191121-E)",v:"50 В макс.",p:[{pn:"HE1040R15MS",L:0.15,rdc:0.5,rdcmax:0.65,isat:75,irms:40},{pn:"HE1040R19MS",L:0.19,rdc:0.7,rdcmax:0.8,isat:60,irms:38},{pn:"HE1040R36MS",L:0.36,rdc:1.05,rdcmax:1.2,isat:58,irms:30},{pn:"HE1040R39MS",L:0.39,rdc:1.1,rdcmax:1.3,isat:50,irms:30},{pn:"HE1040R41MS",L:0.41,rdc:1.1,rdcmax:1.3,isat:45,irms:30},{pn:"HE1040R45MS",L:0.45,rdc:1.1,rdcmax:1.3,isat:45,irms:29},{pn:"HE1040R47MS",L:0.47,rdc:1.6,rdcmax:1.8,isat:40,irms:26},{pn:"HE1040R56MS",L:0.56,rdc:1.6,rdcmax:1.8,isat:39,irms:25},{pn:"HE1040R68MS",L:0.68,rdc:2.4,rdcmax:2.7,isat:39,irms:22},{pn:"HE1040R88MS",L:0.88,rdc:2.7,rdcmax:3,isat:38,irms:20},{pn:"HE10401R0MS",L:1,rdc:3,rdcmax:3.3,isat:28,irms:18},{pn:"HE10401R5MS",L:1.5,rdc:3.8,rdcmax:4.2,isat:24,irms:16},{pn:"HE10402R2MS",L:2.2,rdc:6.7,rdcmax:7,isat:22,irms:12},{pn:"HE10403R3MS",L:3.3,rdc:10.8,rdcmax:11.8,isat:17,irms:10},{pn:"HE10404R7MS",L:4.7,rdc:15,rdcmax:16.5,isat:15,irms:9.5},{pn:"HE10405R6MS",L:5.6,rdc:17.6,rdcmax:19.3,isat:14,irms:8.5},{pn:"HE10406R8MS",L:6.8,rdc:21.2,rdcmax:23.3,isat:12,irms:8},{pn:"HE10408R2MS",L:8.2,rdc:26,rdcmax:29,isat:9,irms:7},{pn:"HE1040100MS",L:10,rdc:33.2,rdcmax:36.5,isat:8.5,irms:6.8},{pn:"HE1040150MS",L:15,rdc:40,rdcmax:45,isat:7,irms:6},{pn:"HE1040220MS",L:22,rdc:60,rdcmax:66,isat:5.5,irms:5},{pn:"HE1040330MS",L:33,rdc:85,rdcmax:92,isat:5,irms:4.4},{pn:"HE1040470MS",L:47,rdc:130,rdcmax:145,isat:3.5,irms:4},{pn:"HE1040560MS",L:56,rdc:150,rdcmax:170,isat:2.8,irms:3.8},{pn:"HE1040680MS",L:68,rdc:175,rdcmax:200,isat:2.6,irms:3.5}]},
+ HE1040101M2B:{t:"HE1040101M2B · 11.5×10.0×4.0 мм",core:"moulded powder, экранированный",tol:"±20 %",lt:"500 кГц / 0.25 В",sat:"ΔL −30 %",ds:"he1040101m2b_-20180201.pdf",v:"",p:[{pn:"HE1040101M2B",L:100,rdc:249,rdcmax:270,isat:2.25,irms:3}]},
+ HE0640:{t:"HE0640□□□□L · 7.1×6.6×4.0 мм",core:"moulded powder, экранированный",tol:"±20 %",lt:"500 кГц / 0.25 В",sat:"ΔL −30 %",ds:"he0640_l-6.pdf (rev. 20210906-F)",v:"50 В макс.",p:[{pn:"HE06401R0ML",L:1,rdc:5.5,rdcmax:6.5,isat:14,irms:12},{pn:"HE06401R5ML",L:1.5,rdc:6.2,rdcmax:7,isat:12,irms:10},{pn:"HE06402R2ML",L:2.2,rdc:9,rdcmax:10,isat:11,irms:9},{pn:"HE06403R3ML",L:3.3,rdc:17.5,rdcmax:20,isat:10,irms:7},{pn:"HE06404R7ML",L:4.7,rdc:26.5,rdcmax:30,isat:9,irms:6.5},{pn:"HE06405R6ML",L:5.6,rdc:28.5,rdcmax:33,isat:8,irms:6.3},{pn:"HE06406R8ML",L:6.8,rdc:41.5,rdcmax:45,isat:7,irms:5.5},{pn:"HE06408R2ML",L:8.2,rdc:45,rdcmax:50,isat:6,irms:5},{pn:"HE0640100ML",L:10,rdc:49,rdcmax:55,isat:5,irms:4.5},{pn:"HE0640220ML",L:22,rdc:120,rdcmax:130,isat:3.5,irms:3},{pn:"HE0640330ML",L:33,rdc:145,rdcmax:165,isat:3,irms:2.5},{pn:"HE0640470ML",L:47,rdc:180,rdcmax:200,isat:2.5,irms:2},{pn:"HE0640680ML",L:68,rdc:260,rdcmax:290,isat:2,irms:1.5}]},
+ HE0630:{t:"HE0630□□□□S · 7.1×6.6×3.0 мм",core:"moulded powder, экранированный",tol:"±20 %",lt:"500 кГц / 0.25 В",sat:"ΔL −30 %",ds:"he0630_s_-5.pdf (rev. 20190103-B)",v:"50 В макс.",p:[{pn:"HE0630R10MS",L:0.1,rdc:1.5,rdcmax:1.7,isat:60,irms:32.5},{pn:"HE0630R15MS",L:0.15,rdc:1.9,rdcmax:2.5,isat:52,irms:26},{pn:"HE0630R20MS",L:0.2,rdc:2.4,rdcmax:3,isat:41,irms:24},{pn:"HE0630R22MS",L:0.22,rdc:2.5,rdcmax:2.8,isat:40,irms:23},{pn:"HE0630R33MS",L:0.33,rdc:3.5,rdcmax:3.9,isat:28,irms:20},{pn:"HE0630R47MS",L:0.47,rdc:4,rdcmax:4.2,isat:26,irms:17.5},{pn:"HE0630R56MS",L:0.56,rdc:5,rdcmax:5.5,isat:25,irms:15.5},{pn:"HE0630R68MS",L:0.68,rdc:5,rdcmax:5.5,isat:23.5,irms:15.5},{pn:"HE0630R82MS",L:0.82,rdc:6.7,rdcmax:8,isat:23,irms:13},{pn:"HE06301R0MS",L:1,rdc:9,rdcmax:10,isat:22,irms:11},{pn:"HE06301R5MS",L:1.5,rdc:14,rdcmax:15,isat:18,irms:9},{pn:"HE06302R2MS",L:2.2,rdc:18,rdcmax:20,isat:14,irms:8},{pn:"HE06303R3MS",L:3.3,rdc:28,rdcmax:30,isat:13.5,irms:6},{pn:"HE06304R7MS",L:4.7,rdc:37,rdcmax:40,isat:9.5,irms:5.5},{pn:"HE06305R6MS",L:5.6,rdc:52,rdcmax:60,isat:9,irms:4.8},{pn:"HE06306R8MS",L:6.8,rdc:54,rdcmax:60,isat:8,irms:4.5},{pn:"HE06308R2MS",L:8.2,rdc:64,rdcmax:68,isat:7.5,irms:4}]},
+ HP0603:{t:"HP0603 · 7.2×6.5×3.0 мм",core:"железопорошковый, экранированный",tol:"±20 %",lt:"100 кГц / 0.25 В",sat:"ΔL −20 % @20 °C",ds:"hp0603_2-4.pdf (rev. 20111101-E)",v:"",p:[{pn:"HP0603R10M2",L:0.1,rdc:1.5,rdcmax:2,isat:60,irms:32},{pn:"HP0603R15M2",L:0.15,rdc:2,rdcmax:2.5,isat:52,irms:26},{pn:"HP0603R22M2",L:0.22,rdc:2.5,rdcmax:3,isat:40,irms:23},{pn:"HP0603R33M2",L:0.33,rdc:3.5,rdcmax:4,isat:30,irms:20},{pn:"HP0603R47M2",L:0.47,rdc:4,rdcmax:4.5,isat:26,irms:17},{pn:"HP0603R56M2",L:0.56,rdc:5,rdcmax:5.5,isat:19,irms:16},{pn:"HP0603R68M2",L:0.68,rdc:5,rdcmax:5.5,isat:25,irms:15},{pn:"HP0603R82M2",L:0.82,rdc:7,rdcmax:8,isat:24,irms:13},{pn:"HP06031R0M2",L:1,rdc:9,rdcmax:10,isat:22,irms:11},{pn:"HP06031R5M2",L:1.5,rdc:14,rdcmax:15,isat:18,irms:9},{pn:"HP06032R2M2",L:2.2,rdc:18,rdcmax:20,isat:14,irms:8},{pn:"HP06033R3M2",L:3.3,rdc:28,rdcmax:30,isat:13.5,irms:6},{pn:"HP06034R7M2",L:4.7,rdc:37,rdcmax:40,isat:10,irms:5.5},{pn:"HP06036R8M2",L:6.8,rdc:54,rdcmax:60,isat:8,irms:4.5},{pn:"HP06038R2M2",L:8.2,rdc:64,rdcmax:68,isat:7.5,irms:4},{pn:"HP0603100M2",L:10,rdc:102,rdcmax:105,isat:7,irms:3}]},
+ HP0602:{t:"HP0602 · 7.2×6.5×2.4 мм",core:"железопорошковый, экранированный",tol:"±20 %",lt:"100 кГц / 0.25 В",sat:"ΔL −20 % @20 °C",ds:"hp0602_2-2.pdf (rev. 20090825-B)",v:"",p:[{pn:"HP0602R10M2",L:0.1,rdc:1.5,rdcmax:2,isat:50,irms:30},{pn:"HP0602R22M2",L:0.22,rdc:3,rdcmax:3.5,isat:34,irms:21},{pn:"HP0602R33M2",L:0.33,rdc:4,rdcmax:4.5,isat:22,irms:18},{pn:"HP0602R47M2",L:0.47,rdc:6,rdcmax:6.5,isat:21,irms:13},{pn:"HP0602R68M2",L:0.68,rdc:9,rdcmax:9.5,isat:18,irms:11},{pn:"HP0602R82M2",L:0.82,rdc:11,rdcmax:12,isat:17,irms:10},{pn:"HP06021R0M2",L:1,rdc:13.5,rdcmax:14.5,isat:16,irms:9},{pn:"HP06021R5M2",L:1.5,rdc:18.5,rdcmax:21.5,isat:15,irms:7},{pn:"HP06022R2M2",L:2.2,rdc:28,rdcmax:34,isat:14,irms:6},{pn:"HP06023R3M2",L:3.3,rdc:36.5,rdcmax:52,isat:13,irms:5},{pn:"HP06024R7M2",L:4.7,rdc:45.5,rdcmax:63,isat:10,irms:4},{pn:"HP06026R8M2",L:6.8,rdc:72.5,rdcmax:95,isat:9,irms:3.5},{pn:"HP06028R2M2",L:8.2,rdc:84.5,rdcmax:106,isat:8,irms:3},{pn:"HP0602100M2",L:10,rdc:116,rdcmax:129,isat:7,irms:2.5}]},
+ SP6045L:{t:"SP6045L · 6.6×6.6×4.5 мм",core:"ER+I железный сердечник, плоский провод",tol:"±25 %",lt:"100 кГц / 1 В",sat:"ΔL −25 % @20 °C",ds:"sp6045l-3.pdf",v:"",p:[{pn:"SP6045R70YL",L:0.7,rdc:3.7,rdcmax:4.8,isat:15,irms:16},{pn:"SP60451R0YL",L:1,rdc:4.6,rdcmax:6,isat:12,irms:13},{pn:"SP60451R5YL",L:1.5,rdc:5.3,rdcmax:6.9,isat:10,irms:11},{pn:"SP60452R0YL",L:2,rdc:8.2,rdcmax:10.7,isat:8,irms:9},{pn:"SP60452R5YL",L:2.5,rdc:9.1,rdcmax:11.8,isat:7,irms:8.4},{pn:"SP60453R0YL",L:3,rdc:13.3,rdcmax:17.3,isat:6.3,irms:6.6},{pn:"SP60453R9YL",L:3.9,rdc:14.7,rdcmax:19.1,isat:6,irms:6.2},{pn:"SP60454R5YL",L:4.5,rdc:16,rdcmax:20.8,isat:5.4,irms:5.8}]},
+};
+const IND_ORDER=Object.keys(IND);
+/* Оценка теплового сопротивления дросселя по паспортному I_rms:
+   при I_rms перегрев составляет 40 K, значит R_th ≈ 40 / (I_rms² · DCR_тип). */
+function indRth(o){ const P=o.irms*o.irms*o.rdc/1e3; return P>0 ? 40/P : null; }
+
+
+/* ================= БИБЛИОТЕКА БУФЕРОВ ЗАТВОРОВ =================
+   Значения — паспортные, из даташитов производителей.
+   kind: 'ef' — эмиттерный повторитель с токовым входом, включается последовательно
+                после HO/LO и работает на плавающем потенциале (бутстрап);
+         'hb' — внешний half-bridge драйвер, ЗАМЕНЯЕТ встроенный драйвер контроллера;
+         'ls' — low-side драйвер с логическим входом, применим только к нижнему ключу.
+   scope: 'both' — оба плеча, 'L' — только Q2.
+   roh/rol — Ω (null = не нормируется, оценивается из пикового тока); vdrop — В (потеря
+   амплитуды на выходе относительно шины питания); gain — I_вых/I_вх; iinmax — А. */
+const BUFS={
+ ZXGD3009E6:{n:"ZXGD3009E6",mfr:"Diodes Inc.",pkg:"SOT26",kind:"ef",scope:"both",
+   vddmax:40,vddop:"тесты при 5 / 12 / 15 / 32 В",isrc:1.58,isink:1.38,
+   icond:"тип. при I_IN = 50 мА; 0.98 / 0.78 А при I_IN = 10 мА; abs. max I_OM = ±2 А",
+   roh:null,rol:null,rest:false,vdrop:0.6,vdropi:"V_OH = V_CC − 0.4…0.8 В",gain:98,iinmax:1.0,
+   td:4,tdi:"t_d 3.8 / 4 нс, t_r = t_f = 15 нс при C_L = 1 нФ, R_IN = 25 Ω",iq:0.00002,pmax:null,inv:"нет",
+   url:"https://www.diodes.com/datasheet/download/ZXGD3009E6.pdf",
+   note:"Устойчив к latch-up и сквозному току. От выхода 2.3/3.5 А обязателен входной резистор: abs. max входного тока ±1 А."},
+ ZXGD3003E6:{n:"ZXGD3003E6",mfr:"Diodes Inc.",pkg:"SOT26",kind:"ef",scope:"both",
+   vddmax:40,vddop:"тесты при 12 и 32 В; заявлено «40 В для затвора +20…−18 В»",isrc:5,isink:5,
+   icond:"тип. при I_IN = ±500 мА; 1.6 / 1.4 А при ±10 мА; abs. max ±5 А",
+   roh:null,rol:null,rest:false,vdrop:0.4,vdropi:"V_OUT ≈ V_IN ∓ 0.4 В",gain:160,iinmax:0.5,
+   td:1.8,tdi:"t_pd 1.8 / 1.7 нс, t_r = t_f = 8.9 нс при C_L = 1 нФ, R_IN = 25 Ω",iq:0.00002,pmax:null,inv:"нет",
+   url:"https://www.diodes.com/datasheet/download/ZXGD3003E6.pdf",
+   note:"Два входа IN1/IN2 соединяются вместе. Abs. max разность выходов Source − Sink ±7 В."},
+ ZXGD3004E6:{n:"ZXGD3004E6",mfr:"Diodes Inc.",pkg:"SOT26",kind:"ef",scope:"both",
+   vddmax:40,vddop:"тесты при 15 и 32 В",isrc:8,isink:8,
+   icond:"тип. при I_IN = ±1 А; 1.9 А при ±10 мА; abs. max ±8 А",
+   roh:null,rol:null,rest:false,vdrop:0.4,vdropi:"повторитель, падение ≈ 0.4 В (R_OUT не нормируется)",gain:190,iinmax:1.0,
+   td:1.1,tdi:"t_pd 1.1 / 0.95 нс, t_r 13.4 / t_f 12.4 нс при C_L = 1.5 нФ, R_IN = 25 Ω",iq:0.00005,pmax:null,inv:"нет",
+   url:"https://www.diodes.com/datasheet/download/ZXGD3004E6.pdf",
+   note:"Самый мощный из серии: 8 А при входном токе 1 А — то есть буфер даёт выигрыш только если контроллер способен отдать сотни мА в его вход."},
+ FZT649_749:{n:"FZT649 + FZT749 (дискретная пара)",mfr:"Diodes Inc.",pkg:"2×SOT223",kind:"ef",scope:"both",
+   vddmax:25,vddop:"ограничено V_CEO = 25 / −25 В",isrc:8,isink:8,
+   icond:"I_CM импульсный 8 / −8 А; непрерывный 3 / −3 А",
+   roh:null,rol:null,rest:false,vdrop:0.9,vdropi:"V_BE повторителя ≈ 0.9 В; V_CE(sat) 0.4 В при 3 А",gain:60,iinmax:0.5,
+   td:null,tdi:"не нормируются; f_T = 240 / 160 МГц тип.",iq:0,pmax:2.0,inv:"нет",
+   url:"https://www.diodes.com/datasheet/download/FZT649.pdf",
+   note:"Комплементарный повторитель на дискретных транзисторах: логического порога нет, работает на любом плавающем узле. P_D = 2 Вт на площадке 25×25 мм. Обозначение FZT659 в каталоге Diodes не подтверждается — комплементом к FZT649 идёт FZT749."},
+ UCC27201A:{n:"UCC27201A",mfr:"Texas Instruments",pkg:"SOIC-8 / VSON",kind:"hb",scope:"both",
+   vddmax:20,vddop:"8…17 В (ном. 12 В)",isrc:3,isink:3,
+   icond:"3 А при V_LO/V_HO = 0 В (source) и 12 В (sink)",
+   roh:1.3,rol:1.0,rest:true,vdrop:0,vdropi:"V_OH = 0.13 В тип. при 100 мА → R оценочное",gain:null,iinmax:null,
+   td:22,tdi:"22 нс тип. / 50 нс макс.; t_r 8 / t_f 7 нс при 1 нФ",iq:0.11,pmax:null,inv:"нет",
+   url:"https://www.ti.com/lit/ds/symlink/ucc27201a.pdf",
+   note:"120 В half-bridge со ВСТРОЕННЫМ bootstrap-диодом (V_F 0.85 В при 100 мА). Заменяет встроенный драйвер: HO/LO контроллера идут на входы HI/LI, силовые затворы питаются от собственного V_DD — LDO контроллера разгружается."},
+ LM5109B:{n:"LM5109B",mfr:"Texas Instruments",pkg:"SOIC-8 / WSON-8",kind:"hb",scope:"both",
+   vddmax:18,vddop:"8…14 В",isrc:1,isink:1,
+   icond:"1 А для HO и LO (source при 0 В, sink при 12 В)",
+   roh:7.2,rol:3.8,rest:true,vdrop:0,vdropi:"V_OHL = 0.72 В, V_OLL = 0.38 В при 100 мА → R оценочное",gain:null,iinmax:null,
+   td:30,tdi:"30…32 нс тип. / 56 нс макс.; t_r = t_f = 15 нс при 1 нФ",iq:0.3,pmax:null,inv:"нет",
+   url:"https://www.ti.com/lit/ds/symlink/lm5109b.pdf",
+   note:"HS до 90 В, bootstrap-диод внешний (R_BOOT 2…10 Ω). Ток 1 А — МЕНЬШЕ, чем у встроенного драйвера JWH6346, поэтому смысл только в повышении напряжения шины, а не в ускорении фронтов."},
+ IR2110:{n:"IR2110",mfr:"Infineon (IR)",pkg:"PDIP-14 / SOIC-16W",kind:"hb",scope:"both",
+   vddmax:25,vddop:"10…20 В (V_CC)",isrc:2,isink:2,
+   icond:"2.0 А мин. / 2.5 А тип. при PW ≤ 10 мкс",
+   roh:null,rol:null,rest:false,vdrop:0,vdropi:"R_OH / R_OL не нормируются",gain:null,iinmax:null,
+   td:120,tdi:"t_on 120 нс / t_off 94 нс тип.; t_r 25 / t_f 17 нс при 1 нФ",iq:0.18,pmax:null,inv:"нет",
+   url:"https://www.infineon.com/assets/row/public/documents/24/49/infineon-ir2110-datasheet-en.pdf",
+   note:"Плавающая шина до 500 В, bootstrap-диод внешний. Задержки более 100 нс и разброс 10 нс — для 100 кГц…1 МГц придётся заново считать мёртвое время."},
+ UCC27511A:{n:"UCC27511A",mfr:"Texas Instruments",pkg:"SOT-23-6",kind:"ls",scope:"L",
+   vddmax:20,vddop:"4.5…18 В",isrc:4,isink:8,
+   icond:"4 А source / 8 А sink при C_L = 0.22 µF, V_DD = 12 В",
+   roh:5.0,rol:0.375,rest:false,vdrop:0,vdropi:"R_O(H) 5…7.5 Ω, R_O(L) 0.375 Ω тип. при 12 В",gain:null,iinmax:null,
+   td:13,tdi:"13 нс тип. / 23 макс.; t_r 8 / t_f 7 нс при 1.8 нФ",iq:0.1,pmax:null,inv:"настраивается (IN+ / IN−)",
+   url:"https://www.ti.com/lit/ds/symlink/ucc27511a.pdf",
+   note:"Раздельные выходы OUTH/OUTL. Логический вход относительно своей земли — годится только для нижнего ключа, вход можно взять прямо с LO контроллера."},
+ UCC27517A:{n:"UCC27517A",mfr:"Texas Instruments",pkg:"SOT-23-5",kind:"ls",scope:"L",
+   vddmax:20,vddop:"4.5…18 В",isrc:4,isink:4,
+   icond:"±4 А при C_L = 0.22 µF, V_DD = 12 В",
+   roh:5.0,rol:0.5,rest:false,vdrop:0,vdropi:"R_OH 5.0 Ω, R_OL 0.5 Ω тип. при 12 В",gain:null,iinmax:null,
+   td:13,tdi:"13 нс тип. / 23 макс.; t_r 8 / t_f 7 нс при 1.8 нФ",iq:0.1,pmax:null,inv:"настраивается (IN+ / IN−)",
+   url:"https://www.ti.com/lit/ds/symlink/ucc27517a.pdf",
+   note:"Симметричный ±4 А. Вход выдерживает −6…20 В независимо от V_DD."},
+ MIC4452:{n:"MIC4452",mfr:"Micrel / Microchip",pkg:"SOIC-8 / DIP-8 / TO-220-5",kind:"ls",scope:"L",
+   vddmax:20,vddop:"4.5…18 В",isrc:12,isink:12,
+   icond:"12 А пик при V_S = 18 В (ёмкость нагрузки не указана); непрерывно 2 А",
+   roh:0.6,rol:0.8,rest:false,vdrop:0,vdropi:"R_OH 0.6 / R_OL 0.8 Ω тип. при 18 В",gain:null,iinmax:null,
+   td:40,tdi:"t_D1 25 / t_D2 40 нс тип.; t_r 20 / t_f 24 нс при 15 нФ",iq:0.4,pmax:null,inv:"нет",
+   url:"https://ww1.microchip.com/downloads/en/DeviceDoc/mic4451.pdf",
+   note:"12 А для очень тяжёлых затворов. Задержки 25…40 нс сопоставимы с мёртвым временем контроллера (25 нс) — при буферировании только Q2 мёртвое время придётся увеличить."},
+ TC4452:{n:"TC4452",mfr:"Microchip",pkg:"SOIC-8 / DFN / TO-220-5",kind:"ls",scope:"L",
+   vddmax:20,vddop:"4.5…18 В",isrc:13,isink:13,
+   icond:"13 А тип. при V_DD = 18 В; непрерывно 2.6 А",
+   roh:1.0,rol:0.9,rest:false,vdrop:0,vdropi:"R_OH 1.0 / R_OL 0.9 Ω тип. при 18 В",gain:null,iinmax:null,
+   td:44,tdi:"t_D 44 нс тип. / 52 макс.; t_r 30 / t_f 32 нс при 15 нФ",iq:0.14,pmax:null,inv:"нет",
+   url:"https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/20001987C.pdf",
+   note:"Согласованные фронты 21 нс при 10 нФ. Вход TTL/CMOS с гистерезисом 300 мВ."},
+ IXDN609SI:{n:"IXDN609SI",mfr:"IXYS / Littelfuse",pkg:"Power SOIC-8",kind:"ls",scope:"L",
+   vddmax:40,vddop:"4.5…35 В",isrc:9,isink:9,
+   icond:"±9 А (abs. max выходного тока); непрерывно ±2 А при 25 °C",
+   roh:0.6,rol:0.4,rest:false,vdrop:0,vdropi:"R_OH 0.6 / R_OL 0.4 Ω тип. при 18 В",gain:null,iinmax:null,
+   td:40,tdi:"задержки 40 / 42 нс тип.; t_r 22 / t_f 15 нс при 10 нФ",iq:1.0,pmax:null,inv:"нет (версия IXDN)",
+   url:"https://www.farnell.com/datasheets/3157787.pdf",
+   note:"Единственный в списке с питанием до 35 В рабочих — удобен, если затворное питание поднято выше 18 В. R_th,JA = 85 °C/Вт."},
+ EL7158:{n:"EL7158",mfr:"Renesas / Intersil",pkg:"SOIC-8",kind:"ls",scope:"L",
+   vddmax:18,vddop:"4.5…12 В",isrc:12,isink:12,
+   icond:"12 А в линейном режиме при V_S+ = 12 В; непрерывно 500 мА",
+   roh:0.5,rol:0.5,rest:false,vdrop:0,vdropi:"R_OVH = R_OVL = 0.5 Ω тип. при 500 мА",gain:null,iinmax:null,
+   td:22,tdi:"22.0 / 22.5 нс тип.; t_r 12.0 / t_f 12.2 нс при 2 нФ",iq:1.3,pmax:null,inv:"нет"
+   ,url:"https://www.renesas.com/us/en/document/dst/el7158-datasheet",
+   note:"Раздельные шины V_H / V_L задают уровни на затворе, есть три-стейт по OE. Непрерывный ток всего 500 мА."}
+};
+const BUF_ORDER=["ZXGD3009E6","ZXGD3003E6","ZXGD3004E6","FZT649_749","UCC27201A","LM5109B","IR2110","UCC27511A","UCC27517A","MIC4452","TC4452","IXDN609SI","EL7158"];
+const BUF_GROUPS=[
+  ["Последовательный буфер после HO/LO (работает и на верхнем ключе)",["ZXGD3009E6","ZXGD3003E6","ZXGD3004E6","FZT649_749"]],
+  ["Внешний half-bridge драйвер (заменяет встроенный)",["UCC27201A","LM5109B","IR2110"]],
+  ["Только нижний ключ (свой логический вход)",["UCC27511A","UCC27517A","MIC4452","TC4452","IXDN609SI","EL7158"]]
+];
+function bufNow(){ const e=$('buf'); return e && e.value ? BUFS[e.value] : null; }
+
+/* --- напряжение затвора, действующее сейчас --- */
+function vccRail(){
+  const m=$('vccmode') ? $('vccmode').value : 'ldo';
+  return m==='ext' ? (parseFloat($('vccext').value)||12) : parseFloat($('vccset').value)||7.5;
+}
+function vgateNow(){
+  const m=$('vccmode') ? $('vccmode').value : 'ldo';
+  const v = m==='ext' ? (parseFloat($('vccext').value)||12) : parseFloat($('vccset').value)||7.5;
+  const b=bufNow();
+  return (b && b.scope==='both' && b.vdrop>0) ? Math.max(0.5, v-b.vdrop) : v;
+}
+/* R_DS(on) при фактическом V_GS: интерполяция между паспортными точками 4.5 и 10 В */
+function fetRds(f,vg){
+  if(f.rds10!=null && f.rds45!=null){
+    const v=Math.max(4.5,Math.min(10,vg));
+    return {v:f.rds45+(f.rds10-f.rds45)*(v-4.5)/5.5, note:vg>=10?"паспорт @10 В":(vg<=4.5?"паспорт @4.5 В":"интерполяция между 4.5 и 10 В")};
+  }
+  if(f.rds10!=null){
+    if(vg>=9.5) return {v:f.rds10,note:"паспорт @10 В"};
+    return {v:f.rds10*1.2,note:"паспорт только @10 В, при V_GS = "+fx(vg,1)+" В взято +20 % — уточните по кривой R_DS(on)(V_GS)"};
+  }
+  if(f.rds45!=null) return {v:f.rds45,note:"паспорт @4.5 В (при большем V_GS будет чуть ниже)"};
+  return {v:null,note:"нет паспортного значения"};
+}
+function fetQg(f,vg){
+  if(f.qg10!=null && f.qg45!=null){
+    const v=Math.max(4.5,Math.min(10,vg));
+    return {v:f.qg45+(f.qg10-f.qg45)*(v-4.5)/5.5, note:"интерполяция Q_G(V_GS) между 4.5 и 10 В"};
+  }
+  if(f.qg10!=null) return {v:f.qg10*(vg>=10?1:(0.55+0.45*(vg-4.5)/5.5)), note:vg>=10?"паспорт @10 В":"масштаб от паспортного Q_G @10 В"};
+  if(f.qg45!=null) return {v:f.qg45,note:"паспорт @4.5 В"};
+  return {v:null,note:"нет паспортного значения"};
+}
+/* Q_OSS при рабочем V_IN. Если Q_OSS нормирован при V1 — масштабируем как √(V/V1)
+   (C_oss ∝ 1/√V). Если есть только C_oss(V1): Q_oss(V) = 2·C_oss(V1)·√(V1·V). */
+function fetQoss(f,vin){
+  if(f.qoss!=null && f.vqoss) return {v:f.qoss*Math.sqrt(vin/f.vqoss), note:"пересчёт паспортного Q_OSS = "+f.qoss+" нКл @"+f.vqoss+" В на V_IN"};
+  if(f.coss!=null && f.vcoss) return {v:2*f.coss*Math.sqrt(f.vcoss*vin)/1e3, note:"оценка по C_OSS = "+f.coss+" пФ @"+f.vcoss+" В (модель C ∝ 1/√V)"};
+  return {v:null,note:"нет данных"};
+}
+function fetApply(key,side){
+  const f=FETS[key]; if(!f) return;
+  const vg=vgateNow(), vin=parseFloat($('vin').value)||48;
+  const S=side==='H'?'H':'L';
+  const r=fetRds(f,vg), q=fetQg(f,vg), qo=fetQoss(f,vin);
+  if(r.v!=null) $('rds'+S).value = (+r.v.toFixed(3));
+  if(q.v!=null) $('qg'+S).value = (+q.v.toFixed(2));
+  if(f.qgd!=null) $('qgd'+S).value = f.qgd;
+  if(qo.v!=null) $('qoss'+S).value = (+qo.v.toFixed(2));
+  if(f.rgi!=null) $('rgi'+S).value = f.rgi;
+  if(f.rthjc!=null) $('rthjc'+S).value = f.rthjc;
+  if(f.rthja!=null) $('rthja'+S).value = f.rthja;
+  if(S==='L'){
+    if(f.qrr!=null) $('qrrL').value = f.qrr;
+    if(f.vf!=null) $('vfd').value = f.vf;
+  }
+}
+function indApply(key){
+  const [ser,pn]=key.split('|'); const S=IND[ser]; if(!S) return;
+  const o=S.p.find(x=>x.pn===pn); if(!o) return;
+  $('l').value=o.L; $('dcr').value=o.rdcmax; $('isat').value=o.isat; $('lirms').value=o.irms;
+  const rt=indRth(o); if(rt!=null) $('rthL').value=Math.round(rt);
+}
+function nn(v,d){ return (v==null)?'n.a.':(d!=null?(+v).toFixed(d):String(v)); }
+
+/* --- пояснения под селекторами --- */
+function fetInfoHtml(key,side){
+  const f=FETS[key]; if(!f) return 'Профиль не выбран — все параметры ниже задаются вручную.';
+  const vg=vgateNow(), vin=parseFloat($('vin').value)||48;
+  const r=fetRds(f,vg), q=fetQg(f,vg), qo=fetQoss(f,vin);
+  let h='<b>'+f.n+'</b> · '+f.mfr+' · '+f.pkg+' · V<sub>DSS</sub> = '+f.vdss+' В · I<sub>D</sub> = '+f.id
+    +' · V<sub>GS(th)</sub> '+f.vth+' · <a href="'+f.url+'" target="_blank" rel="noopener">даташит</a>.'
+    +'<br>Подставлено при V<sub>GS</sub> = '+fx(vg,1)+' В: R<sub>DS(on)</sub> '+nn(r.v,2)+' мΩ ('+r.note+'); '
+    +'Q<sub>G</sub> '+nn(q.v,1)+' нКл ('+q.note+'); Q<sub>OSS</sub> '+nn(qo.v,1)+' нКл при V<sub>IN</sub> = '+fx(vin,1)+' В ('+qo.note+'); '
+    +'R<sub>th</sub> '+nn(f.rthjc)+' °C/Вт как '+f.jck+'.';
+  const w=[];
+  if(f.alert) w.push(f.alert);
+  if(f.vdss < vin*1.3) w.push('V<sub>DSS</sub> = '+f.vdss+' В при V<sub>IN</sub> = '+fx(vin,1)+' В — запас менее 1.3×, для полумоста этого мало (выбросы на SW).');
+  if(f.cls==='std') w.push('R<sub>DS(on)</sub> нормируется только при V<sub>GS</sub> = 10 В (стандартный уровень затвора, V<sub>GS(th)</sub> до 4 В). При V<sub>CC</sub> = '+fx(vg,1)+' В канал открыт не полностью — фактическое сопротивление выше подставленного, проверьте кривую R<sub>DS(on)</sub>(V<sub>GS</sub>) даташита или поднимите V<sub>CC</sub> до 10 В внешним питанием.');
+  if(f.qg10!=null && f.qg10>=60) w.push('Q<sub>G</sub> = '+f.qg10+' нКл при 10 В — тяжёлый затвор. Проверьте средний ток I<sub>DRV</sub> против предела LDO VCC и рассмотрите буфер затворов.');
+  if(f.rthjc!=null && f.jck!=='JC' && f.jck!=='JC (низ)') w.push('R<sub>th,JC</sub> в даташите не нормирован; подставлено '+f.jck+' — расчёт полигона и радиатора для этого корпуса ориентировочный.');
+  if(f.rds10==null && vg>6) w.push('R<sub>DS(on)</sub> при 10 В не нормируется (логический прибор): подставлено паспортное значение при 4.5 В, фактическое при '+fx(vg,1)+' В будет ниже.');
+  if(w.length) h+='<br><span style="color:var(--warn)">⚠ '+w.join('<br>⚠ ')+'</span>';
+  return h;
+}
+function indInfoHtml(key){
+  if(!key) return 'Профиль не выбран — L, DCR, I<sub>sat</sub> и I<sub>rms</sub> задаются вручную.';
+  const [ser,pn]=key.split('|'); const S=IND[ser]; if(!S) return '';
+  const o=S.p.find(x=>x.pn===pn); if(!o) return '';
+  const rt=indRth(o);
+  let h='<b>'+o.pn+'</b> · '+S.t+' · '+S.core+' · допуск '+S.tol+' · измерение L: '+S.lt
+    +' · I<sub>sat</sub> по критерию '+S.sat+' · I<sub>rms</sub> при перегреве 40 K'+(S.v?' · '+S.v.replace(/\.$/,''):'')+'.'
+    +'<br>Подставлено: L = '+o.L+' µH, DCR = '+o.rdcmax+' мΩ (макс.; тип. '+o.rdc+'), I<sub>sat</sub> = '+o.isat+' А, I<sub>rms</sub> = '+o.irms+' А, '
+    +'R<sub>th</sub> ≈ '+nn(rt,0)+' °C/Вт (получено из 40 K / (I<sub>rms</sub>²·DCR<sub>тип</sub>)). Источник: '+S.ds+'.';
+  return h;
+}
+function iqf(v){ if(v==null) return 'n.a.'; if(v===0) return 'не потребляет'; if(v<0.001) return fx(v*1e6,0)+' нА'; return fx(v,2)+' мА'; }
+function bufKindName(k){ return k==='ef'?'последовательный буфер (оба плеча)':k==='hb'?'внешний half-bridge — заменяет встроенный драйвер':'low-side драйвер — только Q2'; }
+function bufInfoHtml(){
+  const b=bufNow();
+  if(!b) return 'Буфер не выбран — затворы качает встроенный драйвер JWH6346 (2.3 А source / 3.5 А sink, R 1.5 / 0.9 Ω).';
+  const vcc=vccRail(), rin=parseFloat($('rinbuf').value)||0, vpl=parseFloat($('vpl').value)||4;
+  let h='<b>'+b.n+'</b> · '+b.mfr+' · '+b.pkg+' · '+bufKindName(b.kind)+' · пиковый ток '+b.isrc+' / '+b.isink+' А ('+b.icond+') · '
+    +'<a href="'+b.url+'" target="_blank" rel="noopener">даташит</a>.<br>'+b.note;
+  const w=[];
+  if(vcc>b.vddmax) w.push('V<sub>CC</sub> = '+fx(vcc,1)+' В превышает abs. max питания буфера ('+b.vddmax+' В).');
+  if(b.kind==='ef'){
+    w.push('Амплитуда на затворе снижается до V<sub>CC</sub> − '+b.vdrop+' В = '+fx(Math.max(0,vcc-b.vdrop),2)+' В ('+b.vdropi+') — это уже учтено в подстановке R<sub>DS(on)</sub> профиля MOSFET.');
+    if(b.iinmax){
+      const need=Math.max(0,(vcc-vpl)/b.iinmax-DRV.rsrc);
+      w.push('Вход токовый, abs. max ±'+b.iinmax+' А: при выходе контроллера '+DRV.isrc+' А нужен последовательный резистор R<sub>IN</sub> ≥ '+fx(need,1)+' Ω (задано '+fx(rin,1)+' Ω).');
+    }
+    w.push('Питание буфера — та же шина VCC/бутстрап, поэтому ограничение LDO 40 мА по среднему току затворов НЕ снимается.');
+  } else if(b.kind==='hb'){
+    w.push('Заменяет встроенный драйвер: HO/LO контроллера подаются на HI/LI, затворы питаются от собственного V<sub>DD</sub> ('+b.vddop+') — LDO VCC контроллера разгружается.');
+    w.push('Добавленная задержка '+(b.td!=null?b.td+' нс':'n.a.')+' ('+b.tdi+') требует пересчёта мёртвого времени: паспортные 25 нс контроллера в этой схеме уже не действуют.');
+  } else {
+    w.push('Работает только на нижнем ключе: вход берётся прямо с LO (относительно PGND). Верхнее плечо остаётся на встроенном драйвере.');
+    if(b.td!=null) w.push('Задержка буфера '+b.td+' нс добавляется ТОЛЬКО к нижнему плечу при мёртвом времени контроллера 25 нс — увеличьте мёртвое время или буферируйте оба плеча, иначе возможен сквозной ток.');
+  }
+  if(b.pmax!=null) w.push('Предел рассеяния корпуса '+b.pmax+' Вт — сверьте с рассчитанными потерями буфера в блоке «Драйвер (результаты)».');
+  else w.push('Допустимая мощность рассеяния корпуса в даташите не нормирована в виде одного числа — оцените по R<sub>th,JA</sub> производителя.');
+  return h+'<br><span style="color:var(--warn)">⚠ '+w.join('<br>⚠ ')+'</span>';
+}
+function refreshProfileInfo(){
+  const eh=$('fetInfoH'), el=$('fetInfoL'), ei=$('indInfo'), eb=$('bufInfo');
+  if(eh) eh.innerHTML=fetInfoHtml($('fetH').value,'H');
+  if(el) el.innerHTML=fetInfoHtml($('fetL').value,'L');
+  if(ei) ei.innerHTML=indInfoHtml($('indprof').value);
+  if(eb) eb.innerHTML=bufInfoHtml();
+}
+/* --- наполнение селекторов и таблиц-библиотек --- */
+function buildProfileUI(){
+  const opts='<option value="">— задать вручную —</option>'+
+    FET_ORDER.map(k=>'<option value="'+k+'">'+FETS[k].n+' · '+FETS[k].vdss+' В · '+FETS[k].pkg+'</option>').join('');
+  $('fetH').innerHTML=opts; $('fetL').innerHTML=opts;
+  let io='<option value="">— задать вручную —</option>';
+  IND_ORDER.forEach(k=>{ io+='<optgroup label="'+IND[k].t+'">'+
+    IND[k].p.map(o=>'<option value="'+k+'|'+o.pn+'">'+o.pn+' · '+o.L+' µH · '+o.rdcmax+' мΩ · I_sat '+o.isat+' А · I_rms '+o.irms+' А</option>').join('')+'</optgroup>'; });
+  $('indprof').innerHTML=io;
+
+  $('fetLib').innerHTML='<table><thead><tr>'+
+    ['Компонент','Производитель','Корпус','V<sub>DSS</sub>, В','I<sub>D</sub>','R<sub>DS(on)</sub> @10 В, мΩ','R<sub>DS(on)</sub> @4.5 В, мΩ',
+     'Q<sub>G</sub> @10 В, нКл','Q<sub>G</sub> @4.5 В, нКл','Q<sub>GD</sub>, нКл','Q<sub>GS</sub>, нКл','Q<sub>OSS</sub> / C<sub>OSS</sub>',
+     'R<sub>G</sub> внутр., Ω','R<sub>th</sub> перехода','R<sub>th,JA</sub>, °C/Вт','Q<sub>RR</sub> тип., нКл','V<sub>F</sub>, В','V<sub>GS(th)</sub>','Даташит','Применить']
+     .map(h=>'<th class="ntt">'+h+'</th>').join('')+'</tr></thead><tbody>'+
+    FET_ORDER.map(k=>{ const f=FETS[k];
+      const qo = f.qoss!=null ? ('Q<sub>OSS</sub> '+f.qoss+' нКл @'+f.vqoss+' В') : (f.coss!=null?('C<sub>OSS</sub> '+f.coss+' пФ @'+f.vcoss+' В'):'n.a.');
+      return '<tr><td><b>'+f.n+'</b></td><td>'+f.mfr+'</td><td>'+f.pkg+'</td><td>'+f.vdss+'</td><td>'+f.id+'</td>'+
+        '<td>'+nn(f.rds10)+(f.rds10!=null?' <span class="dim">'+f.rds10i+'</span>':'')+'</td><td>'+nn(f.rds45)+'</td>'+
+        '<td>'+nn(f.qg10)+'</td><td>'+nn(f.qg45)+'</td><td>'+nn(f.qgd)+'</td><td>'+nn(f.qgs)+'</td><td>'+qo+'</td>'+
+        '<td>'+nn(f.rgi)+'</td><td>'+nn(f.rthjc)+' ('+f.jck+')</td><td>'+nn(f.rthja)+'</td><td>'+nn(f.qrr)+'</td><td>'+nn(f.vf)+'</td><td>'+f.vth+'</td>'+
+        '<td><a href="'+f.url+'" target="_blank" rel="noopener">PDF</a></td>'+
+        '<td class="nowrap"><button type="button" class="mini" data-fet="'+k+'" data-side="H">→ Q1</button> '+
+        '<button type="button" class="mini" data-fet="'+k+'" data-side="L">→ Q2</button></td></tr>';
+    }).join('')+'</tbody></table>';
+
+  $('indLib').innerHTML=IND_ORDER.map(k=>{ const S=IND[k];
+    return '<details><summary><b>'+S.t+'</b> · '+S.core+' · допуск '+S.tol+' · L: '+S.lt+' · I<sub>sat</sub>: '+S.sat+
+      ' · I<sub>rms</sub>: перегрев 40 K'+(S.v?' · '+S.v:'')+' · '+S.ds+'</summary>'+
+      '<table><thead><tr>'+['Обозначение','L, µH','DCR тип., мΩ','DCR макс., мΩ','I<sub>sat</sub>, А','I<sub>rms</sub>, А','R<sub>th</sub> оценка, °C/Вт','Применить']
+        .map(h=>'<th class="ntt">'+h+'</th>').join('')+'</tr></thead><tbody>'+
+      S.p.map(o=>'<tr><td>'+o.pn+'</td><td>'+o.L+'</td><td>'+o.rdc+'</td><td>'+o.rdcmax+'</td><td>'+o.isat+'</td><td>'+o.irms+'</td><td>'+nn(indRth(o),0)+'</td>'+
+        '<td class="nowrap"><button type="button" class="mini" data-ind="'+k+'|'+o.pn+'">Применить</button></td></tr>').join('')+
+      '</tbody></table></details>';
+  }).join('');
+
+  let bo='<option value="">— без буфера (встроенный драйвер JWH6346) —</option>';
+  BUF_GROUPS.forEach(g=>{ bo+='<optgroup label="'+g[0]+'">'+
+    g[1].map(k=>'<option value="'+k+'">'+BUFS[k].n+' · '+BUFS[k].isrc+' / '+BUFS[k].isink+' А · '+BUFS[k].pkg+'</option>').join('')+'</optgroup>'; });
+  $('buf').innerHTML=bo;
+
+  $('bufLib').innerHTML='<table><thead><tr>'+
+    ['Компонент','Производитель','Корпус','Класс включения','Плечи','V<sub>DD</sub> abs. max, В','V<sub>DD</sub> рабочее',
+     'I<sub>вых</sub> source / sink, А','Условия измерения тока','R<sub>OH</sub> / R<sub>OL</sub>, Ω','Падение амплитуды',
+     'Усиление I<sub>вых</sub>/I<sub>вх</sub>','I<sub>вх</sub> abs. max, А','Задержка, нс','Фронты и задержки (паспорт)',
+     'I<sub>Q</sub> тип., мА','P<sub>D</sub> корпуса, Вт','Инверсия','Даташит','Применить']
+     .map(h=>'<th class="ntt">'+h+'</th>').join('')+'</tr></thead><tbody>'+
+    BUF_ORDER.map(k=>{ const b=BUFS[k];
+      const rr = (b.roh!=null||b.rol!=null) ? (nn(b.roh,3)+' / '+nn(b.rol,3)+(b.rest?' <span class="dim">оценка</span>':'')) : 'не нормируется';
+      return '<tr><td><b>'+b.n+'</b></td><td>'+b.mfr+'</td><td>'+b.pkg+'</td><td>'+bufKindName(b.kind)+'</td>'+
+        '<td>'+(b.scope==='both'?'Q1 и Q2':'только Q2')+'</td><td>'+b.vddmax+'</td><td>'+b.vddop+'</td>'+
+        '<td class="nowrap">'+b.isrc+' / '+b.isink+'</td><td>'+b.icond+'</td><td class="nowrap">'+rr+'</td>'+
+        '<td>'+(b.vdrop>0?fx(b.vdrop,2)+' В':'—')+' <span class="dim">'+b.vdropi+'</span></td>'+
+        '<td>'+nn(b.gain,0)+'</td><td>'+nn(b.iinmax,2)+'</td><td>'+nn(b.td,1)+'</td><td>'+b.tdi+'</td>'+
+        '<td class="nowrap">'+iqf(b.iq)+'</td><td>'+nn(b.pmax,1)+'</td><td>'+b.inv+'</td>'+
+        '<td><a href="'+b.url+'" target="_blank" rel="noopener">PDF</a></td>'+
+        '<td class="nowrap"><button type="button" class="mini" data-buf="'+k+'">Применить</button></td></tr>';
+    }).join('')+'</tbody></table>';
+
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest('button.mini'); if(!b) return;
+    if(b.dataset.buf){ $('buf').value=b.dataset.buf; calc(); }
+    if(b.dataset.fet){ const s=b.dataset.side; $('fet'+s).value=b.dataset.fet; fetApply(b.dataset.fet,s); calc(); }
+    if(b.dataset.ind){ $('indprof').value=b.dataset.ind; indApply(b.dataset.ind); calc(); }
+  });
+}
+
+/* ---------- события ---------- */
+$('tabSyn').onclick=()=>{verMode=false;$('tabSyn').classList.add('on');$('tabVer').classList.remove('on');$('cardSyn').style.display='';$('cardVer').style.display='none';calc();};
+$('tabVer').onclick=()=>{verMode=true;$('tabVer').classList.add('on');$('tabSyn').classList.remove('on');$('cardVer').style.display='';$('cardSyn').style.display='none';calc();};
+$('preset').onchange=e=>applyPreset(e.target.value);
+document.querySelectorAll('input,select').forEach(el=>{
+  if(SKIP_IDS.includes(el.id)) return;
+  el.addEventListener('input',calc);
+  el.addEventListener('change',calc);
+});
+buildProfileUI();
+$('fetH').addEventListener('change',e=>{ if(e.target.value) fetApply(e.target.value,'H'); calc(); });
+$('fetL').addEventListener('change',e=>{ if(e.target.value) fetApply(e.target.value,'L'); calc(); });
+$('indprof').addEventListener('change',e=>{ if(e.target.value) indApply(e.target.value); calc(); });
+$('buf').addEventListener('change',calc);
+applyPreset('user');
+$('tabVer').click();
+</script>
+</body>
+</html>

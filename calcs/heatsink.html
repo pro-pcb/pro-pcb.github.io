@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор площади радиатора</title>
+    <script src="./vendor/chart.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f7ff;
+            color: #333;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .calculator {
+            flex: 1;
+            min-width: 300px;
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .chart-container {
+            flex: 1;
+            min-width: 300px;
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e7f3fe;
+            border-left: 6px solid #2196F3;
+            border-radius: 5px;
+        }
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .reference {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 20px;
+        }
+        .temperature-markers {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        .marker {
+            text-align: center;
+            padding: 5px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        .marker-60 {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .marker-80 {
+            background-color: #f39c12;
+            color: white;
+        }
+        .marker-100 {
+            background-color: #e74c3c;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>Калькулятор площади радиатора охлаждения</h1>
+    
+    <div class="container">
+        <div class="calculator">
+            <h2>Параметры расчета</h2>
+            
+            <div class="input-group">
+                <label for="power">Мощность процессора (Вт):</label>
+                <input type="number" id="power" min="1" max="200" value="15" step="0.1">
+            </div>
+            
+            <div class="input-group">
+                <label for="temp-processor">Температура процессора (°C):</label>
+                <input type="number" id="temp-processor" min="40" max="120" value="60" step="1">
+            </div>
+            
+            <div class="input-group">
+                <label for="temp-air">Температура окружающей среды (°C):</label>
+                <input type="number" id="temp-air" min="0" max="50" value="25" step="1">
+            </div>
+            
+            <div class="input-group">
+                <label for="material">Материал радиатора:</label>
+                <select id="material">
+                    <option value="205">Алюминий (k = 205 Вт/(м·K))</option>
+                    <option value="400">Медь (k = 400 Вт/(м·K))</option>
+                    <option value="120">Силумин (k = 120 Вт/(м·K))</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label for="thickness">Толщина пластины (мм):</label>
+                <select id="thickness">
+                    <option value="0.0005">0.5</option>
+                    <option value="0.001" selected>1.0</option>
+                    <option value="0.0015">1.5</option>
+                    <option value="0.002">2.0</option>
+                    <option value="0.0025">2.5</option>
+                    <option value="0.003">3.0</option>
+                    <option value="0.0035">3.5</option>
+                    <option value="0.004">4.0</option>
+                    <option value="0.0045">4.5</option>
+                    <option value="0.005">5.0</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label for="h-coefficient">Коэффициент теплоотдачи (Вт/(м²·K)):</label>
+                <input type="number" id="h-coefficient" min="1" max="50" value="10" step="0.1">
+            </div>
+            
+            <button onclick="calculateArea()">Рассчитать площадь</button>
+            
+            <div id="result" class="result" style="display: none;">
+                <h3>Результаты расчета</h3>
+                <p>Необходимая площадь радиатора: <span id="area-m2" class="highlight"></span> м² или <span id="area-cm2" class="highlight"></span> см²</p>
+            </div>
+            
+            <div class="reference">
+                <p>Формула расчета: A = Q × (thickness/k + 1/h) / (T<sub>process</sub> - T<sub>air</sub>)</p>
+                <p>где:<br>
+                Q - рассеиваемая мощность (Вт)<br>
+                k - коэффициент теплопроводности материала (Вт/(м·K))<br>
+                h - коэффициент теплоотдачи (Вт/(м²·K))<br>
+                thickness - толщина пластины (м)</p>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>Зависимость температуры от мощности</h2>
+            <canvas id="tempChart"></canvas>
+            <div class="temperature-markers">
+                <div class="marker marker-60">60°C - безопасная</div>
+                <div class="marker marker-80">80°C - высокая</div>
+                <div class="marker marker-100">100°C - критическая</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+        
+        // Инициализация графика при загрузке
+        window.onload = function() {
+            const ctx = document.getElementById('tempChart').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Температура процессора (°C)',
+                        data: [],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Температура (°C)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Мощность (Вт)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                line60: {
+                                    type: 'line',
+                                    yMin: 60,
+                                    yMax: 60,
+                                    borderColor: '#2ecc71',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        display: true,
+                                        content: '60°C'
+                                    }
+                                },
+                                line80: {
+                                    type: 'line',
+                                    yMin: 80,
+                                    yMax: 80,
+                                    borderColor: '#f39c12',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        display: true,
+                                        content: '80°C'
+                                    }
+                                },
+                                line100: {
+                                    type: 'line',
+                                    yMin: 100,
+                                    yMax: 100,
+                                    borderColor: '#e74c3c',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        display: true,
+                                        content: '100°C'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Первоначальный расчет
+            calculateArea();
+        };
+        
+        function calculateArea() {
+            // Получаем значения из полей ввода
+            const power = parseFloat(document.getElementById('power').value);
+            const tempProcessor = parseFloat(document.getElementById('temp-processor').value);
+            const tempAir = parseFloat(document.getElementById('temp-air').value);
+            const k = parseFloat(document.getElementById('material').value);
+            const thickness = parseFloat(document.getElementById('thickness').value);
+            const h = parseFloat(document.getElementById('h-coefficient').value);
+            
+            // Проверяем корректность введенных данных
+            if (tempProcessor <= tempAir) {
+                alert('Температура процессора должна быть выше температуры окружающей среды!');
+                return;
+            }
+            
+            // Вычисляем необходимую площадь
+            const deltaT = tempProcessor - tempAir;
+            const area = power * (thickness/k + 1/h) / deltaT;
+            
+            // Переводим площадь из м² в см²
+            const areaCm2 = area * 10000;
+            
+            // Форматируем результат
+            document.getElementById('area-m2').textContent = area.toExponential(4);
+            document.getElementById('area-cm2').textContent = areaCm2.toFixed(2);
+            document.getElementById('result').style.display = 'block';
+            
+            // Обновляем график
+            updateChart(area, k, thickness, h, tempAir);
+        }
+        
+        function updateChart(area, k, thickness, h, tempAir) {
+            // Генерируем данные для графика
+            const powers = [];
+            const temperatures = [];
+            
+            // Максимальная мощность для графика (в 1.5 раза больше текущей)
+            const maxPower = parseFloat(document.getElementById('power').value) * 1.5;
+            
+            for (let p = 1; p <= maxPower; p += maxPower/20) {
+                const deltaT = p * (thickness/k + 1/h) / area;
+                const temp = tempAir + deltaT;
+                
+                powers.push(p.toFixed(1));
+                temperatures.push(temp);
+            }
+            
+            // Обновляем график
+            myChart.data.labels = powers;
+            myChart.data.datasets[0].data = temperatures;
+            myChart.update();
+        }
+    </script>
+</body>
+</html>
