@@ -509,6 +509,17 @@ body.dark .btn-primary{color:#162426}
   color:var(--muted);
 }
 
+/* Development support */
+.support-panel{text-align:center}
+.support-panel img{
+  display:block;
+  max-width:100%;
+  height:auto;
+  margin:12px auto;
+}
+.support-panel h3{margin-top:20px}
+.support-panel p:last-child{margin-bottom:0}
+
 /* Footer */
 footer{
   margin-top:40px;
@@ -619,6 +630,22 @@ footer{
   <div id="empty-state" class="empty-state" hidden>
     <p>По текущему запросу утилиты не найдены. Измените текст поиска или сбросьте фильтры.</p>
   </div>
+
+  <section class="controls-panel support-panel" id="support" aria-labelledby="support-title">
+    <div class="group-header">
+      <h2 id="support-title">Поддержать разработку / <span lang="en">Support Development</span></h2>
+    </div>
+    <p>Все программные продукты, инженерные калькуляторы и утилиты предоставляются бесплатно.</p>
+    <p>Если проект оказался полезен, вы можете поддержать его дальнейшее развитие добровольным взносом.</p>
+    <h3>Поддержать через Т-Банк</h3>
+    <img src="assets/donate-qr.png" alt="QR-код для поддержки разработки через Т-Банк" width="240" loading="lazy">
+    <p><strong>Отсканируйте QR-код в банковском приложении.</strong></p>
+    <p>100 ₽ · 300 ₽ · 500 ₽ · 1000 ₽ · Любая сумма</p>
+    <p>Добровольно · Безвозмездно · Без обязательств</p>
+    <p>Полученные средства направляются на развитие проектов, разработку новых инструментов, тестирование, поддержку и обновление программного обеспечения.</p>
+    <p>Перечисление средств не является оплатой товаров, работ, услуг или программных лицензий и не предусматривает встречных обязательств.</p>
+    <p><strong>Спасибо за поддержку! / <span lang="en">Thank you for your support!</span></strong></p>
+  </section>
 </main>
 
 <footer>
