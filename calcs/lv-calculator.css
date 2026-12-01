@@ -1,0 +1,214 @@
+:root {
+  color-scheme: light;
+  --lv-font: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --lv-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --lv-base: 1rem;
+  --lv-small: .875rem;
+  --lv-h1: clamp(1.65rem, 1.32rem + 1.25vw, 2.45rem);
+  --lv-h2: clamp(1.22rem, 1.1rem + .55vw, 1.65rem);
+  --lv-h3: 1.125rem;
+  --lv-bg: #f6f8f8;
+  --lv-card: #fff;
+  --lv-field: #f0f5f6;
+  --lv-ink: #13273b;
+  --lv-muted: #506477;
+  --lv-border: #cdd9df;
+  --lv-accent: #126765;
+  --lv-action: #126765;
+  --lv-on-action: #fff;
+  --lv-danger: #a62836;
+  --lv-warn: #83550a;
+  --lv-ok: #216749;
+  --lv-info-bg: #e6f4f4;
+  --lv-warn-bg: #fff3dc;
+  --lv-danger-bg: #fcebed;
+  --lv-ok-bg: #e6f4ed;
+}
+:root[data-lv-theme="dark"] {
+  color-scheme: dark;
+  --lv-bg: #142332;
+  --lv-card: #1c3041;
+  --lv-field: #243b4c;
+  --lv-ink: #eef7fa;
+  --lv-muted: #bed0db;
+  --lv-border: #4a6374;
+  --lv-accent: #98ded3;
+  --lv-action: #286f70;
+  --lv-danger: #ffabb2;
+  --lv-warn: #ffd18b;
+  --lv-ok: #9cdebb;
+  --lv-info-bg: #21414a;
+  --lv-warn-bg: #473921;
+  --lv-danger-bg: #492d38;
+  --lv-ok-bg: #243f39;
+}
+
+.lv-calc-bar, .lv-calc-support {
+  box-sizing: border-box;
+  font: var(--lv-base)/1.55 var(--lv-font);
+  color: var(--lv-ink);
+  width: min(100% - 1.5rem, 76rem);
+  margin-inline: auto;
+  flex: none;
+}
+.lv-calc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .375rem .75rem;
+  margin-block: .75rem;
+  padding: .375rem .75rem;
+  background: var(--lv-card);
+  border: 1px solid var(--lv-border);
+  border-radius: .625rem;
+}
+.lv-calc-bar a {
+  color: var(--lv-accent);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.lv-calc-bar button, [data-lv-catalog] [data-lv-theme-button] {
+  font: 650 var(--lv-small)/1.3 var(--lv-font);
+  color: var(--lv-ink);
+  background: var(--lv-field);
+  border: 1px solid var(--lv-border);
+  border-radius: .5rem;
+  padding: .45rem .75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  width: auto;
+  cursor: pointer;
+}
+.lv-calc-bar :focus-visible { outline: 2px solid var(--lv-accent); outline-offset: 3px; }
+.lv-calc-bar button[aria-pressed="true"], [data-lv-catalog] [data-lv-theme-button][aria-pressed="true"] {
+  color: var(--lv-accent);
+  background: var(--lv-info-bg);
+  border-color: var(--lv-accent);
+}
+.lv-calc-support {
+  --card: var(--lv-card);
+  --line: var(--lv-border);
+  --ink: var(--lv-ink);
+  --muted: var(--lv-muted);
+  --accent: var(--lv-accent);
+  display: flow-root;
+  padding-bottom: 1.5rem;
+  text-align: start;
+}
+.lv-calc-support .lv-donate-panel { margin: 0; max-width: none; }
+.lv-calc-support lv-donate, .lv-calc-support lv-donate * { box-sizing: border-box; }
+.lv-calc-support .lv-donate-panel h2 { font-size: var(--lv-h2); color: var(--lv-ink); }
+.lv-calc-support .lv-donate-panel h3 { font-size: var(--lv-h3); color: var(--lv-ink); }
+.lv-calc-support .lv-donate-bank img { background: white; }
+
+@media screen {
+  :root[data-lv-tool], :root[data-lv-tool][data-theme], :root[data-lv-tool].theme-dark,
+  :root[data-lv-tool] body[data-theme], :root[data-lv-tool] body.light {
+    --bg: var(--lv-bg);
+    --panel: var(--lv-card);
+    --panel2: var(--lv-field);
+    --panel-2: var(--lv-field);
+    --surface: var(--lv-card);
+    --surface2: var(--lv-field);
+    --field: var(--lv-field);
+    --text: var(--lv-ink);
+    --ink: var(--lv-ink);
+    --muted: var(--lv-muted);
+    --mut: var(--lv-muted);
+    --line: var(--lv-border);
+    --border: var(--lv-border);
+    --bd: var(--lv-border);
+    --color-bg: var(--lv-bg);
+    --color-surface: var(--lv-card);
+    --color-surface-2: var(--lv-field);
+    --color-surface-offset: var(--lv-field);
+    --color-text: var(--lv-ink);
+    --color-text-muted: var(--lv-muted);
+    --color-text-faint: var(--lv-muted);
+    --color-border: var(--lv-border);
+    --color-divider: var(--lv-border);
+    --color-primary: var(--lv-action);
+    --color-text-inverse: var(--lv-on-action);
+    --sans: var(--lv-font);
+    --font-body: var(--lv-font);
+    --font-display: var(--lv-font);
+  }
+  html[data-lv-tool] { background: var(--lv-bg); }
+  html[data-lv-tool] body {
+    font: var(--lv-base)/1.5 var(--lv-font) !important;
+    background: var(--lv-bg) !important;
+    color: var(--lv-ink) !important;
+    min-height: 100dvh;
+    box-sizing: border-box;
+  }
+  html[data-lv-tool] body :is(h1,h2,h3,h4,label,p,legend,th,td,summary,button,input,select,textarea,font) {
+    font-family: var(--lv-font) !important;
+  }
+  html[data-lv-tool] body :is(h1,h2,h3,h4) {
+    line-height: 1.23;
+    overflow-wrap: anywhere;
+  }
+  html[data-lv-tool] body h1 { font-size: var(--lv-h1) !important; }
+  html[data-lv-tool] body h2 { font-size: var(--lv-h2) !important; }
+  html[data-lv-tool] body h3 { font-size: var(--lv-h3) !important; }
+  html[data-lv-tool] body :is(h4,p,legend) { font-size: var(--lv-base) !important; }
+  html[data-lv-tool] body :is(label,th,td,summary,button,input,select,textarea,small) { font-size: var(--lv-small) !important; }
+  html[data-lv-tool] body :is(code,pre,kbd,samp) { font-family: var(--lv-mono); }
+  html[data-lv-tool] body :is(input[type=checkbox],input[type=radio],input[type=range]) { accent-color: var(--lv-accent); }
+  html[data-lv-tool] body :is(input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea) {
+    color: var(--lv-ink) !important;
+    background-color: var(--lv-field) !important;
+    border-color: var(--lv-border) !important;
+  }
+  html[data-lv-tool] body :is(button,input[type=button],input[type=submit],input[type=reset]) {
+    border-radius: .5rem;
+  }
+  html[data-lv-tool] body :is([data-lv-theme-button],[data-lv-native-hidden])[hidden] { display: none !important; }
+  html[data-lv-tool] body :is(button,input,select,textarea,summary):focus-visible {
+    outline: 2px solid var(--lv-accent);
+    outline-offset: 2px;
+  }
+  html[data-lv-tool] body :is(a:not([class]),.lv-calc-bar a) { color: var(--lv-accent); }
+  html[data-lv-tool][data-lv-legacy] body :is(table[bgcolor],td[bgcolor],th[bgcolor]) {
+    background: var(--lv-card) !important;
+    color: var(--lv-ink);
+  }
+  html[data-lv-tool][data-lv-legacy] body table { max-width: 100%; }
+  @media (max-width:680px) {
+    :root[data-lv-tool] body :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+    :root[data-lv-tool] body :is(img,svg) { max-width: 100%; }
+    :root[data-lv-legacy] form[name="theForm"] { max-width: 100%; overflow-x: auto; }
+    :root[data-lv-native="#themeToggle"] main .card { min-width: 0; }
+    :root[data-lv-native="#themeToggle"] main :is(#mosfet,#power,#comp,#freq,#loadStability,#checks) { overflow-x: auto; }
+    :root[data-lv-tool="snubber-workbench"] .grid { grid-template-columns: minmax(0, 1fr); }
+    :root[data-lv-tool="snubber-workbench"] :is(.stack,.card) { min-width: 0; }
+  }
+  html[data-lv-tool]:not([data-lv-native]) body :is(canvas,.recharts-wrapper) {
+    /* Legacy chart renderers draw their labels in fixed colours. */
+    background-color: #fff;
+    border-radius: .375rem;
+  }
+  html[data-lv-tool="mfb"] body { height: auto; }
+  @media (min-width:1180px) and (min-height:700px) {
+    html[data-lv-tool="mfb"] body > main { flex: none; height: max(42rem, calc(100dvh - 7.5rem)); }
+  }
+}
+
+@media print {
+  .lv-calc-bar, .lv-calc-support { display: none !important; }
+  :root[data-lv-theme] {
+    color-scheme: light;
+    --lv-bg: white;
+    --lv-card: white;
+    --lv-field: #f2f5f6;
+    --lv-ink: #13273b;
+    --lv-muted: #506477;
+    --lv-border: #cdd9df;
+    --lv-accent: #126765;
+  }
+}

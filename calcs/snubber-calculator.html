@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="light" data-lv-tool="calculator" data-lv-native="[data-theme-toggle]">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -143,8 +143,16 @@
       * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
     }
   </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
   <a href="#main" class="skip-link">Перейти к расчету</a>
   <div class="shell">
     <header class="topbar" aria-label="Верхняя панель">
@@ -385,5 +393,6 @@
 
     form.requestSubmit();
   </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

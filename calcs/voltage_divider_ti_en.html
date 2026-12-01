@@ -1,4 +1,4 @@
-<HTML>
+<html lang="en" data-lv-tool="calculator" data-lv-legacy>
 <HEAD >          <TITLE>
 
 Voltage Divider Calculator
@@ -153,8 +153,16 @@ function clear1() {
 }
 </SCRIPT>
 
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </HEAD>
 <BODY BGCOLOR="White">
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">Calculator catalog</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Dark theme</button>
+</nav>
 <FONT FACE="arial">
 <h1>Voltage Divider / Non-Inverting Attenuator</H1>
 <FONT SIZE="+1"><b>Schematic:</b></FONT><br>
@@ -230,5 +238,6 @@ All will produce identical lowest error when used.
 to leave the quantization errors.  Results should be interpreted to the nearest standard value when a quantization error appears.
 </ol>
 
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </BODY>
 </HTML>

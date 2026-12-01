@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,8 +13,8 @@
         }
         
         body {
-            background-color: #f5f7f9;
-            color: #333;
+            background-color: var(--lv-bg, #f5f7f9);
+            color: var(--lv-ink, #333);
             line-height: 1.6;
             padding: 20px;
             max-width: 1200px;
@@ -25,8 +25,8 @@
             text-align: center;
             margin-bottom: 30px;
             padding: 20px;
-            background: linear-gradient(135deg, #2c3e50, #4a6491);
-            color: white;
+            background: var(--lv-action, linear-gradient(135deg, #2c3e50, #4a6491));
+            color: var(--lv-on-action, white);
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
@@ -52,7 +52,7 @@
         .input-section, .output-section {
             flex: 1;
             min-width: 300px;
-            background: white;
+            background: var(--lv-card, white);
             padding: 25px;
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -60,8 +60,8 @@
         
         h2 {
             margin-bottom: 20px;
-            color: #2c3e50;
-            border-bottom: 2px solid #4a6491;
+            color: var(--lv-ink, #2c3e50);
+            border-bottom: 2px solid var(--lv-accent, #4a6491);
             padding-bottom: 10px;
         }
         
@@ -73,27 +73,27 @@
             display: block;
             margin-bottom: 8px;
             font-weight: 600;
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
         }
         
         input, select {
             width: 100%;
             padding: 12px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
             border-radius: 4px;
             font-size: 16px;
             transition: border 0.3s;
         }
         
         input:focus, select:focus {
-            border-color: #4a6491;
+            border-color: var(--lv-accent, #4a6491);
             outline: none;
             box-shadow: 0 0 0 2px rgba(74, 100, 145, 0.2);
         }
         
         button {
-            background: linear-gradient(135deg, #2c3e50, #4a6491);
-            color: white;
+            background: var(--lv-action, linear-gradient(135deg, #2c3e50, #4a6491));
+            color: var(--lv-on-action, white);
             border: none;
             padding: 12px 20px;
             border-radius: 4px;
@@ -116,38 +116,38 @@
         .result-item {
             margin-bottom: 15px;
             padding: 15px;
-            background-color: #f8f9fa;
+            background-color: var(--lv-card, #f8f9fa);
             border-radius: 4px;
-            border-left: 4px solid #4a6491;
+            border-left: 4px solid var(--lv-accent, #4a6491);
         }
         
         .result-title {
             font-weight: 600;
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             margin-bottom: 5px;
         }
         
         .result-value {
             font-size: 18px;
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             font-weight: 600;
         }
         
         .result-formula {
             font-size: 14px;
-            color: #666;
+            color: var(--lv-muted, #666);
             font-style: italic;
             margin-top: 5px;
         }
         
         .standard-value {
             font-size: 14px;
-            color: #28a745;
+            color: var(--lv-ok, #28a745);
             margin-top: 5px;
         }
         
         .formula-section {
-            background: white;
+            background: var(--lv-card, white);
             padding: 25px;
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -160,13 +160,13 @@
         
         .formula-title {
             font-weight: 600;
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             margin-bottom: 10px;
         }
         
         .formula {
             font-family: 'Courier New', monospace;
-            background-color: #f8f9fa;
+            background-color: var(--lv-card, #f8f9fa);
             padding: 15px;
             border-radius: 4px;
             overflow-x: auto;
@@ -175,13 +175,13 @@
         
         .formula-desc {
             font-size: 14px;
-            color: #666;
+            color: var(--lv-muted, #666);
         }
         
         footer {
             text-align: center;
             margin-top: 40px;
-            color: #666;
+            color: var(--lv-muted, #666);
             font-size: 14px;
         }
         
@@ -191,8 +191,16 @@
             }
         }
     </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
     <header>
         <h1>Калькулятор для микросхемы TPS54561</h1>
         <p class="description">Расчёт номиналов компонентов для задающих режимов и выходного напряжения</p>
@@ -395,5 +403,6 @@
         // Выполняем расчет при загрузке страницы
         window.onload = calculate;
     </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

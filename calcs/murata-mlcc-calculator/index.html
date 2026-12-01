@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="light" data-lv-tool="calculator" data-lv-native="#theme">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -90,8 +90,16 @@ main>*{min-width:0}
 .toast.on{opacity:1}
 @media (max-width:600px){header{padding:12px 14px}main{padding:14px}.card{padding:14px}.seg{font-size:17px}#outpn{font-size:18px;word-break:break-all}#decTable th:nth-child(4),#decTable td:nth-child(4){display:none}}
 </style>
+<link rel="stylesheet" href="../../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="../lv-calculator.css" data-lv-shell>
+<script defer src="../lv-calculator.js" data-lv-shell></script>
+<script defer src="../../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <header>
   <div><h1>Калькулятор кода Murata MLCC</h1><div class="sub">Разбор, проверка по каталогу и подбор GRM / GCM / GJM / GQM и родственных серий · встроенная база Murata, работает без интернета</div></div>
   <button id="theme" aria-label="Переключить тему">Тёмная тема</button>
@@ -890,5 +898,6 @@ document.getElementById("theme").onclick=()=>setTheme(document.documentElement.d
 setTheme("light");
 decode();encFromPn("GRM1885C1H221GA01D");
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

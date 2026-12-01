@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
 <meta charset="UTF-8">
 <title>Расширенный калькулятор PT4110</title>
@@ -8,12 +8,20 @@
   label { display:block; margin:8px 0 4px; }
   input { width:140px; padding:4px; }
   button { margin-top:15px; padding:10px 15px; }
-  .result { margin-top:20px; padding:15px; background:#f3f3f3; border-radius:6px; }
-  .warn { color:red; font-weight:bold; }
-  .ok { color:green; font-weight:bold; }
+  .result { margin-top:20px; padding:15px; background:var(--lv-field, #f3f3f3); border-radius:6px; }
+  .warn { color:var(--lv-danger, red); font-weight:bold; }
+  .ok { color:var(--lv-ink, green); font-weight:bold; }
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 
 <h2>Расширенный калькулятор параметров для PT4110</h2>
 
@@ -99,5 +107,6 @@ function calc() {
 }
 </script>
 
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

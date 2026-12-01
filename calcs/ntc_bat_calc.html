@@ -1,29 +1,37 @@
 <!doctype html>
 
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Калькулятор: температура по напряжению (NTC MF52A103J3950)</title>
   <style>
-    :root{font-family:Inter, Roboto, Arial, sans-serif;color:#111;background:#f6f7fb}
-    .wrap{max-width:760px;margin:32px auto;padding:20px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(20,30,60,0.08)}
+    :root{font-family:Inter, Roboto, Arial, sans-serif;color:var(--lv-ink, #111);background:var(--lv-bg, #f6f7fb)}
+    .wrap{max-width:760px;margin:32px auto;padding:20px;background:var(--lv-card, #fff);border-radius:12px;box-shadow:0 6px 18px rgba(20,30,60,0.08)}
     h1{font-size:20px;margin:0 0 8px}
-    p.lead{margin:0 0 18px;color:#444}
+    p.lead{margin:0 0 18px;color:var(--lv-ink, #444)}
     .row{display:flex;gap:12px;flex-wrap:wrap}
-    label{display:block;font-size:13px;color:#333;margin-bottom:6px}
-    input[type="number"], select{width:100%;padding:8px 10px;border:1px solid #d7dbe8;border-radius:8px;font-size:14px}
+    label{display:block;font-size:13px;color:var(--lv-ink, #333);margin-bottom:6px}
+    input[type="number"], select{width:100%;padding:8px 10px;border:1px solid var(--lv-border, #d7dbe8);border-radius:8px;font-size:14px}
     .col{flex:1;min-width:150px}
     .controls{margin-top:14px;display:flex;gap:10px}
-    button{background:#3751ff;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
-    button.ghost{background:transparent;color:#3751ff;border:1px solid #cbd6ff}
-    .result{margin-top:18px;padding:14px;border-radius:10px;background:#f1f5ff}
-    .small{font-size:13px;color:#555}
-    pre{background:#0b1220;color:#e6f0ff;padding:10px;border-radius:8px;overflow:auto}
-    footer{margin-top:18px;font-size:13px;color:#666}
+    button{background:var(--lv-action, #3751ff);color:var(--lv-on-action, #fff);border:0;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;color:var(--lv-accent, #3751ff);border:1px solid var(--lv-border, #cbd6ff)}
+    .result{margin-top:18px;padding:14px;border-radius:10px;background:var(--lv-card, #f1f5ff)}
+    .small{font-size:13px;color:var(--lv-muted, #555)}
+    pre{background:#0b1220;color:var(--lv-on-action, #e6f0ff);padding:10px;border-radius:8px;overflow:auto}
+    footer{margin-top:18px;font-size:13px;color:var(--lv-muted, #666)}
   </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
   <div class="wrap">
     <h1>Калькулятор: температура по напряжению (NTC MF52A103J3950)</h1>
     <p class="lead">Введите измеренное напряжение на выходе делителя, нажмите <b>Рассчитать</b> — получим температуру (°C). Параметры схемы можно менять.</p><div class="row">
@@ -181,5 +189,6 @@
 
     // Enter -> calculate
     document.getElementById('u_meas').addEventListener('keydown', function(e){ if (e.key === 'Enter') document.getElementById('calc').click(); });
-  </script></body>
+  </script><footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
+</body>
 </html>
