@@ -1,19 +1,22 @@
 <!doctype html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="light" data-lv-catalog>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Инженерные калькуляторы для проектирования радиоэлектронной аппаратуры: питание, аналоговые цепи, датчики, печатные платы и охлаждение.">
   <title>Расчеты и калькуляторы для проектирования РЭА | LV System</title>
   <link rel="stylesheet" href="calcs/catalog.css">
-  <script src="calcs/catalog.js" defer></script>
+  <link rel="stylesheet" href="assets/donate.css">
+  <link rel="stylesheet" href="calcs/lv-calculator.css">
+  <script src="calcs/lv-calculator.js" defer></script>
+  <script src="assets/donate.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#catalog">К калькуляторам</a>
   <header class="top">
     <div class="wrap top-inner">
       <a class="brand" href="index.html"><img src="assets/lvsystem_logo_new.jpg" alt="" width="42" height="42"> LV System</a>
-      <button id="theme" type="button" aria-pressed="false" hidden>Тёмная тема</button>
+      <button id="theme" type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
     </div>
   </header>
   <main class="wrap" id="catalog">
@@ -146,6 +149,7 @@
         <article class="card"><h3><a href="calcs/Kalkuliator-diapazonov-IPv4-adresov.html">Диапазоны IPv4-адресов</a></h3><p>Определяет границы подсети по IP-адресу и маске или префиксу CIDR. По началу и концу диапазона находит охватывающую подсеть.</p></article>
       </div>
     </section>
+    <lv-donate id="support"></lv-donate>
   </main>
   <footer class="wrap footer"><a href="index.html#calcs">← На главную</a></footer>
 </body>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,16 +8,24 @@
 body { font-family: sans-serif; margin: 20px; }
 .card { padding: 20px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 900px; }
 label { display: block; margin-top: 12px; font-weight: bold; }
-input, select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box }
-button { margin-top: 14px; padding: 10px 16px; border: none; border-radius: 10px; background:#007bff; color:white; cursor:pointer; }
-.result { margin-top:20px; padding:15px; background:#f4f4f4; border-radius:10px; white-space:pre-wrap }
+input, select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--lv-border, #ccc); box-sizing: border-box }
+button { margin-top: 14px; padding: 10px 16px; border: none; border-radius: 10px; background:var(--lv-action, #007bff); color:var(--lv-on-action, white); cursor:pointer; }
+.result { margin-top:20px; padding:15px; background:var(--lv-field, #f4f4f4); border-radius:10px; white-space:pre-wrap }
 .row { display:flex; gap:12px }
 .col { flex:1 }
-small { color:#666 }
-.err { color: #900; font-weight:bold }
+small { color:var(--lv-muted, #666) }
+.err { color: var(--lv-danger, #900); font-weight:bold }
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <div class="card">
 <h2>Калькулятор преобразователя TPS5450 (учёт потерь катушки)</h2>
 <div class="row">
@@ -143,5 +151,6 @@ function exportXLS(){
 document.getElementById('calcBtn').onclick=calc;
 document.getElementById('exportXlsBtn').onclick=exportXLS;
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -46,7 +46,7 @@
     padding:12px 12px;cursor:pointer;text-align:left;color:var(--text-dim);
     font-family:var(--sans);transition:.15s ease;
   }
-  .topo-btn:hover{border-color:#3a4854;}
+  .topo-btn:hover{border-color:var(--lv-border, #3a4854);}
   .topo-btn .t-name{display:block;font-weight:600;font-size:13.5px;color:var(--text);margin-bottom:2px;}
   .topo-btn .t-desc{font-size:11.5px;color:var(--text-faint);line-height:1.4;}
   .topo-btn.active{border-color:var(--amber);background:linear-gradient(180deg, rgba(255,176,0,0.09), rgba(255,176,0,0.02));}
@@ -93,7 +93,7 @@
     padding:9px 10px;border-radius:6px;font-family:var(--sans);font-size:13.5px;
   }
   .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
-  .seg button{flex:1;background:#0e1418;border:none;color:var(--text-dim);padding:9px 6px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+  .seg button{flex:1;background:var(--lv-action, #0e1418);border:none;color:var(--text-dim);padding:9px 6px;font-family:var(--mono);font-size:12px;cursor:pointer;}
   .seg button.active{background:var(--amber-dim);color:var(--amber);}
   .seg button + button{border-left:1px solid var(--line);}
 
@@ -124,14 +124,14 @@
 
   .pill-select{display:flex;gap:8px;flex-wrap:wrap;}
   .pill-select button{
-    background:#0e1418;border:1px solid var(--line);color:var(--text-dim);
+    background:var(--lv-action, #0e1418);border:1px solid var(--line);color:var(--text-dim);
     padding:8px 13px;border-radius:20px;font-family:var(--mono);font-size:12.5px;cursor:pointer;
   }
   .pill-select button.active{border-color:var(--teal);color:var(--teal);background:rgba(79,214,196,0.08);}
 
   .verdict{font-size:12.5px;line-height:1.6;padding:11px 13px;border-radius:8px;margin-top:10px;border:1px solid var(--line);background:#0e1418;color:var(--text-dim);}
   .verdict.good{border-color:var(--teal-dim);color:var(--teal);}
-  .verdict.bad{border-color:#5a2c26;color:var(--red);}
+  .verdict.bad{border-color:var(--lv-danger, #5a2c26);color:var(--red);}
 
   .result-hero{
     background:linear-gradient(180deg, rgba(255,176,0,0.07), rgba(255,176,0,0.01));
@@ -155,8 +155,16 @@
     h1{font-size:21px;}
   }
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <div class="wrap">
 
   <header>
@@ -795,5 +803,6 @@
   window.addEventListener('resize', drawScope);
 })();
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,15 +11,15 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px;
-            background-color: #f8f9fa;
-            color: #333;
+            background-color: var(--lv-bg, #f8f9fa);
+            color: var(--lv-ink, #333);
             line-height: 1.6;
         }
         .header {
             text-align: center;
             margin-bottom: 30px;
-            background: linear-gradient(135deg, #2c3e50, #4ca1af);
-            color: white;
+            background: var(--lv-action, linear-gradient(135deg, #2c3e50, #4ca1af));
+            color: var(--lv-on-action, white);
             padding: 25px;
             border-radius: 10px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
@@ -41,7 +41,7 @@
         .inputs {
             flex: 1;
             min-width: 300px;
-            background: white;
+            background: var(--lv-card, white);
             padding: 25px;
             border-radius: 10px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
@@ -49,7 +49,7 @@
         .results {
             flex: 2;
             min-width: 500px;
-            background: white;
+            background: var(--lv-card, white);
             padding: 25px;
             border-radius: 10px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
@@ -61,24 +61,24 @@
             display: block;
             margin-bottom: 8px;
             font-weight: 600;
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
         }
         input, select {
             width: 100%;
             padding: 12px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
             border-radius: 6px;
             font-size: 16px;
             transition: border-color 0.3s;
         }
         input:focus, select:focus {
-            border-color: #4ca1af;
+            border-color: var(--lv-accent, #4ca1af);
             outline: none;
             box-shadow: 0 0 0 3px rgba(76, 161, 175, 0.2);
         }
         button {
-            background: linear-gradient(135deg, #2c3e50, #4ca1af);
-            color: white;
+            background: var(--lv-action, linear-gradient(135deg, #2c3e50, #4ca1af));
+            color: var(--lv-on-action, white);
             padding: 14px 20px;
             border: none;
             border-radius: 6px;
@@ -95,13 +95,13 @@
         .section {
             margin-bottom: 30px;
             padding-bottom: 20px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--lv-border, #eee);
         }
         .section h3 {
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             margin-top: 0;
             padding-bottom: 10px;
-            border-bottom: 2px solid #4ca1af;
+            border-bottom: 2px solid var(--lv-accent, #4ca1af);
         }
         table {
             width: 100%;
@@ -109,34 +109,34 @@
             margin: 15px 0;
         }
         th, td {
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
             padding: 12px;
             text-align: left;
         }
         th {
-            background-color: #f2f8f9;
-            color: #2c3e50;
+            background-color: var(--lv-field, #f2f8f9);
+            color: var(--lv-ink, #2c3e50);
         }
         .warning {
-            color: #e74c3c;
+            color: var(--lv-danger, #e74c3c);
             font-weight: bold;
-            background: #ffeaea;
+            background: var(--lv-field, #ffeaea);
             padding: 10px;
             border-radius: 5px;
             margin: 10px 0;
         }
         .success {
-            color: #27ae60;
+            color: var(--lv-ok, #27ae60);
             font-weight: bold;
-            background: #eaffea;
+            background: var(--lv-field, #eaffea);
             padding: 10px;
             border-radius: 5px;
             margin: 10px 0;
         }
         .info {
-            color: #2980b9;
+            color: var(--lv-accent, #2980b9);
             font-weight: bold;
-            background: #eaf4ff;
+            background: var(--lv-field, #eaf4ff);
             padding: 10px;
             border-radius: 5px;
             margin: 10px 0;
@@ -151,19 +151,19 @@
         }
         .circuit-diagram img {
             max-width: 100%;
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
             border-radius: 5px;
             padding: 10px;
-            background: white;
+            background: var(--lv-card, white);
         }
         .footnote {
             font-size: 0.9em;
-            color: #7f8c8d;
+            color: var(--lv-muted, #7f8c8d);
             margin-top: 30px;
             text-align: center;
         }
         .auto-calc-btn {
-            background: #3498db;
+            background: var(--lv-action, #3498db);
             padding: 8px 15px;
             font-size: 14px;
             margin-top: 10px;
@@ -187,8 +187,16 @@
             }
         }
     </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
     <div class="header">
         <h1>Продвинутый калькулятор параллельного стабилизатора на TL431A</h1>
         <p>Расчет номиналов, параметров мощности и частотных характеристик. Расчет номиналов резисторов производится с учетом стандартного ряда Е24</p>
@@ -678,5 +686,6 @@
             });
         }
     </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

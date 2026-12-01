@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator" data-lv-native="#themeToggle">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,8 +41,16 @@ td:nth-child(n+2){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
 .bode-canvas{background:var(--panel2);border:1px solid var(--line);border-radius:8px;display:block;width:100%}
 .hint{font-size:.78rem;color:var(--muted);margin-top:4px}
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
-<body><main>
+<body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav><main>
 <div class="topbar">
 <div>
 <h1>JWH6346 — калькулятор силовой части и Type‑III компенсации</h1>
@@ -372,5 +380,6 @@ function calculate(){
 }
 calculate();
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

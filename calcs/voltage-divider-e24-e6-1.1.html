@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="light" data-lv-tool="calculator" data-lv-native="#theme">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -119,8 +119,16 @@ td.t25{font-weight:700}
 @media (max-width:600px){.opt{display:none}.h2hint{display:none}}
 @media print{.bar .icon,.bar .btn{display:none}}
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <header class="bar">
  <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="var(--a)"/><path d="M14 3v4M14 21v4M10.5 7h7v5h-7zM10.5 16h7v5h-7zM14 12v4M8 14h-2M20 14h2" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
  <div class="ttl">Делитель напряжения E24 / E6 <span class="ver">v1.1</span><small>допуски · ТКС · ТКЕ · Vfb · нагрузка · RC/АЧХ</small></div>
@@ -570,5 +578,6 @@ let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(drawAll,60)}).obse
 
 applyRC();loadState();setSeg('modeSeg',S.mode);setSeg('unitSeg',S.unit);setSeg('refSeg',S.ref);setSeg('cSeg',S.cm);applyLabels();applyRC();compute();
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

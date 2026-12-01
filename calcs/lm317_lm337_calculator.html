@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,14 +9,22 @@
 <script src="./vendor/prop-types.min.js"></script>
 <script src="./vendor/Recharts.js"></script>
 <style>
-  body { font-family: Arial, sans-serif; background: #f0f0f0; margin: 0; padding: 0; }
-  .container { max-width: 1200px; margin: 20px auto; padding: 20px; background: white; border-radius: 10px; }
+  body { font-family: Arial, sans-serif; background: var(--lv-bg, #f0f0f0); margin: 0; padding: 0; }
+  .container { max-width: 1200px; margin: 20px auto; padding: 20px; background: var(--lv-card, white); border-radius: 10px; }
   label { font-weight: bold; margin-top: 10px; display: block; }
   input, select, button { margin-top: 5px; padding: 5px; }
   .button-group button { margin-right: 5px; }
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <div id="root"></div>
 <script>
 const { useState, useMemo } = React;
@@ -107,5 +115,6 @@ function LMxCalculator() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(LMxCalculator, null));
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

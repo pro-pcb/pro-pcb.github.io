@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,7 +16,7 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             line-height: 1.6;
-            color: #333;
+            color: var(--lv-ink, #333);
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             padding: 20px;
             max-width: 1400px;
@@ -40,30 +40,30 @@
             text-align: center;
             margin-bottom: 30px;
             padding: 20px;
-            background: white;
+            background: var(--lv-card, white);
             border-radius: 10px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
         
         h1 {
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             margin-bottom: 10px;
         }
         
         h2 {
-            color: #3498db;
+            color: var(--lv-accent, #3498db);
             margin-bottom: 15px;
             padding-bottom: 5px;
-            border-bottom: 2px solid #3498db;
+            border-bottom: 2px solid var(--lv-accent, #3498db);
         }
         
         h3 {
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             margin: 15px 0 10px;
         }
         
         .card {
-            background: white;
+            background: var(--lv-card, white);
             border-radius: 10px;
             padding: 20px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
@@ -81,20 +81,20 @@
             display: flex;
             flex-direction: column;
             font-weight: bold;
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
         }
         
         input {
             padding: 10px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
             border-radius: 5px;
             margin-top: 5px;
             width: 120px;
         }
         
         button {
-            background: #3498db;
-            color: white;
+            background: var(--lv-action, #3498db);
+            color: var(--lv-on-action, white);
             border: none;
             padding: 10px 15px;
             border-radius: 5px;
@@ -104,11 +104,11 @@
         }
         
         button:hover {
-            background: #2980b9;
+            background: var(--lv-action, #2980b9);
         }
         
         .result {
-            background: #e8f4fc;
+            background: var(--lv-field, #e8f4fc);
             padding: 15px;
             border-radius: 5px;
             margin-top: 15px;
@@ -133,7 +133,7 @@
             text-align: center;
             margin: 20px 0;
             padding: 15px;
-            background: white;
+            background: var(--lv-card, white);
             border-radius: 10px;
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
         }
@@ -141,7 +141,7 @@
         .circuit {
             font-family: monospace;
             line-height: 1.8;
-            background: #f8f9fa;
+            background: var(--lv-card, #f8f9fa);
             padding: 20px;
             border-radius: 5px;
             margin: 15px 0;
@@ -171,16 +171,16 @@
         .ntc-table th, .ntc-table td {
             padding: 10px;
             text-align: center;
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
         }
         
         .ntc-table th {
-            background-color: #3498db;
-            color: white;
+            background-color: var(--lv-action, #3498db);
+            color: var(--lv-on-action, white);
         }
         
         .ntc-table tr:nth-child(even) {
-            background-color: #f2f2f2;
+            background-color: var(--lv-field, #f2f2f2);
         }
         
         .calculator-grid {
@@ -190,7 +190,7 @@
         }
         
         .instructions {
-            background: #e8f4fc;
+            background: var(--lv-field, #e8f4fc);
             padding: 15px;
             border-radius: 5px;
             margin: 15px 0;
@@ -200,10 +200,18 @@
             margin-left: 20px;
         }
     </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 
 
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 
     <header>
         <h1>Расширенный калькулятор NTC термистора</h1>
@@ -707,5 +715,6 @@ const NTC_table = {
             populateNtcTable();
         });
     </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

@@ -1,26 +1,38 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Калькулятор для TPS61165 — нагрев и эффективность</title>
   <style>
-    body{font-family: Inter, Roboto, Arial;max-width:980px;margin:18px auto;padding:12px;color:#111}
+    body{font-family: Inter, Roboto, Arial;max-width:980px;margin:18px auto;padding:12px;color:var(--lv-ink, #111)}
     h1{font-size:20px;margin-bottom:6px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    @media (max-width:680px) {
+      .grid{grid-template-columns:minmax(0,1fr)}
+      .grid .card{min-width:0}
+    }
     label{display:block;font-size:13px;margin-bottom:6px}
-    input[type="number"], input[type="text"]{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px}
-    button{padding:10px 14px;border-radius:8px;border:0;background:#0b79d0;color:#fff;font-weight:600;cursor:pointer}
-    .card{border:1px solid #eee;padding:12px;border-radius:10px;background:#fafafa}
-    pre{white-space:pre-wrap;background:#111;color:#fff;padding:10px;border-radius:6px}
+    input[type="number"], input[type="text"]{width:100%;padding:8px;border:1px solid var(--lv-border, #ccc);border-radius:6px}
+    button{padding:10px 14px;border-radius:8px;border:0;background:var(--lv-action, #0b79d0);color:var(--lv-on-action, #fff);font-weight:600;cursor:pointer}
+    .card{border:1px solid var(--lv-border, #eee);padding:12px;border-radius:10px;background:var(--lv-card, #fafafa)}
+    pre{white-space:pre-wrap;background:var(--lv-action, #111);color:var(--lv-on-action, #fff);padding:10px;border-radius:6px}
     .row{display:flex;gap:8px}
     .full{grid-column:1 / -1}
     table{width:100%;border-collapse:collapse}
-    td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
-    .muted{font-size:13px;color:#555}
+    td,th{padding:8px;border-bottom:1px solid var(--lv-border, #eee);text-align:left}
+    .muted{font-size:13px;color:var(--lv-muted, #555)}
   </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
   <h1>HTML-калькулятор для TPS61165</h1>
   <p class="muted">Вводите значения — нажмите <strong>Рассчитать</strong>. В поле "Рекомендованная индуктивность" отображается рассчитанное значение (можете его заменить вручную).</p>
 
@@ -237,5 +249,6 @@
     // initial fill
     fillDefaults();
   </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- saved from url=(0074)http://lvsystem.ru/calc/ntc_bat_csa315pa_r011a_temperature_calculator.html -->
-<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><style data-merge-styles="true"></style>
+<html lang="ru" data-lv-tool="calculator"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><style data-merge-styles="true"></style>
   
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NTC Делитель CSA315PATSSOP16- Калькулятор температуры</title>
@@ -8,15 +8,15 @@
   <style>
     body {
       font-family: Arial, sans-serif;
-      background: #f3f3f3;
-      color: #222;
+      background: var(--lv-bg, #f3f3f3);
+      color: var(--lv-ink, #222);
       padding: 20px;
       max-width: 800px;
       margin: auto;
     }
     h1 { text-align: center; }
     .container {
-      background: white;
+      background: var(--lv-card, white);
       border-radius: 12px;
       padding: 20px;
       box-shadow: 0 0 10px rgba(0,0,0,0.1);
@@ -24,14 +24,14 @@
     .image-placeholder {
       width: 585px;
       height: 450px;
-      background-color: #e0e0e0;
-      border: 2px dashed #aaa;
+      background-color: var(--lv-field, #e0e0e0);
+      border: 2px dashed var(--lv-border, #aaa);
       border-radius: 8px;
       margin: 10px auto 20px auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #777;
+      color: var(--lv-muted, #777);
       font-style: italic;
     }
     label, input {
@@ -44,7 +44,7 @@
     #result {
       font-weight: bold;
       font-size: 18px;
-      color: #006699;
+      color: var(--lv-accent, #006699);
       margin-top: 10px;
     }
     canvas {
@@ -110,7 +110,7 @@
     padding: 12px;
     background-color: rgba(47, 55, 61, 0.95);
     border-radius: 4px;
-    color: white;
+    color: var(--lv-on-action, white);
     cursor: default;
     font-size: 10pt;
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.32);
@@ -135,7 +135,7 @@
     padding-right: 20px;
     display: inline-block;
     height: 10px;
-    color: #f1f5f8;
+    color: var(--lv-on-action, #f1f5f8);
     text-align: center;
 }
 
@@ -169,7 +169,7 @@
     width: 450px;
     left: calc(50% - 225px);
     top: calc(50% - 85px);
-    background-color: white;
+    background-color: var(--lv-card, white);
     box-shadow: 0 2px 7px 1px rgba(0,0,0,0.35);
     -webkit-user-select: none;
 }
@@ -211,7 +211,7 @@
     width: 450px;
     height: 60px;
     float: left;
-    background-color: rgb(240,240,240);
+    background-color: var(--lv-field, rgb(240,240,240));
 }
 
 #en-markup-alert-container .cell-3 button {
@@ -229,8 +229,16 @@
     width: 110px;
     height: 36px;
 }
-</style></head>
+</style><link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
+</head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
   <h1>Калькулятор температуры NTC делителя</h1>
     <div>Схема узла измерения температуры АКБ в плате питания УМ-40 SMART СКЗИ R0.11A. Описанный ниже узел измерения температуры питается источника питания Vref, всторенного в CSA315PATSSOP16 (вывод 12). Происходит формирование напряжения на делителе, образованном резистором верхнего плеча R3 и нижним плечом из NTC MF52A103J3950 и дополнительным резистором R20. Сравнение сформированного напряжения осуществляется на 2 компараторах в CSA315PATSSOP16 (выводы 4 и 5). Для коррекции опорных напряжений сравнения компараторов используется выводы 3 и 6 смещения внутренних делителей, соответственно, выше и ниже, вверх и вниз по напряжению. За это отвечают резисторы R17 (выход CMP1), устанавливающий нижний по температуре порог срабатывания и R90 (выход CMP2), устанавливающий верхний по температуре порог срабатывания. Таким образом, осуществляется изменение порога срабатывания каждого компаратора. Резистор R20 введен для повышения устойчивости при низких температурах, где сопротивление NTC очень высоко.
 	</div>
@@ -360,4 +368,5 @@ const chart = new Chart(ctx, {
 </script>
 
 
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body></html>

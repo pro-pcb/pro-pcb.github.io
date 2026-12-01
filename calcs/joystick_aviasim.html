@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -9,16 +9,24 @@
     label{display:block;margin-top:8px}
     input[type=number]{width:140px}
     .row{display:flex;gap:12px;align-items:center}
-    .card{border:1px solid #e0e0e0;border-radius:8px;padding:12px;margin-top:12px}
+    .card{border:1px solid var(--lv-border, #e0e0e0);border-radius:8px;padding:12px;margin-top:12px}
     canvas{border:1px solid #ddd;margin-top:12px}
-    .small{font-size:0.9em;color:#555}
+    .small{font-size:0.9em;color:var(--lv-muted, #555)}
     .out{margin-top:12px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     button{margin-top:8px;padding:8px 12px}
-    footer{margin-top:12px;font-size:0.85em;color:#444}
+    footer{margin-top:12px;font-size:0.85em;color:var(--lv-ink, #444)}
   </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
   <h1>Калькулятор рычагов джойстика авиасимулятора</h1>
   <p class="small">Исходные данные: длина рычага, усилие на ручку при отклонении на 5 см (используется только основная пружина) и усилие на ручку при отклонении на 10 см (используется основная + дополнительная пружина), а также усилие сжатия (моменты) пружин (кг·см). Максимальное отклонение разумно ограничить значением 12,5 см, то есть ход ручки с влева вправо максимум 25 см, дальше мешают колени. Используется стандартная пружина сжатия 14,3 кгс/см 2,0-16-22,7-4-6 покрытие цинк,  p/n 1086-0808 ГОСТ18793-80, арт. ОЗОН 1878157483</p>
 
@@ -198,5 +206,6 @@ function compute() {
 document.getElementById('calc').addEventListener('click', compute);
 compute();
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

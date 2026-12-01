@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,8 +11,8 @@
             max-width: 1000px;
             margin: 0 auto;
             padding: 20px;
-            background-color: #f5f7ff;
-            color: #333;
+            background-color: var(--lv-bg, #f5f7ff);
+            color: var(--lv-ink, #333);
         }
         .container {
             display: flex;
@@ -22,10 +22,10 @@
         .calculator {
             flex: 1;
             min-width: 300px;
-            border: 1px solid #ccc;
+            border: 1px solid var(--lv-border, #ccc);
             padding: 20px;
             border-radius: 10px;
-            background-color: white;
+            background-color: var(--lv-card, white);
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         }
         .chart-container {
@@ -38,7 +38,7 @@
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         }
         h2 {
-            color: #2c3e50;
+            color: var(--lv-ink, #2c3e50);
             margin-top: 0;
         }
         .input-group {
@@ -52,13 +52,13 @@
         input, select {
             width: 100%;
             padding: 10px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--lv-border, #ddd);
             border-radius: 5px;
             box-sizing: border-box;
         }
         button {
-            background-color: #3498db;
-            color: white;
+            background-color: var(--lv-action, #3498db);
+            color: var(--lv-on-action, white);
             padding: 12px 20px;
             border: none;
             border-radius: 5px;
@@ -68,22 +68,22 @@
             transition: background-color 0.3s;
         }
         button:hover {
-            background-color: #2980b9;
+            background-color: var(--lv-action, #2980b9);
         }
         .result {
             margin-top: 20px;
             padding: 15px;
-            background-color: #e7f3fe;
-            border-left: 6px solid #2196F3;
+            background-color: var(--lv-field, #e7f3fe);
+            border-left: 6px solid var(--lv-accent, #2196F3);
             border-radius: 5px;
         }
         .highlight {
-            color: #e74c3c;
+            color: var(--lv-danger, #e74c3c);
             font-weight: bold;
         }
         .reference {
             font-size: 0.9em;
-            color: #7f8c8d;
+            color: var(--lv-muted, #7f8c8d);
             margin-top: 20px;
         }
         .temperature-markers {
@@ -98,20 +98,28 @@
             font-weight: bold;
         }
         .marker-60 {
-            background-color: #2ecc71;
-            color: white;
+            background-color: var(--lv-action, #2ecc71);
+            color: var(--lv-on-action, white);
         }
         .marker-80 {
-            background-color: #f39c12;
-            color: white;
+            background-color: var(--lv-action, #f39c12);
+            color: var(--lv-on-action, white);
         }
         .marker-100 {
-            background-color: #e74c3c;
-            color: white;
+            background-color: var(--lv-action, #e74c3c);
+            color: var(--lv-on-action, white);
         }
     </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
     <h1>Калькулятор площади радиатора охлаждения</h1>
     
     <div class="container">
@@ -330,5 +338,6 @@
             myChart.update();
         }
     </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

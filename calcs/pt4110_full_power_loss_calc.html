@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
 <meta charset="UTF-8">
 <title>PT4110 Расширенный калькулятор</title>
@@ -10,12 +10,24 @@ body { font-family: Arial; margin: 20px; max-width: 1200px; }
 label { font-size: 13px; }
 input, select { width: 100%; padding: 6px; }
 .plots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 680px) {
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plots { grid-template-columns: minmax(0, 1fr); }
+}
 .full { grid-column: 1/-1; }
 button { padding: 8px 12px; }
-.pre { background:#f7f7f7; padding:8px; border-radius:6px; }
+.pre { background:var(--lv-field, #f7f7f7); padding:8px; border-radius:6px; }
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <h2>LED драйвер PT4110. Расширенный калькулятор — полные тепловые потери</h2>
 <div class="controls">
   <div><label>VIN (V)</label><input id="vin" type="number" value="3.3" step="0.1" min="2.7" max="5.5"></div>
@@ -223,5 +235,6 @@ function updateAll(){
 
 updateAll();
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

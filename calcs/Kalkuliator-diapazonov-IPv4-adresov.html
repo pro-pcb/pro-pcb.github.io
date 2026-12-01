@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,7 +30,7 @@
   h1{
     font-size:1.5rem;
     margin:0 0 4px;
-    color:#fff;
+    color:var(--lv-on-action, #fff);
   }
   .subtitle{
     color:var(--muted);
@@ -94,7 +94,7 @@
   .badge.A{background:rgba(79,209,197,.15); color:var(--accent);}
   .badge.B{background:rgba(99,179,237,.15); color:var(--accent2);}
   .badge.C{background:rgba(236,201,75,.15); color:var(--warn);}
-  .badge.D{background:rgba(159,122,234,.15); color:#b794f4;}
+  .badge.D{background:rgba(159,122,234,.15); color:var(--lv-accent, #b794f4);}
   .badge.E{background:rgba(245,101,101,.15); color:var(--err);}
 
   .grid{
@@ -160,7 +160,7 @@
     background:linear-gradient(135deg,var(--accent2),var(--accent));
     border:none;
     border-radius:9px;
-    color:#0b1220;
+    color:var(--lv-ink, #0b1220);
     font-weight:700;
     font-size:.95rem;
     cursor:pointer;
@@ -180,7 +180,7 @@
   .result.error{
     border-color:var(--err);
     background:rgba(245,101,101,.08);
-    color:#feb2b2;
+    color:var(--lv-danger, #feb2b2);
   }
   .result-grid{
     display:grid;
@@ -198,7 +198,7 @@
     font-family:'Consolas','Courier New',monospace;
     font-size:.98rem;
     font-weight:600;
-    color:#fff;
+    color:var(--lv-on-action, #fff);
     word-break:break-word;
   }
   .result-item .v.accent{ color:var(--accent); }
@@ -241,8 +241,16 @@
     border-radius:5px;
   }
 </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
 <div class="wrap">
   <h1>Калькулятор диапазонов IPv4-адресов</h1>
   <p class="subtitle">Классы A / B / C / D / E, пересчёт «маска ⇄ диапазон» и разбивка произвольного диапазона на блоки CIDR</p>
@@ -632,5 +640,6 @@ window.addEventListener('DOMContentLoaded', () => {
   calcRangeToMask();
 });
 </script>
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>

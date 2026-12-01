@@ -1,35 +1,43 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-lv-tool="calculator">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>JWQM93905 — DC-DC калькулятор</title>
   <style>
-    body{font-family:Inter,Segoe UI,Arial;margin:18px;background:#f6f8fa;color:#0b1226}
-    .card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06);max-width:1200px;margin:12px auto}
+    body{font-family:Inter,Segoe UI,Arial;margin:18px;background:var(--lv-bg, #f6f8fa);color:var(--lv-ink, #0b1226)}
+    .card{background:var(--lv-card, #fff);border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06);max-width:1200px;margin:12px auto}
     h1{font-size:20px;margin:0 0 8px}
     label{display:block;font-size:13px;margin:8px 0 4px}
-    input,select,button{width:100%;padding:8px;border:1px solid #d6dbe6;border-radius:6px}
+    input,select,button{width:100%;padding:8px;border:1px solid var(--lv-border, #d6dbe6);border-radius:6px}
     .row{display:flex;gap:12px}
     .col{flex:1}
-    .action-btn{width:auto;background:#0b75ff;color:white;padding:10px 14px;border-radius:8px;border:none;margin-top:12px;cursor:pointer}
+    .action-btn{width:auto;background:var(--lv-action, #0b75ff);color:var(--lv-on-action, white);padding:10px 14px;border-radius:8px;border:none;margin-top:12px;cursor:pointer}
     .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
-    .panel{background:#fbfdff;border:1px solid #e6eef8;padding:12px;border-radius:8px}
-    .worst{color:#bf1e2e;font-weight:bold}
+    .panel{background:var(--lv-card, #fbfdff);border:1px solid var(--lv-border, #e6eef8);padding:12px;border-radius:8px}
+    .worst{color:var(--lv-danger, #bf1e2e);font-weight:bold}
     table{width:100%;border-collapse:collapse}
-    td,th{padding:6px;border-bottom:1px solid #eef3fb;text-align:left}
+    td,th{padding:6px;border-bottom:1px solid var(--lv-border, #eef3fb);text-align:left}
     canvas{max-width:100%;background:#fff;border:1px solid #e6eef8;border-radius:6px}
     #status{margin-top:12px;padding:8px;border-radius:6px;font-size:13px;white-space:pre-wrap}
-    #status.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
-    #status.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+    #status.ok{background:var(--lv-field, #ecfdf5);color:var(--lv-ink, #065f46);border:1px solid var(--lv-border, #a7f3d0)}
+    #status.err{background:var(--lv-card, #fef2f2);color:var(--lv-danger, #991b1b);border:1px solid var(--lv-border, #fecaca)}
     table.vinTable{font-size:13px;margin-top:12px}
-    table.vinTable th{background:#f1f5f9}
+    table.vinTable th{background:var(--lv-field, #f1f5f9)}
     .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
     .chart-box{text-align:center}
     .chart-box h4{margin:6px 0;font-size:14px;color:#374151}
   </style>
+<link rel="stylesheet" href="../assets/donate.css" data-lv-shell>
+<link rel="stylesheet" href="lv-calculator.css" data-lv-shell>
+<script defer src="lv-calculator.js" data-lv-shell></script>
+<script defer src="../assets/donate.js" data-lv-shell></script>
 </head>
 <body>
+<nav class="lv-calc-bar" data-lv-shell>
+  <a href="../calcs.html">К каталогу калькуляторов</a>
+  <button type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
+</nav>
   <div class="card">
     <h1>JWQM93905 — DC-DC калькулятор</h1>
 
@@ -204,5 +212,6 @@
 	 background-position: center;
 	 background-repeat: no-repeat;
 	}
+<footer class="lv-calc-support" data-lv-shell><lv-donate id="support"></lv-donate></footer>
 </body>
 </html>
