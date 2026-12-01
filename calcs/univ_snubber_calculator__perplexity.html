@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>RC Snubber Lab — калькулятор снабберной цепи</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --panel: #ffffff;
+    --panel2: #f8fafc;
+    --line: #d7e0eb;
+    --text: #172033;
+    --muted: #617087;
+    --accent: #0969da;
+    --accent2: #0c8a58;
+    --warn: #a35a00;
+    --warn-bg: #fff5df;
+    --bad: #b42318;
+    --bad-bg: #fff0ef;
+    --good: #087443;
+    --good-bg: #eaf8ef;
+    --shadow: 0 10px 28px rgba(18, 38, 63, .08);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #0f1620;
+    --line: #30363d;
+    --text: #e6edf3;
+    --muted: #9aa9bb;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --warn: #f2b94b;
+    --warn-bg: #33280d;
+    --bad: #ff7b72;
+    --bad-bg: #3b1719;
+    --good: #56d364;
+    --good-bg: #102d1d;
+    --shadow: 0 10px 28px rgba(0, 0, 0, .25);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.46 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .topbar {
+    width: min(1420px, calc(100% - 28px));
+    margin: auto;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    background: linear-gradient(135deg, #0969da, #0c8a58);
+    box-shadow: 0 8px 18px rgba(9, 105, 218, .28);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(18px, 2.3vw, 25px);
+    letter-spacing: -.02em;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 1px;
+  }
+
+  main {
+    width: min(1420px, calc(100% - 28px));
+    margin: 22px auto 42px;
+  }
+
+  .toolbar, .tabs, .actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  button, select, input {
+    font: inherit;
+  }
+
+  button {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    border-radius: 9px;
+    min-height: 36px;
+    padding: 8px 12px;
+    transition: .16s ease;
+  }
+
+  button:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  button.primary {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  button.danger {
+    color: var(--bad);
+  }
+
+  .tabs {
+    margin: 0 0 18px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+
+  .tab {
+    color: var(--muted);
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .tab.active {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(310px, .92fr) minmax(420px, 1.35fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .stack {
+    display: grid;
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2, .card h3 {
+    margin: 0 0 12px;
+    letter-spacing: -.015em;
+  }
+
+  .card h2 { font-size: 18px; }
+  .card h3 { font-size: 15px; }
+
+  .hint, .small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .form-grid.one { grid-template-columns: 1fr; }
+
+  label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 650;
+    margin-bottom: 5px;
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px;
+    gap: 7px;
+  }
+
+  input, select {
+    width: 100%;
+    min-height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel2);
+    color: var(--text);
+    padding: 7px 9px;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  .separator {
+    height: 1px;
+    margin: 16px 0;
+    background: var(--line);
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .metric {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px;
+    background: var(--panel2);
+  }
+
+  .metric .name {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .metric .value {
+    margin-top: 4px;
+    font-size: 18px;
+    font-weight: 760;
+    overflow-wrap: anywhere;
+  }
+
+  .metric .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .notice {
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: 13px;
+    border: 1px solid transparent;
+  }
+
+  .notice.good {
+    color: var(--good);
+    background: var(--good-bg);
+    border-color: color-mix(in srgb, var(--good) 30%, transparent);
+  }
+
+  .notice.warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+    border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  }
+
+  .notice.bad {
+    color: var(--bad);
+    background: var(--bad-bg);
+    border-color: color-mix(in srgb, var(--bad) 30%, transparent);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 9px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  th {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .035em;
+  }
+
+  tr:last-child td { border-bottom: 0; }
+  tr.best { background: color-mix(in srgb, var(--accent2) 10%, transparent); }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+
+  .svg-wrap {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--panel2);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--text);
+  }
+
+  .svg-label {
+    fill: var(--text);
+    font: 600 14px Inter, Arial, sans-serif;
+  }
+
+  .svg-small {
+    fill: var(--muted);
+    font: 12px Inter, Arial, sans-serif;
+  }
+
+  .svg-wire {
+    stroke: var(--text);
+    stroke-width: 2.1;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .svg-accent {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .svg-good {
+    stroke: var(--accent2);
+    stroke-width: 2.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .svg-box {
+    fill: var(--panel);
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+
+  .switchline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0;
+  }
+
+  .checkrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .checkrow input {
+    width: auto;
+    min-height: auto;
+    accent-color: var(--accent);
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 18px;
+    padding: 0 4px;
+  }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 620px) {
+    .topbar { min-height: 62px; }
+    .subtitle { display: none; }
+    .form-grid, .metrics { grid-template-columns: 1fr; }
+    .field { grid-template-columns: minmax(0, 1fr) 80px; }
+    .card { padding: 14px; }
+    main, .topbar { width: min(100% - 18px, 1420px); }
+    .toolbar { justify-content: flex-end; }
+  }
+
+  @media print {
+    header, .tabs, .actions, .toolbar, button { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .tab-panel { display: block !important; margin-bottom: 20px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">RC</div>
+      <div>
+        <h1>RC Snubber Lab</h1>
+        <div class="subtitle">Buck · Flyback · вторичный выпрямительный диод</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="themeBtn" type="button" title="Переключить светлую/тёмную тему">◐ Тёмная тема</button>
+      <button id="exportJsonBtn" type="button">Экспорт JSON</button>
+      <button id="exportCsvBtn" type="button">Экспорт CSV</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="initial">1. Первичное измерение</button>
+    <button class="tab" data-tab="iteration">2. Проверка RC</button>
+    <button class="tab" data-tab="guide">Схема и методика</button>
+  </div>
+
+  <section id="initial" class="tab-panel active">
+    <div class="grid">
+      <div class="stack">
+        <article class="card">
+          <h2>Исходные данные</h2>
+          <p class="hint">Подключите известную ёмкость прямо в точке будущего снаббера. Сначала измерьте звон без неё, затем — с ней.</p>
+
+          <div class="form-grid one">
+            <div>
+              <label for="topology">Режим измерения</label>
+              <select id="topology">
+                <option value="buck">DC/DC Buck — SW-узел</option>
+                <option value="flyback">Flyback — RC параллельно MOSFET</option>
+                <option value="diode">Вторичная цепь — RC параллельно диоду</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="separator"></div>
+
+          <div class="form-grid">
+            <div>
+              <label for="f0">Частота звона без Ctest, f0</label>
+              <div class="field">
+                <input id="f0" type="number" min="0.001" step="any" value="100">
+                <select id="f0unit">
+                  <option value="1e3">кГц</option>
+                  <option value="1e6" selected>МГц</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="ctest">Добавочная ёмкость, Ctest</label>
+              <div class="field">
+                <input id="ctest" type="number" min="0.001" step="any" value="1000">
+                <select id="ctestunit">
+                  <option value="1e-12" selected>пФ</option>
+                  <option value="1e-9">нФ</option>
+                  <option value="1e-6">мкФ</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="f1">Частота звона с Ctest, f1</label>
+              <div class="field">
+                <input id="f1" type="number" min="0.001" step="any" value="50">
+                <select id="f1unit">
+                  <option value="1e3">кГц</option>
+                  <option value="1e6" selected>МГц</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="kc">Множитель Csnub / Cp</label>
+              <div class="field">
+                <input id="kc" type="number" min="1" max="20" step="0.1" value="3">
+                <select id="seriesC">
+                  <option value="E12" selected>C: E12</option>
+                  <option value="E24">C: E24</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="vsw">Напряжение на RC, Vsw</label>
+              <div class="field">
+                <input id="vsw" type="number" min="0" step="any" value="24">
+                <select disabled><option selected>В</option></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="fsw">Частота переключения, fsw</label>
+              <div class="field">
+                <input id="fsw" type="number" min="0" step="any" value="500">
+                <select id="fswunit">
+                  <option value="1e3" selected>кГц</option>
+                  <option value="1e6">МГц</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="seriesR">Ряд резисторов</label>
+              <select id="seriesR">
+                <option value="E24" selected>E24</option>
+                <option value="E12">E12</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="rtest">Тестовый резистор Rtest</label>
+              <div class="field">
+                <input id="rtest" type="number" min="0" step="any" value="10">
+                <select disabled><option selected>Ом</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkrow">
+            <input id="useRtest" type="checkbox">
+            <label for="useRtest" style="margin:0;color:var(--text);font-size:13px;font-weight:500">
+              В тестовой осциллограмме Ctest включён последовательно с Rtest
+            </label>
+          </div>
+
+          <div class="actions" style="margin-top:16px">
+            <button id="calcBtn" class="primary" type="button">Рассчитать снаббер</button>
+            <button id="resetBtn" type="button">Сбросить</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Качество измерения</h2>
+          <div id="measurementNotice" class="notice warn">Введите данные и нажмите «Рассчитать снаббер».</div>
+          <p class="hint" style="margin-bottom:0">
+            Для высокочастотного звона используйте короткую пружинку земли щупа, коаксиальный адаптер или дифференциальный щуп. Длинный провод «земли» щупа создаёт собственную индуктивность и может показать несуществующий резонанс.
+          </p>
+        </article>
+      </div>
+
+      <div class="stack">
+        <article class="card">
+          <div class="switchline">
+            <div>
+              <h2 style="margin-bottom:3px">Эквивалент паразитного контура</h2>
+              <div class="hint">Оценка из смещения частоты резонанса</div>
+            </div>
+            <span id="topologyBadge" class="badge">DC/DC Buck</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="name">Коэффициент m</div>
+              <div id="mVal" class="value">—</div>
+              <div class="sub">f0 / f1</div>
+            </div>
+            <div class="metric">
+              <div class="name">Паразитная Cp</div>
+              <div id="cpVal" class="value">—</div>
+              <div class="sub">ёмкость звенящего контура</div>
+            </div>
+            <div class="metric">
+              <div class="name">Паразитная Lp</div>
+              <div id="lpVal" class="value">—</div>
+              <div class="sub">индуктивность петли</div>
+            </div>
+            <div class="metric">
+              <div class="name">Z0 = √(Lp/Cp)</div>
+              <div id="z0Val" class="value">—</div>
+              <div class="sub">характеристический импеданс</div>
+            </div>
+            <div class="metric">
+              <div class="name">Ctest / Cp</div>
+              <div id="ratioVal" class="value">—</div>
+              <div class="sub">проверка пригодности Ctest</div>
+            </div>
+            <div class="metric">
+              <div class="name">Сдвиг f</div>
+              <div id="shiftVal" class="value">—</div>
+              <div class="sub">1 − f1 / f0</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Рекомендуемый RC-снаббер</h2>
+          <div class="metrics">
+            <div class="metric">
+              <div class="name">Csnub расчётный</div>
+              <div id="csRawVal" class="value">—</div>
+              <div class="sub">kc × Cp</div>
+            </div>
+            <div class="metric">
+              <div class="name">Csnub E-ряд</div>
+              <div id="csStdVal" class="value">—</div>
+              <div class="sub">ближайший стандартный</div>
+            </div>
+            <div class="metric">
+              <div class="name">Rsnub расчётный</div>
+              <div id="rsRawVal" class="value">—</div>
+              <div class="sub">R ≈ Z0</div>
+            </div>
+            <div class="metric">
+              <div class="name">Rsnub E-ряд</div>
+              <div id="rsStdVal" class="value">—</div>
+              <div class="sub">ближайший стандартный</div>
+            </div>
+            <div class="metric">
+              <div class="name">R для Csnom</div>
+              <div id="rsCsVal" class="value">—</div>
+              <div class="sub">√(Lp / Csnub)</div>
+            </div>
+            <div class="metric">
+              <div class="name">Потери R, оценка</div>
+              <div id="pLossVal" class="value">—</div>
+              <div class="sub">0.5 × Csnub × V² × fsw</div>
+            </div>
+          </div>
+
+          <div id="snubberNotice" class="notice good">
+            Стартовый номинал будет показан после расчёта.
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Кандидаты для лабораторного подбора</h2>
+          <p class="hint">Начните со строки «Старт». Затем меняйте только один параметр за раз, сохраняя одинаковые условия измерения.</p>
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Вариант</th>
+                  <th>Csnub</th>
+                  <th>Rsnub</th>
+                  <th>Оценка P(R)</th>
+                  <th>Назначение</th>
+                </tr>
+              </thead>
+              <tbody id="candidateTable">
+                <tr><td colspan="5" class="hint">Нет результата расчёта.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="iteration" class="tab-panel">
+    <div class="grid">
+      <div class="stack">
+        <article class="card">
+          <h2>Результат установки RC</h2>
+          <p class="hint">Снимите осциллограмму с установленной последовательной RC-цепью, подключённой в той же точке, где проводилось исходное измерение.</p>
+
+          <div class="form-grid">
+            <div>
+              <label for="iterC">Установленная Csnub</label>
+              <div class="field">
+                <input id="iterC" type="number" min="0.001" step="any">
+                <select id="iterCunit">
+                  <option value="1e-12">пФ</option>
+                  <option value="1e-9" selected>нФ</option>
+                  <option value="1e-6">мкФ</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="iterR">Установленный Rsnub</label>
+              <div class="field">
+                <input id="iterR" type="number" min="0.001" step="any">
+                <select disabled><option selected>Ом</option></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="peakBefore">Выброс до RC</label>
+              <div class="field">
+                <input id="peakBefore" type="number" min="0" step="any">
+                <select disabled><option selected>В</option></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="peakAfter">Выброс после RC</label>
+              <div class="field">
+                <input id="peakAfter" type="number" min="0" step="any">
+                <select disabled><option selected>В</option></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="ringBefore">Длительность звона до RC</label>
+              <div class="field">
+                <input id="ringBefore" type="number" min="0" step="any">
+                <select id="ringBeforeUnit">
+                  <option value="1e-9" selected>нс</option>
+                  <option value="1e-6">мкс</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="ringAfter">Длительность звона после RC</label>
+              <div class="field">
+                <input id="ringAfter" type="number" min="0" step="any">
+                <select id="ringAfterUnit">
+                  <option value="1e-9" selected>нс</option>
+                  <option value="1e-6">мкс</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="cyclesBefore">Видимых периодов до RC</label>
+              <div class="field">
+                <input id="cyclesBefore" type="number" min="0" step="any">
+                <select disabled><option selected>шт.</option></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="cyclesAfter">Видимых периодов после RC</label>
+              <div class="field">
+                <input id="cyclesAfter" type="number" min="0" step="any">
+                <select disabled><option selected>шт.</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions" style="margin-top:16px">
+            <button id="iterateBtn" class="primary" type="button">Оценить результат</button>
+            <button id="copyToIterationBtn" type="button">Подставить расчётные номиналы</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Практический критерий</h2>
+          <p class="hint" style="margin-bottom:0">
+            Цель — не идеально прямоугольный фронт, а приемлемый пиковый выброс, быстрое затухание и умеренный нагрев резистора. Небольшой остаточный звон обычно допустим, если не нарушаются абсолютные максимумы ключа/диода, EMI и тепловой режим.
+          </p>
+        </article>
+      </div>
+
+      <div class="stack">
+        <article class="card">
+          <h2>Оценка эффективности</h2>
+          <div class="metrics">
+            <div class="metric">
+              <div class="name">Снижение пика</div>
+              <div id="peakReductionVal" class="value">—</div>
+              <div class="sub">по введённым Vpeak</div>
+            </div>
+            <div class="metric">
+              <div class="name">Сокращение звона</div>
+              <div id="ringReductionVal" class="value">—</div>
+              <div class="sub">по длительности</div>
+            </div>
+            <div class="metric">
+              <div class="name">Снижение периодов</div>
+              <div id="cyclesReductionVal" class="value">—</div>
+              <div class="sub">по числу колебаний</div>
+            </div>
+            <div class="metric">
+              <div class="name">C / Cp</div>
+              <div id="iterCRatioVal" class="value">—</div>
+              <div class="sub">фактически установленное</div>
+            </div>
+            <div class="metric">
+              <div class="name">R / Z0</div>
+              <div id="iterRRatioVal" class="value">—</div>
+              <div class="sub">фактически установленное</div>
+            </div>
+            <div class="metric">
+              <div class="name">P(R), оценка</div>
+              <div id="iterPLossVal" class="value">—</div>
+              <div class="sub">по C, Vsw и fsw</div>
+            </div>
+          </div>
+          <div id="iterationNotice" class="notice warn">Введите результаты проверки и нажмите «Оценить результат».</div>
+        </article>
+
+        <article class="card">
+          <h2>Следующий шаг</h2>
+          <div id="nextStep" class="hint">
+            После первичного расчёта здесь появятся рекомендации по корректировке номиналов.
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="guide" class="tab-panel">
+    <div class="grid">
+      <div class="stack">
+        <article class="card">
+          <h2>Точка подключения</h2>
+          <p id="topologyText" class="hint">Выберите режим на вкладке первичного измерения.</p>
+
+          <div class="svg-wrap">
+            <svg id="schematicSvg" viewBox="0 0 760 390" aria-label="Схема подключения снаббера">
+              <rect x="0" y="0" width="760" height="390" fill="transparent"></rect>
+              <text x="380" y="195" text-anchor="middle" class="svg-label">Выберите режим измерения</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Последовательность опыта</h2>
+          <ol style="margin:0;padding-left:19px">
+            <li>Измерьте начальную частоту звона \(f_0\) без добавочной ёмкости.</li>
+            <li>Установите Ctest непосредственно на место будущей RC-цепи и измерьте \(f_1\).</li>
+            <li>Рассчитайте \(C_p\), \(L_p\), стартовые \(C_{snub}\) и \(R_{snub}\).</li>
+            <li>Установите последовательные Csnub + Rsnub с минимальной площадью петли.</li>
+            <li>Снимите осциллограмму повторно и внесите данные в «Проверка RC».</li>
+          </ol>
+        </article>
+      </div>
+
+      <div class="stack">
+        <article class="card">
+          <h2>Используемые формулы</h2>
+          <div class="mono small" style="line-height:1.8;white-space:pre-wrap">
+m = f0 / f1
+
+Cp = Ctest / (m² − 1)
+
+Lp = 1 / ((2πf0)² × Cp)
+
+Z0 = √(Lp / Cp)
+
+Csnub,start = kc × Cp
+(обычно kc = 3; практически 2…10)
+
+Rsnub,start ≈ Z0
+
+P(R),est ≈ 0.5 × Csnub × Vsw² × fsw
+          </div>
+          <div class="notice warn">
+            Оценка мощности — ориентировочная. Для flyback, сложных форм напряжения и неполного заряда Csnub фактическое значение может заметно отличаться.
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Ограничения метода</h2>
+          <ul style="margin:0;padding-left:18px">
+            <li>Метод описывает доминирующий резонансный контур, а не все паразитные моды платы.</li>
+            <li>Для корректности \(f_1\) должна быть ниже \(f_0\); предпочтителен сдвиг не менее 30–50%.</li>
+            <li>Ctest желательно применять C0G/NP0 и учитывать её монтажную индуктивность.</li>
+            <li>RCD-клампер flyback — другая задача; этот режим рассчитывает именно последовательный RC-демпфер.</li>
+            <li>Окончательное решение принимают по осциллограмме, пику напряжения, EMI, температуре и КПД.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Инструмент предназначен для стартовой настройки RC-демпфера по измеренному звону. Проверяйте абсолютные максимумы MOSFET/диода, рассеиваемую мощность и температурный запас компонентов на реальном устройстве.
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
+  const E24 = [10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91];
+
+  const state = {
+    cp: null,
+    lp: null,
+    z0: null,
+    csRaw: null,
+    csStd: null,
+    rsRaw: null,
+    rsStd: null,
+    rsForCs: null,
+    pLoss: null,
+    lastCalc: null
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function num(id) {
+    const v = parseFloat($(id).value);
+    return Number.isFinite(v) ? v : NaN;
+  }
+
+  function valSI(inputId, unitId) {
+    return num(inputId) * parseFloat($(unitId).value);
+  }
+
+  function fmt(n, digits = 3) {
+    if (!Number.isFinite(n)) return "—";
+    const abs = Math.abs(n);
+    if (abs >= 1000 || (abs > 0 && abs < 0.01)) return n.toExponential(Math.max(1, digits - 1));
+    return Number(n.toPrecision(digits)).toString();
+  }
+
+  function eng(value, unit) {
+    if (!Number.isFinite(value)) return "—";
+    const p = [
+      {f: 1e9, s: "Г"},
+      {f: 1e6, s: "М"},
+      {f: 1e3, s: "к"},
+      {f: 1, s: ""},
+      {f: 1e-3, s: "м"},
+      {f: 1e-6, s: "мк"},
+      {f: 1e-9, s: "н"},
+      {f: 1e-12, s: "п"},
+      {f: 1e-15, s: "ф"}
+    ];
+    const a = Math.abs(value);
+    const item = p.find(x => a >= x.f) || p[p.length - 1];
+    return `${fmt(value / item.f)} ${item.s}${unit}`;
+  }
+
+  function engCap(value) {
+    if (!Number.isFinite(value)) return "—";
+    if (Math.abs(value) >= 1e-6) return `${fmt(value / 1e-6)} мкФ`;
+    if (Math.abs(value) >= 1e-9) return `${fmt(value / 1e-9)} нФ`;
+    return `${fmt(value / 1e-12)} пФ`;
+  }
+
+  function engInd(value) {
+    if (!Number.isFinite(value)) return "—";
+    if (Math.abs(value) >= 1e-3) return `${fmt(value / 1e-3)} мГн`;
+    if (Math.abs(value) >= 1e-6) return `${fmt(value / 1e-6)} мкГн`;
+    return `${fmt(value / 1e-9)} нГн`;
+  }
+
+  function engFreq(value) {
+    if (!Number.isFinite(value)) return "—";
+    if (Math.abs(value) >= 1e6) return `${fmt(value / 1e6)} МГц`;
+    if (Math.abs(value) >= 1e3) return `${fmt(value / 1e3)} кГц`;
+    return `${fmt(value)} Гц`;
+  }
+
+  function engPower(value) {
+    if (!Number.isFinite(value)) return "—";
+    if (Math.abs(value) >= 1) return `${fmt(value)} Вт`;
+    if (Math.abs(value) >= 1e-3) return `${fmt(value / 1e-3)} мВт`;
+    return `${fmt(value / 1e-6)} мкВт`;
+  }
+
+  function nearestSeries(value, seriesName) {
+    if (!Number.isFinite(value) || value <= 0) return NaN;
+    const series = seriesName === "E12" ? E12 : E24;
+    const decade = Math.floor(Math.log10(value));
+    let best = NaN;
+    let err = Infinity;
+
+    for (let d = decade - 2; d <= decade + 2; d++) {
+      for (const b of series) {
+        const candidate = b * Math.pow(10, d - 1);
+        const e = Math.abs(Math.log(candidate / value));
+        if (e < err) {
+          err = e;
+          best = candidate;
+        }
+      }
+    }
+    return best;
+  }
+
+  function setText(id, text) {
+    $(id).textContent = text;
+  }
+
+  function topologyInfo() {
+    const v = $("topology").value;
+    const map = {
+      buck: {
+        badge: "DC/DC Buck",
+        text: "Последовательную цепь Csnub–Rsnub подключают между SW-узлом и PGND. Размещайте оба компонента у MOSFET/диода и силовой земли, а не рядом с контроллером.",
+        schematic: drawBuck
+      },
+      flyback: {
+        badge: "Flyback RC",
+        text: "Этот режим предназначен для последовательного RC-демпфера параллельно первичному MOSFET: между drain и source/первичной землёй. Это не расчёт RCD-клампера.",
+        schematic: drawFlyback
+      },
+      diode: {
+        badge: "Вторичный диод",
+        text: "Последовательную цепь Csnub–Rsnub подключают непосредственно анод–катод выпрямительного диода. Сократите петлю «диод—RC—диод» до минимума.",
+        schematic: drawDiode
+      }
+    };
+    return map[v];
+  }
+
+  function updateTopologyUI() {
+    const t = topologyInfo();
+    setText("topologyBadge", t.badge);
+    setText("topologyText", t.text);
+    t.schematic();
+  }
+
+  function svgBase(title) {
+    return `
+      <rect x="0" y="0" width="760" height="390" fill="transparent"/>
+      <text x="30" y="32" class="svg-label">${title}</text>
+      <text x="30" y="55" class="svg-small">Красным/синим контуром показано место последовательной цепи Csnub + Rsnub</text>
+    `;
+  }
+
+  function drawBuck() {
+    $("schematicSvg").innerHTML = svgBase("Buck: RC между SW и PGND") + `
+      <path class="svg-wire" d="M95 270 H665"/>
+      <path class="svg-wire" d="M150 270 V140 H265"/>
+      <rect class="svg-box" x="265" y="110" width="120" height="60" rx="8"/>
+      <text x="325" y="137" text-anchor="middle" class="svg-label">HS MOSFET</text>
+      <text x="325" y="156" text-anchor="middle" class="svg-small">VIN → SW</text>
+      <path class="svg-wire" d="M385 140 H450 V208"/>
+      <circle cx="450" cy="208" r="5" fill="var(--accent)"/>
+      <text x="460" y="198" class="svg-label">SW</text>
+      <path class="svg-wire" d="M450 208 H575"/>
+      <path class="svg-wire" d="M575 208 L610 180 L640 208 L610 236 Z"/>
+      <text x="610" y="165" text-anchor="middle" class="svg-small">L / нагрузка</text>
+
+      <path class="svg-wire" d="M450 208 V270"/>
+      <rect class="svg-box" x="265" y="205" width="120" height="60" rx="8"/>
+      <text x="325" y="231" text-anchor="middle" class="svg-label">LS MOSFET</text>
+      <text x="325" y="250" text-anchor="middle" class="svg-small">или диод</text>
+      <path class="svg-wire" d="M385 235 H450"/>
+
+      <path class="svg-accent" d="M450 208 V95 H520"/>
+      <line class="svg-accent" x1="520" y1="78" x2="520" y2="112"/>
+      <line class="svg-accent" x1="536" y1="78" x2="536" y2="112"/>
+      <path class="svg-accent" d="M536 95 H565"/>
+      <path class="svg-accent" d="M565 95 l8 -12 l10 24 l10 -24 l10 24 l10 -24 l10 12"/>
+      <path class="svg-accent" d="M613 95 H650 V270 H450"/>
+      <text x="528" y="70" text-anchor="middle" class="svg-small">Csnub</text>
+      <text x="590" y="70" text-anchor="middle" class="svg-small">Rsnub</text>
+      <text x="455" y="304" class="svg-small">PGND</text>
+
+      <path class="svg-good" d="M85 315 H665"/>
+      <path class="svg-good" d="M110 315 l10 10 l10 -10 l10 10 l10 -10"/>
+      <text x="164" y="320" class="svg-small">короткая земля щупа</text>
+    `;
+  }
+
+  function drawFlyback() {
+    $("schematicSvg").innerHTML = svgBase("Flyback: RC параллельно первичному MOSFET") + `
+      <path class="svg-wire" d="M95 275 H665"/>
+      <path class="svg-wire" d="M150 275 V130 H220"/>
+      <path class="svg-wire" d="M220 130 C260 95 300 165 340 130 C380 95 420 165 460 130"/>
+      <text x="320" y="105" text-anchor="middle" class="svg-label">Первичная обмотка</text>
+      <path class="svg-wire" d="M460 130 H515 V205"/>
+      <circle cx="515" cy="205" r="5" fill="var(--accent)"/>
+      <text x="525" y="195" class="svg-label">Drain</text>
+
+      <rect class="svg-box" x="455" y="215" width="120" height="54" rx="8"/>
+      <text x="515" y="239" text-anchor="middle" class="svg-label">MOSFET</text>
+      <text x="515" y="257" text-anchor="middle" class="svg-small">Drain → Source</text>
+      <path class="svg-wire" d="M515 205 V215"/>
+      <path class="svg-wire" d="M515 269 V275"/>
+
+      <path class="svg-accent" d="M515 205 V83 H565"/>
+      <line class="svg-accent" x1="565" y1="66" x2="565" y2="100"/>
+      <line class="svg-accent" x1="581" y1="66" x2="581" y2="100"/>
+      <path class="svg-accent" d="M581 83 H605"/>
+      <path class="svg-accent" d="M605 83 l8 -12 l10 24 l10 -24 l10 24 l10 -24 l10 12"/>
+      <path class="svg-accent" d="M653 83 V275 H515"/>
+      <text x="573" y="57" text-anchor="middle" class="svg-small">Csnub</text>
+      <text x="630" y="57" text-anchor="middle" class="svg-small">Rsnub</text>
+
+      <path class="svg-wire" d="M460 130 V180 H650"/>
+      <path class="svg-wire" d="M650 180 V130"/>
+      <text x="555" y="172" text-anchor="middle" class="svg-small">паразитная L рассеяния</text>
+      <text x="520" y="305" class="svg-small">Source / первичный GND</text>
+    `;
+  }
+
+  function drawDiode() {
+    $("schematicSvg").innerHTML = svgBase("Вторичный выпрямитель: RC параллельно диоду") + `
+      <path class="svg-wire" d="M90 250 H665"/>
+      <path class="svg-wire" d="M140 250 V130 H270"/>
+      <path class="svg-wire" d="M270 130 C310 95 350 165 390 130 C430 95 470 165 510 130"/>
+      <text x="390" y="104" text-anchor="middle" class="svg-label">Вторичная обмотка</text>
+      <path class="svg-wire" d="M510 130 H600 V250"/>
+
+      <path class="svg-wire" d="M330 250 V195 H390"/>
+      <path class="svg-wire" d="M390 175 L430 195 L390 215 Z"/>
+      <path class="svg-wire" d="M430 175 V215"/>
+      <path class="svg-wire" d="M430 195 H480 V250"/>
+      <text x="408" y="165" text-anchor="middle" class="svg-label">D</text>
+      <text x="408" y="233" text-anchor="middle" class="svg-small">выпрямительный диод</text>
+
+      <path class="svg-accent" d="M390 195 V82 H465"/>
+      <line class="svg-accent" x1="465" y1="65" x2="465" y2="99"/>
+      <line class="svg-accent" x1="481" y1="65" x2="481" y2="99"/>
+      <path class="svg-accent" d="M481 82 H510"/>
+      <path class="svg-accent" d="M510 82 l8 -12 l10 24 l10 -24 l10 24 l10 -24 l10 12"/>
+      <path class="svg-accent" d="M558 82 H600 V195 H430"/>
+      <text x="473" y="56" text-anchor="middle" class="svg-small">Csnub</text>
+      <text x="536" y="56" text-anchor="middle" class="svg-small">Rsnub</text>
+
+      <path class="svg-good" d="M105 300 H655"/>
+      <text x="110" y="326" class="svg-small">RC располагать прямо между анодом и катодом диода</text>
+    `;
+  }
+
+  function updateCalculation() {
+    const f0 = valSI("f0", "f0unit");
+    const f1 = valSI("f1", "f1unit");
+    const ctest = valSI("ctest", "ctestunit");
+    const kc = num("kc");
+    const vsw = num("vsw");
+    const fsw = valSI("fsw", "fswunit");
+    const seriesC = $("seriesC").value;
+    const seriesR = $("seriesR").value;
+
+    const notice = $("measurementNotice");
+    const sNotice = $("snubberNotice");
+
+    if (![f0, f1, ctest, kc].every(v => Number.isFinite(v) && v > 0)) {
+      notice.className = "notice bad";
+      notice.textContent = "Проверьте входные данные: f0, f1, Ctest и множитель kc должны быть положительными.";
+      return;
+    }
+
+    if (f1 >= f0) {
+      notice.className = "notice bad";
+      notice.textContent = "Некорректное измерение: f1 должна быть меньше f0. Проверьте точку подключения Ctest, единицы измерения и методику измерения.";
+      clearResults();
+      return;
+    }
+
+    const m = f0 / f1;
+    const denom = m * m - 1;
+    const cp = ctest / denom;
+    const lp = 1 / (Math.pow(2 * Math.PI * f0, 2) * cp);
+    const z0 = Math.sqrt(lp / cp);
+    const csRaw = kc * cp;
+    const csStd = nearestSeries(csRaw, seriesC);
+    const rsRaw = z0;
+    const rsStd = nearestSeries(rsRaw, seriesR);
+    const rsForCs = Math.sqrt(lp / csStd);
+    const rsForCsStd = nearestSeries(rsForCs, seriesR);
+    const pLoss = (Number.isFinite(vsw) && vsw >= 0 && Number.isFinite(fsw) && fsw >= 0)
+      ? 0.5 * csStd * vsw * vsw * fsw
+      : NaN;
+
+    state.cp = cp;
+    state.lp = lp;
+    state.z0 = z0;
+    state.csRaw = csRaw;
+    state.csStd = csStd;
+    state.rsRaw = rsRaw;
+    state.rsStd = rsStd;
+    state.rsForCs = rsForCs;
+    state.pLoss = pLoss;
+    state.lastCalc = {
+      topology: $("topology").value,
+      f0, f1, ctest, kc, vsw, fsw, seriesC, seriesR,
+      m, cp, lp, z0, csRaw, csStd, rsRaw, rsStd, rsForCs, rsForCsStd, pLoss
+    };
+
+    setText("mVal", fmt(m, 4));
+    setText("cpVal", engCap(cp));
+    setText("lpVal", engInd(lp));
+    setText("z0Val", `${fmt(z0)} Ом`);
+    setText("ratioVal", `${fmt(ctest / cp)}×`);
+    setText("shiftVal", `${fmt((1 - f1 / f0) * 100)} %`);
+
+    setText("csRawVal", engCap(csRaw));
+    setText("csStdVal", engCap(csStd));
+    setText("rsRawVal", `${fmt(rsRaw)} Ом`);
+    setText("rsStdVal", `${fmt(rsStd)} Ом`);
+    setText("rsCsVal", `${fmt(rsForCs)} Ом → ${fmt(rsForCsStd)} Ом`);
+    setText("pLossVal", engPower(pLoss));
+
+    const shift = 1 - f1 / f0;
+    const testRatio = ctest / cp;
+    const hasRTest = $("useRtest").checked;
+
+    if (shift >= 0.5) {
+      notice.className = "notice good";
+      notice.textContent = `Хороший сдвиг частоты: ${fmt(shift * 100)} %. Данные пригодны для стартовой оценки паразитного LC-контура.${hasRTest ? " Учтите: включённый последовательно Rtest может немного исказить частоту." : ""}`;
+    } else if (shift >= 0.25) {
+      notice.className = "notice warn";
+      notice.textContent = `Сдвиг частоты ${fmt(shift * 100)} % приемлем, но для более устойчивого результата можно увеличить Ctest. Желательно стремиться к снижению f примерно в 1.5–2 раза.`;
+    } else {
+      notice.className = "notice warn";
+      notice.textContent = `Сдвиг частоты всего ${fmt(shift * 100)} %. Ctest, вероятно, слишком мала или подключена не к тому звенящему контуру. Увеличьте Ctest и повторите опыт.`;
+    }
+
+    let powerText = "";
+    if (Number.isFinite(pLoss)) {
+      if (pLoss > 0.5) powerText = ` Оценка ${engPower(pLoss)}: примените резистор с достаточным импульсным и тепловым запасом; проверьте нагрев на реальной плате.`;
+      else powerText = ` Грубая оценка потерь резистора: ${engPower(pLoss)}.`;
+    }
+
+    sNotice.className = "notice good";
+    sNotice.textContent = `Старт: Csnub = ${engCap(csStd)}, Rsnub = ${fmt(rsStd)} Ом. Альтернативный R при фиксированном Csnub: ${fmt(rsForCsStd)} Ом.${powerText}`;
+
+    buildCandidates(csStd, rsStd, rsForCsStd, pLoss, seriesC, seriesR, vsw, fsw);
+    prefillIteration();
+    updateIterationRatios();
+  }
+
+  function clearResults() {
+    ["mVal","cpVal","lpVal","z0Val","ratioVal","shiftVal","csRawVal","csStdVal",
+     "rsRawVal","rsStdVal","rsCsVal","pLossVal"].forEach(id => setText(id, "—"));
+    $("candidateTable").innerHTML = '<tr><td colspan="5" class="hint">Нет корректного результата расчёта.</td></tr>';
+    state.cp = state.lp = state.z0 = state.csRaw = state.csStd = state.rsRaw = state.rsStd = state.rsForCs = state.pLoss = null;
+  }
+
+  function buildCandidates(cs, rBase, rCs, pBase, seriesC, seriesR, vsw, fsw) {
+    const cOptions = [
+      {name:"Старт", c: cs, r: rBase, note:"R ≈ Z0"},
+      {name:"Больше C", c: nearestSeries(cs * 1.5, seriesC), r: rBase, note:"меньше выброс, больше потери"},
+      {name:"Меньше C", c: nearestSeries(cs / 1.5, seriesC), r: rBase, note:"меньше потери"},
+      {name:"R ниже", c: cs, r: nearestSeries(rCs * 0.68, seriesR), note:"усилить демпфирование"},
+      {name:"R выше", c: cs, r: nearestSeries(rCs * 1.5, seriesR), note:"уменьшить нагрузку RC"}
+    ];
+
+    const rows = cOptions.map((x, i) => {
+      const p = Number.isFinite(vsw) && Number.isFinite(fsw) ? 0.5 * x.c * vsw * vsw * fsw : NaN;
+      return `<tr class="${i === 0 ? "best" : ""}">
+        <td>${x.name}</td>
+        <td>${engCap(x.c)}</td>
+        <td>${fmt(x.r)} Ом</td>
+        <td>${engPower(p)}</td>
+        <td class="hint">${x.note}</td>
+      </tr>`;
+    }).join("");
+    $("candidateTable").innerHTML = rows;
+  }
+
+  function prefillIteration() {
+    if (!Number.isFinite(state.csStd) || !Number.isFinite(state.rsStd)) return;
+    const c = state.csStd;
+    if (!$("iterC").value) {
+      if (c >= 1e-6) {
+        $("iterC").value = fmt(c / 1e-6);
+        $("iterCunit").value = "1e-6";
+      } else if (c >= 1e-9) {
+        $("iterC").value = fmt(c / 1e-9);
+        $("iterCunit").value = "1e-9";
+      } else {
+        $("iterC").value = fmt(c / 1e-12);
+        $("iterCunit").value = "1e-12";
+      }
+    }
+    if (!$("iterR").value) $("iterR").value = fmt(state.rsStd);
+  }
+
+  function updateIterationRatios() {
+    const c = valSI("iterC", "iterCunit");
+    const r = num("iterR");
+    const vsw = num("vsw");
+    const fsw = valSI("fsw", "fswunit");
+
+    setText("iterCRatioVal", Number.isFinite(c) && Number.isFinite(state.cp) ? `${fmt(c / state.cp)}×` : "—");
+    setText("iterRRatioVal", Number.isFinite(r) && Number.isFinite(state.z0) ? `${fmt(r / state.z0)}×` : "—");
+    const p = Number.isFinite(c) && Number.isFinite(vsw) && Number.isFinite(fsw) ? 0.5 * c * vsw * vsw * fsw : NaN;
+    setText("iterPLossVal", engPower(p));
+  }
+
+  function evaluateIteration() {
+    updateIterationRatios();
+
+    const pb = num("peakBefore");
+    const pa = num("peakAfter");
+    const tb = valSI("ringBefore", "ringBeforeUnit");
+    const ta = valSI("ringAfter", "ringAfterUnit");
+    const cb = num("cyclesBefore");
+    const ca = num("cyclesAfter");
+    const c = valSI("iterC", "iterCunit");
+    const r = num("iterR");
+
+    const peakReduction = (pb > 0 && pa >= 0) ? (1 - pa / pb) * 100 : NaN;
+    const ringReduction = (tb > 0 && ta >= 0) ? (1 - ta / tb) * 100 : NaN;
+    const cyclesReduction = (cb > 0 && ca >= 0) ? (1 - ca / cb) * 100 : NaN;
+
+    setText("peakReductionVal", Number.isFinite(peakReduction) ? `${fmt(peakReduction)} %` : "—");
+    setText("ringReductionVal", Number.isFinite(ringReduction) ? `${fmt(ringReduction)} %` : "—");
+    setText("cyclesReductionVal", Number.isFinite(cyclesReduction) ? `${fmt(cyclesReduction)} %` : "—");
+
+    const notice = $("iterationNotice");
+    const next = $("nextStep");
+
+    if (!Number.isFinite(c) || c <= 0 || !Number.isFinite(r) || r <= 0) {
+      notice.className = "notice bad";
+      notice.textContent = "Введите фактически установленные положительные значения Csnub и Rsnub.";
+      next.textContent = "Сначала внесите реальные номиналы установленной RC-цепи.";
+      return;
+    }
+
+    const zRatio = Number.isFinite(state.z0) ? r / state.z0 : NaN;
+    const cRatio = Number.isFinite(state.cp) ? c / state.cp : NaN;
+    const statements = [];
+
+    if (Number.isFinite(peakReduction) && peakReduction >= 30) statements.push("пик заметно снижен");
+    if (Number.isFinite(ringReduction) && ringReduction >= 50) statements.push("звон быстро затухает");
+    if (Number.isFinite(cyclesReduction) && cyclesReduction >= 50) statements.push("число периодов существенно уменьшено");
+
+    if (statements.length >= 2) {
+      notice.className = "notice good";
+      notice.textContent = `Результат выглядит хорошим: ${statements.join(", ")}. Проверьте температуру Rsnub, КПД и запас по напряжению ключа/диода.`;
+    } else {
+      notice.className = "notice warn";
+      notice.textContent = "Демпфирование пока требует проверки. Оценивайте не только пик, но и длительность/число периодов, нагрев резистора и изменение КПД.";
+    }
+
+    const recommendations = [];
+    if (Number.isFinite(peakReduction) && peakReduction < 15) {
+      recommendations.push("Пик почти не уменьшился: сначала увеличьте Csnub примерно в 1.5–2 раза по E-ряду.");
+    }
+    if (Number.isFinite(ringReduction) && ringReduction < 30) {
+      if (Number.isFinite(zRatio) && zRatio > 1.3) recommendations.push("Звон остаётся длинным, а Rsnub выше Z0: попробуйте уменьшить Rsnub на один-два шага E-ряда.");
+      else if (Number.isFinite(zRatio) && zRatio < 0.6) recommendations.push("Rsnub уже заметно ниже Z0, но звон остаётся: проверьте точку подключения, паразитную петлю и достоверность измерения.");
+      else recommendations.push("При недостаточном демпфировании попробуйте Rsnub около 0.68× текущего значения или около расчётного Z0.");
+    }
+    if (Number.isFinite(cRatio) && cRatio > 10) {
+      recommendations.push("Csnub превышает 10×Cp: проверьте, оправдан ли рост коммутационных потерь и нагрева Rsnub.");
+    }
+    if (Number.isFinite(peakReduction) && peakReduction >= 30 && Number.isFinite(ringReduction) && ringReduction >= 50) {
+      recommendations.push("Номиналы можно оставить как рабочие и провести тепловую/EMI-проверку на крайних VIN, нагрузке и температуре.");
+    }
+    if (!recommendations.length) {
+      recommendations.push("Снимите количественные данные до/после: Vpeak, время затухания и число периодов. Это позволит выбрать направление корректировки точнее.");
+    }
+
+    next.innerHTML = `<ul style="margin:0;padding-left:18px">${recommendations.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  }
+
+  function exportData() {
+    const topology = $("topology").options[$("topology").selectedIndex].text;
+    return {
+      meta: {
+        tool: "RC Snubber Lab",
+        exportedAt: new Date().toISOString(),
+        topology
+      },
+      primaryInput: {
+        f0_Hz: valSI("f0","f0unit"),
+        f1_Hz: valSI("f1","f1unit"),
+        Ctest_F: valSI("ctest","ctestunit"),
+        testResistor_Ohm: num("rtest"),
+        testResistorUsed: $("useRtest").checked,
+        CsnubMultiplier: num("kc"),
+        Vsw_V: num("vsw"),
+        fsw_Hz: valSI("fsw","fswunit"),
+        capacitorSeries: $("seriesC").value,
+        resistorSeries: $("seriesR").value
+      },
+      calculated: state.lastCalc || null,
+      iteration: {
+        Csnub_F: valSI("iterC","iterCunit"),
+        Rsnub_Ohm: num("iterR"),
+        VpeakBefore_V: num("peakBefore"),
+        VpeakAfter_V: num("peakAfter"),
+        ringingBefore_s: valSI("ringBefore","ringBeforeUnit"),
+        ringingAfter_s: valSI("ringAfter","ringAfterUnit"),
+        cyclesBefore: num("cyclesBefore"),
+        cyclesAfter: num("cyclesAfter")
+      }
+    };
+  }
+
+  function download(filename, content, type) {
+    const blob = new Blob([content], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  function exportJSON() {
+    const data = exportData();
+    download("rc_snubber_result.json", JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+  }
+
+  function csvEscape(v) {
+    const s = String(v ?? "");
+    return /[;"\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  }
+
+  function exportCSV() {
+    const d = exportData();
+    const rows = [
+      ["Раздел", "Параметр", "Значение", "Единица"],
+      ["Метаданные", "Топология", d.meta.topology, ""],
+      ["Первичное", "f0", d.primaryInput.f0_Hz, "Гц"],
+      ["Первичное", "f1", d.primaryInput.f1_Hz, "Гц"],
+      ["Первичное", "Ctest", d.primaryInput.Ctest_F, "Ф"],
+      ["Первичное", "Rtest", d.primaryInput.testResistor_Ohm, "Ом"],
+      ["Первичное", "Vsw", d.primaryInput.Vsw_V, "В"],
+      ["Первичное", "fsw", d.primaryInput.fsw_Hz, "Гц"],
+      ["Расчёт", "Cp", d.calculated?.cp ?? "", "Ф"],
+      ["Расчёт", "Lp", d.calculated?.lp ?? "", "Гн"],
+      ["Расчёт", "Z0", d.calculated?.z0 ?? "", "Ом"],
+      ["Расчёт", "Csnub raw", d.calculated?.csRaw ?? "", "Ф"],
+      ["Расчёт", "Csnub E-row", d.calculated?.csStd ?? "", "Ф"],
+      ["Расчёт", "Rsnub raw", d.calculated?.rsRaw ?? "", "Ом"],
+      ["Расчёт", "Rsnub E-row", d.calculated?.rsStd ?? "", "Ом"],
+      ["Расчёт", "P(R) estimate", d.calculated?.pLoss ?? "", "Вт"],
+      ["Итерация", "Csnub installed", d.iteration.Csnub_F, "Ф"],
+      ["Итерация", "Rsnub installed", d.iteration.Rsnub_Ohm, "Ом"],
+      ["Итерация", "Vpeak before", d.iteration.VpeakBefore_V, "В"],
+      ["Итерация", "Vpeak after", d.iteration.VpeakAfter_V, "В"],
+      ["Итерация", "Ringing before", d.iteration.ringingBefore_s, "с"],
+      ["Итерация", "Ringing after", d.iteration.ringingAfter_s, "с"],
+      ["Итерация", "Cycles before", d.iteration.cyclesBefore, "шт."],
+      ["Итерация", "Cycles after", d.iteration.cyclesAfter, "шт."]
+    ];
+    const csv = "\uFEFF" + rows.map(row => row.map(csvEscape).join(";")).join("\n");
+    download("rc_snubber_result.csv", csv, "text/csv;charset=utf-8");
+  }
+
+  function resetAll() {
+    $("f0").value = 100;
+    $("f0unit").value = "1e6";
+    $("ctest").value = 1000;
+    $("ctestunit").value = "1e-12";
+    $("f1").value = 50;
+    $("f1unit").value = "1e6";
+    $("kc").value = 3;
+    $("vsw").value = 24;
+    $("fsw").value = 500;
+    $("fswunit").value = "1e3";
+    $("seriesC").value = "E12";
+    $("seriesR").value = "E24";
+    $("rtest").value = 10;
+    $("useRtest").checked = false;
+
+    ["iterC","iterR","peakBefore","peakAfter","ringBefore","ringAfter","cyclesBefore","cyclesAfter"].forEach(id => $(id).value = "");
+    $("iterCunit").value = "1e-9";
+    $("ringBeforeUnit").value = "1e-9";
+    $("ringAfterUnit").value = "1e-9";
+
+    clearResults();
+    $("measurementNotice").className = "notice warn";
+    $("measurementNotice").textContent = "Введите данные и нажмите «Рассчитать снаббер».";
+    $("snubberNotice").className = "notice good";
+    $("snubberNotice").textContent = "Стартовый номинал будет показан после расчёта.";
+    $("iterationNotice").className = "notice warn";
+    $("iterationNotice").textContent = "Введите результаты проверки и нажмите «Оценить результат».";
+    $("nextStep").textContent = "После первичного расчёта здесь появятся рекомендации по корректировке номиналов.";
+    ["peakReductionVal","ringReductionVal","cyclesReductionVal","iterCRatioVal","iterRRatioVal","iterPLossVal"].forEach(id => setText(id, "—"));
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === tabId));
+    document.querySelectorAll(".tab-panel").forEach(x => x.classList.toggle("active", x.id === tabId));
+  }
+
+  function toggleTheme() {
+    const root = document.body;
+    const isDark = root.dataset.theme === "dark";
+    root.dataset.theme = isDark ? "light" : "dark";
+    $("themeBtn").textContent = isDark ? "◐ Тёмная тема" : "◑ Светлая тема";
+    localStorage.setItem("rcSnubberTheme", root.dataset.theme);
+  }
+
+  document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  $("calcBtn").addEventListener("click", updateCalculation);
+  $("resetBtn").addEventListener("click", resetAll);
+  $("iterateBtn").addEventListener("click", evaluateIteration);
+  $("copyToIterationBtn").addEventListener("click", () => {
+    if (!Number.isFinite(state.csStd) || !Number.isFinite(state.rsStd)) {
+      $("iterationNotice").className = "notice warn";
+      $("iterationNotice").textContent = "Сначала выполните первичный расчёт RC-снаббера.";
+      return;
+    }
+    $("iterC").value = state.csStd >= 1e-6 ? fmt(state.csStd / 1e-6) : state.csStd >= 1e-9 ? fmt(state.csStd / 1e-9) : fmt(state.csStd / 1e-12);
+    $("iterCunit").value = state.csStd >= 1e-6 ? "1e-6" : state.csStd >= 1e-9 ? "1e-9" : "1e-12";
+    $("iterR").value = fmt(state.rsStd);
+    updateIterationRatios();
+    switchTab("iteration");
+  });
+  $("exportJsonBtn").addEventListener("click", exportJSON);
+  $("exportCsvBtn").addEventListener("click", exportCSV);
+  $("themeBtn").addEventListener("click", toggleTheme);
+  $("topology").addEventListener("change", updateTopologyUI);
+
+  ["iterC","iterCunit","iterR"].forEach(id => $(id).addEventListener("input", updateIterationRatios));
+  ["vsw","fsw","fswunit"].forEach(id => $(id).addEventListener("input", updateIterationRatios));
+
+  const savedTheme = localStorage.getItem("rcSnubberTheme");
+  if (savedTheme === "dark") {
+    document.body.dataset.theme = "dark";
+    $("themeBtn").textContent = "◑ Светлая тема";
+  }
+
+  updateTopologyUI();
+  updateCalculation();
+})();
+</script>
+</body>
+</html>

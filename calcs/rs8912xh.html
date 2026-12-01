@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расширенный калькулятор NTC термистора</title>
+    <script src="./vendor/chart.umd.min.js"></script>
+    <script src="./vendor/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 1000px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        h2 {
+            color: #3498db;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        h3 {
+            color: #2c3e50;
+            margin: 15px 0 10px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: flex;
+            flex-direction: column;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-top: 5px;
+            width: 120px;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        .result {
+            background: #e8f4fc;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        
+        canvas {
+            max-width: 100%;
+            background: white;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+        
+        .circuit-diagram {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .circuit {
+            font-family: monospace;
+            line-height: 1.8;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 15px 0;
+            text-align: left;
+            white-space: pre;
+            overflow-x: auto;
+        }
+        
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .ntc-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .ntc-table th, .ntc-table td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        
+        .ntc-table th {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .ntc-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .instructions {
+            background: #e8f4fc;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        
+        .instructions ul {
+            margin-left: 20px;
+        }
+    </style>
+</head>
+
+
+<body>
+
+    <header>
+        <h1>Расширенный калькулятор NTC термистора</h1>
+        <p>Расчет параметров цепей с NTC термисторами и визуализация результатов</p>
+    </header>
+
+    <div class="container">
+        <div>
+            <div class="card">
+                <h2>Основной калькулятор U<sub>ON</sub> и U<sub>OFF</sub></h2>
+                
+                <div class="input-group">
+                    <label>
+                        V<sub>CC</sub> (V)
+                        <input type="number" id="VCC" value="5" step="0.1">
+                    </label>
+                    <label>
+                        R1 (кОм)
+                        <input type="number" id="R1" value="6.8" step="0.01">
+                    </label>
+                    <label>
+                        R2 (кОм)
+                        <input type="number" id="R2" value="10" step="0.1">
+                    </label>
+                </div>
+                
+                <div class="input-group">
+                    <label>
+                        Температура (°C)
+                        <input type="number" id="tempInput" value="25" min="-40" max="100" step="1">
+                    </label>
+                    <label>
+                        V<sub>MIN</sub> (V)
+                        <input type="number" id="Vmin" value="1.18" step="0.01">
+                    </label>
+                    <label>
+                        V<sub>MAX</sub> (V)
+                        <input type="number" id="Vmax" value="1.22" step="0.01">
+                    </label>
+                </div>
+                
+                <div id="results" class="result">
+                    Результаты расчетов появятся здесь
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Мини-калькуляторы</h2>
+                
+                <div class="calculator-grid">
+                    <div>
+                        <h3>Сопротивление от температуры</h3>
+                        <div class="input-group">
+                            <label>
+                                Температура (°C)
+                                <input type="number" id="calcTemp" value="25" min="-40" max="100" step="1">
+                            </label>
+                        </div>
+                        <button id="calcResistanceBtn">Рассчитать сопротивление</button>
+                        <div id="resistanceResult" class="result">Сопротивление: -</div>
+                    </div>
+                    
+                    <div>
+                        <h3>Температура от сопротивления</h3>
+                        <div class="input-group">
+                            <label>
+                                Сопротивление (кОм)
+                                <input type="number" id="calcResistance" value="10.0" step="0.001" min="0.1" max="400">
+                            </label>
+                        </div>
+                        <button id="calcTempBtn">Рассчитать температуру</button>
+                        <div id="temperatureResult" class="result">Температура: -</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Схема подключения</h2>
+                <div class="circuit-diagram">
+                    <div class="circuit">
+<img src="./vendor/rs8912xh.png" alt="Принципиальная схема">
+                    </div>
+                    <p>Схема компаратора с NTC термистором на RS8912XH</p>
+                </div>
+            </div>
+        </div>
+        
+        <div>
+            <div class="card">
+                <h2>Графики характеристик</h2>
+                <div class="chart-container">
+                    <canvas id="mainChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="zoneChart"></canvas>
+                </div>
+                <div id="crossTemps" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h2>Таблица значений NTC (шаг 5°C)</h2>
+                <table class="ntc-table">
+                    <thead>
+                        <tr>
+                            <th>Температура (°C)</th>
+                            <th>Сопротивление (кОм)</th>
+                            <th>Температура (°C)</th>
+                            <th>Сопротивление (кОм)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ntcTableBody">
+                        <!-- Таблица будет заполнена скриптом -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Инструкция по использованию</h2>
+        <div class="instructions">
+            <p>Этот калькулятор позволяет рассчитывать параметры цепей с NTC термисторами:</p>
+            <ul>
+                <li>Используйте основной калькулятор для расчета напряжений U<sub>ON</sub> и U<sub></sub>OFF</li>
+                <li>Мини-калькуляторы позволяют конвертировать температуру в сопротивление и обратно</li>
+                <li>Графики визуализируют зависимости напряжений от температуры</li>
+                <li>Таблица показывает значения сопротивления термистора при разных температурах</li>
+            </ul>
+            <p>Для получения точных результатов убедитесь, что все параметры введены корректно.</p>
+        </div>
+    </div>
+
+    <script>
+        // Данные NTC термистора
+const NTC_table = {
+  "-40": 401.860, "-39": 373.810, "-38": 347.933, "-37": 324.043, "-36": 301.975, 
+  "-35": 281.577, "-34": 262.710, "-33": 245.249, "-32": 229.079, "-31": 214.096, 
+  "-30": 200.204, "-29": 187.316, "-28": 175.354, "-27": 164.243, "-26": 153.918, 
+  "-25": 144.317, "-24": 135.385, "-23": 127.071, "-22": 119.328, "-21": 112.112, 
+  "-20": 105.385, "-19": 99.109, "-18": 93.252, "-17": 87.783, "-16": 82.674, 
+  "-15": 77.898, "-14": 73.432, "-13": 69.253, "-12": 65.341, "-11": 61.678, 
+  "-10": 58.246, "-9": 55.028, "-8": 52.011, "-7": 49.179, "-6": 46.522, 
+  "-5": 44.026, "-4": 41.681, "-3": 39.477, "-2": 37.405, "-1": 35.455, 
+  "0": 33.621, "1": 31.893, "2": 30.266, "3": 28.733, "4": 27.288, 
+  "5": 25.925, "6": 24.639, "7": 23.425, "8": 22.279, "9": 21.197, 
+  "10": 20.175, "11": 19.208, "12": 18.294, "13": 17.430, "14": 16.612, 
+  "15": 15.837, "16": 15.104, "17": 14.409, "18": 13.751, "19": 13.127, 
+  "20": 12.535, "21": 11.974, "22": 11.441, "23": 10.936, "24": 10.456, 
+  "25": 10.000, "26": 9.567, "27": 9.155, "28": 8.764, "29": 8.391, 
+  "30": 8.037, "31": 7.700, "32": 7.379, "33": 7.074, "34": 6.783, 
+  "35": 6.506, "36": 6.241, "37": 5.989, "38": 5.749, "39": 5.520, 
+  "40": 5.301, "41": 5.093, "42": 4.894, "43": 4.703, "44": 4.522, 
+  "45": 4.348, "46": 4.182, "47": 4.024, "48": 3.872, "49": 3.727, 
+  "50": 3.588, "51": 3.455, "52": 3.328, "53": 3.207, "54": 3.090, 
+  "55": 2.978, "56": 2.871, "57": 2.769, "58": 2.671, "59": 2.577, 
+  "60": 2.486, "61": 2.399, "62": 2.316, "63": 2.237, "64": 2.160, 
+  "65": 2.086, "66": 2.016, "67": 1.948, "68": 1.883, "69": 1.820, 
+  "70": 1.760, "71": 1.702, "72": 1.646, "73": 1.593, "74": 1.541, 
+  "75": 1.492, "76": 1.444, "77": 1.398, "78": 1.354, "79": 1.311, 
+  "80": 1.270, "81": 1.231, "82": 1.193, "83": 1.156, "84": 1.121, 
+  "85": 1.087, "86": 1.054, "87": 1.022, "88": 0.992, "89": 0.962, 
+  "90": 0.934, "91": 0.906, "92": 0.880, "93": 0.854, "94": 0.829, 
+  "95": 0.805, "96": 0.782, "97": 0.760, "98": 0.738, "99": 0.718, 
+  "100": 0.698
+};
+
+        let mainChart, zoneChart;
+
+        // Заполнение таблицы NTC
+        function populateNtcTable() {
+            const tableBody = document.getElementById('ntcTableBody');
+            let tableContent = '';
+            
+            let rowContent = '';
+            let count = 0;
+            
+            for (let t = -40; t <= 100; t += 5) {
+                if (count % 2 === 0) {
+                    rowContent += `<tr><td>${t}</td><td>${NTC_table[t].toFixed(3)}</td>`;
+                } else {
+                    rowContent += `<td>${t}</td><td>${NTC_table[t].toFixed(3)}</td></tr>`;
+                }
+                count++;
+            }
+            
+            // Если последняя строка не завершена
+            if (count % 2 !== 0) {
+                rowContent += `<td>-</td><td>-</td></tr>`;
+            }
+            
+            tableBody.innerHTML = rowContent;
+        }
+
+        // Мини-калькулятор: сопротивление от температуры
+        document.getElementById('calcResistanceBtn').addEventListener('click', function() {
+            const temp = parseInt(document.getElementById('calcTemp').value, 10);
+            const resistance = calculateResistanceFromTemp(temp);
+            document.getElementById('resistanceResult').textContent = 
+                `При ${temp}°C сопротивление: ${resistance.toFixed(3)} кОм`;
+        });
+
+        // Мини-калькулятор: температура от сопротивления
+        document.getElementById('calcTempBtn').addEventListener('click', function() {
+            const resistance = parseFloat(document.getElementById('calcResistance').value);
+            const temp = calculateTempFromResistance(resistance);
+            document.getElementById('temperatureResult').textContent = 
+                `При сопротивлении ${resistance.toFixed(3)} кОм температура: ${temp.toFixed(1)}°C`;
+        });
+
+        // Расчет сопротивления от температуры
+        function calculateResistanceFromTemp(temp) {
+            if (NTC_table[temp] !== undefined) {
+                return NTC_table[temp];
+            }
+            
+            // Интерполяция для температур не из таблицы
+            let lowerTemp = Math.floor(temp);
+            let upperTemp = Math.ceil(temp);
+            
+            // Если температура за пределами таблицы
+            if (lowerTemp < -40) return NTC_table[-40];
+            if (upperTemp > 100) return NTC_table[100];
+            
+            // Линейная интерполяция
+            const lowerRes = NTC_table[lowerTemp];
+            const upperRes = NTC_table[upperTemp];
+            
+            return lowerRes + (upperRes - lowerRes) * (temp - lowerTemp);
+        }
+
+        // Расчет температуры от сопротивления
+        function calculateTempFromResistance(resistance) {
+            // Находим ближайшие значения в таблице
+            let lowerTemp = -40;
+            let upperTemp = 100;
+            let lowerRes = NTC_table[lowerTemp];
+            let upperRes = NTC_table[upperTemp];
+            
+            // Если сопротивление за пределами таблицы
+            if (resistance >= lowerRes) return lowerTemp;
+            if (resistance <= upperRes) return upperTemp;
+            
+            // Ищем интервал, в котором находится сопротивление
+            for (let t = -40; t < 100; t++) {
+                if (NTC_table[t] >= resistance && NTC_table[t+1] <= resistance) {
+                    lowerTemp = t;
+                    upperTemp = t + 1;
+                    lowerRes = NTC_table[lowerTemp];
+                    upperRes = NTC_table[upperTemp];
+                    break;
+                }
+            }
+            
+            // Линейная интерполяция
+            return lowerTemp + (upperTemp - lowerTemp) * (lowerRes - resistance) / (lowerRes - upperRes);
+        }
+
+        // Основная функция расчета
+        function update() {
+            const temp = parseInt(document.getElementById('tempInput').value,10);
+            const VCC = parseFloat(document.getElementById('VCC').value);
+            const R1 = parseFloat(document.getElementById('R1').value);
+            const R2 = parseFloat(document.getElementById('R2').value);
+            const Vmin = parseFloat(document.getElementById('Vmin').value);
+            const Vmax = parseFloat(document.getElementById('Vmax').value);
+            const RSUM = (R1*R2)/(R1+R2);
+
+            const NTC = calculateResistanceFromTemp(temp);
+            if(NTC == null){ 
+                document.getElementById('results').textContent="Нет данных для выбранной температуры"; 
+                return; 
+            }
+
+            const RNTC = (NTC*R2)/(NTC+R2);
+            const U_ON = VCC*RNTC/(R1+RNTC);
+            const U_OFF = VCC*NTC/(RSUM+NTC);
+
+            document.getElementById('results').innerHTML = `
+                При ${temp} °C:<br>
+                NTC = ${NTC.toFixed(3)} кОм<br>
+                RNTC = ${RNTC.toFixed(3)} кОм<br>
+                RSUM = ${RSUM.toFixed(3)} кОм<br>
+                U_ON = ${U_ON.toFixed(3)} V<br>
+                U_OFF = ${U_OFF.toFixed(3)} V
+            `;
+
+            drawMainChart(R1,R2,VCC,RSUM,Vmin,Vmax);
+            drawZoneChart(R1,R2,VCC,RSUM,Vmin,Vmax);
+        }
+
+        // Функции отрисовки графиков
+        function drawMainChart(R1,R2,VCC,RSUM,Vmin,Vmax){
+            const temps = [], U_ONs = [], U_OFFs = [], crossU_ON=[], crossU_OFF=[];
+            for(let t=-40;t<=100;t++){
+                const NTC=calculateResistanceFromTemp(t);
+                if(NTC==null) continue;
+                const RNTC=(NTC*R2)/(NTC+R2);
+                const u_on = VCC*RNTC/(R1+RNTC);
+                const u_off = VCC*NTC/(RSUM+NTC);
+                temps.push(t); 
+                U_ONs.push(u_on); 
+                U_OFFs.push(u_off);
+                if(u_on>=Vmin && u_on<=Vmax) crossU_ON.push({x:t,y:u_on});
+                if(u_off>=Vmin && u_off<=Vmax) crossU_OFF.push({x:t,y:u_off});
+            }
+
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if(mainChart) mainChart.destroy();
+            const gradient = ctx.createLinearGradient(0,0,0,400);
+            gradient.addColorStop(0,'rgba(0,255,0,0.2)');
+            gradient.addColorStop(0.5,'rgba(0,255,0,0.5)');
+            gradient.addColorStop(1,'rgba(0,255,0,0.2)');
+
+            mainChart = new Chart(ctx,{
+                type:'line',
+                data:{ 
+                    labels: temps, 
+                    datasets:[
+                        {
+                            label:'U_ON (V)', 
+                            data:U_ONs, 
+                            borderColor:'red', 
+                            backgroundColor: 'rgba(255, 0, 0, 0.1)',
+                            fill:true, 
+                            tension:0.2
+                        },
+                        {
+                            label:'U_OFF (V)', 
+                            data:U_OFFs, 
+                            borderColor:'blue', 
+                            backgroundColor: 'rgba(0, 0, 255, 0.1)',
+                            fill:true, 
+                            tension:0.2
+                        },
+                        {
+                            label:`Диапазон ${Vmin}–${Vmax}V`, 
+                            data:Array(temps.length).fill((Vmin+Vmax)/2), 
+                            backgroundColor:gradient, 
+                            fill:true, 
+                            borderWidth:0, 
+                            tension:0,
+                            pointRadius: 0
+                        },
+                        {
+                            label:'U_ON в диапазоне', 
+                            data:crossU_ON, 
+                            type:'scatter', 
+                            pointBackgroundColor:'orange', 
+                            pointRadius:5, 
+                            showLine:false
+                        },
+                        {
+                            label:'U_OFF в диапазоне', 
+                            data:crossU_OFF, 
+                            type:'scatter', 
+                            pointBackgroundColor:'purple', 
+                            pointRadius:5, 
+                            showLine:false
+                        }
+                    ]
+                },
+                options:{ 
+                    responsive:true, 
+                    maintainAspectRatio: false,
+                    plugins:{
+                        legend:{position:'top'}
+                    }, 
+                    scales:{
+                        x:{
+                            title:{
+                                display:true,
+                                text:'Температура °C'
+                            }
+                        },
+                        y:{
+                            title:{
+                                display:true,
+                                text:'Напряжение V'
+                            }
+                        }
+                    }
+                }
+            });
+
+            const crossDiv = document.getElementById('crossTemps');
+            let html='';
+            html+=crossU_ON.length?`<b>U_ON в диапазоне:</b> `+crossU_ON.map(c=>c.x+'°C').join(', ')+'<br>':`U_ON в диапазоне не найдено<br>`;
+            html+=crossU_OFF.length?`<b>U_OFF в диапазоне:</b> `+crossU_OFF.map(c=>c.x+'°C').join(', ')+'<br>':`U_OFF в диапазоне не найдено<br>`;
+            crossDiv.innerHTML=html;
+        }
+
+        function drawZoneChart(R1,R2,VCC,RSUM,Vmin,Vmax){
+            // Находим точки пересечения U_ON и U_OFF с диапазоном Vmin-Vmax
+            const U_ON_points = [];
+            const U_OFF_points = [];
+            
+            for(let t=-40;t<=100;t++){
+                const NTC=calculateResistanceFromTemp(t);
+                if(NTC==null) continue;
+                const RNTC=(NTC*R2)/(NTC+R2);
+                const u_on = VCC*RNTC/(R1+RNTC);
+                const u_off = VCC*NTC/(RSUM+NTC);
+                
+                if(u_on>=Vmin && u_on<=Vmax) {
+                    U_ON_points.push({x: t, y: u_on});
+                }
+                
+                if(u_off>=Vmin && u_off<=Vmax) {
+                    U_OFF_points.push({x: t, y: u_off});
+                }
+            }
+
+            const ctx = document.getElementById('zoneChart').getContext('2d');
+            if(zoneChart) zoneChart.destroy();
+
+            zoneChart = new Chart(ctx,{
+                type:'scatter',
+                data:{
+                    datasets:[
+                        {
+                            label: 'U<sub>ON</sub> достигается в диапазоне температур',
+                            data: U_ON_points,
+                            backgroundColor: 'rgba(255, 165, 0, 0.7)',
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'U<sub>OFF</sub> достигается в диапазоне температур',
+                            data: U_OFF_points,
+                            backgroundColor: 'rgba(128, 0, 128, 0.7)',
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'Vmin',
+                            data: [{x: -40, y: Vmin}, {x: 100, y: Vmin}],
+                            type: 'line',
+                            borderColor: 'green',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: false
+                        },
+                        {
+                            label: 'Vmax',
+                            data: [{x: -40, y: Vmax}, {x: 100, y: Vmax}],
+                            type: 'line',
+                            borderColor: 'green',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options:{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins:{ 
+                        legend: {position: 'top'},
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: T=${context.raw.x}°C, V=${context.raw.y.toFixed(3)}V`;
+                                }
+                            }
+                        }
+                    },
+                    scales:{
+                        x:{
+                            title:{
+                                display:true,
+                                text:'Температура °C'
+                            },
+                            min: -40,
+                            max: 100
+                        },
+                        y:{
+                            title:{
+                                display:true,
+                                text:'Напряжение V'
+                            },
+                            min: Math.max(0, Vmin - 0.1),
+                            max: Vmax + 0.1
+                        }
+                    }
+                }
+            });
+        }
+
+        // Инициализация обработчиков событий
+        const inputs = ['VCC','R1','R2','tempInput','Vmin','Vmax'];
+        inputs.forEach(id => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.addEventListener('input', update);
+            }
+        });
+
+        // Инициализация при загрузке страницы
+        window.addEventListener('load', function() {
+            update();
+            populateNtcTable();
+        });
+    </script>
+</body>
+</html>

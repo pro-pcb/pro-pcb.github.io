@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Калькулятор для TPS61165 — нагрев и эффективность</title>
+  <style>
+    body{font-family: Inter, Roboto, Arial;max-width:980px;margin:18px auto;padding:12px;color:#111}
+    h1{font-size:20px;margin-bottom:6px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input[type="number"], input[type="text"]{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px}
+    button{padding:10px 14px;border-radius:8px;border:0;background:#0b79d0;color:#fff;font-weight:600;cursor:pointer}
+    .card{border:1px solid #eee;padding:12px;border-radius:10px;background:#fafafa}
+    pre{white-space:pre-wrap;background:#111;color:#fff;padding:10px;border-radius:6px}
+    .row{display:flex;gap:8px}
+    .full{grid-column:1 / -1}
+    table{width:100%;border-collapse:collapse}
+    td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .muted{font-size:13px;color:#555}
+  </style>
+</head>
+<body>
+  <h1>HTML-калькулятор для TPS61165</h1>
+  <p class="muted">Вводите значения — нажмите <strong>Рассчитать</strong>. В поле "Рекомендованная индуктивность" отображается рассчитанное значение (можете его заменить вручную).</p>
+
+  <div class="grid">
+    <div class="card">
+      <label>Напряжение питания, V<sub>in</sub>, В</label>
+      <input id="vin" type="number" step="0.01" value="5.0">
+
+      <label style="margin-top:10px">Ток через подсветку (LED), I<sub>LED</sub>, A</label>
+      <input id="iled" type="number" step="0.001" value="0.35">
+
+      <label style="margin-top:10px">Количество белых светодиодов, N</label>
+      <input id="nled" type="number" step="1" value="4">
+
+      <label style="margin-top:10px">Прямое напряжение одного LED, V<sub>F_led</sub>, В (по умолчанию 3.2 В)</label>
+      <input id="vf_led" type="number" step="0.01" value="3.2">
+
+    </div>
+
+    <div class="card">
+      <label>Расчетный ток через катушку, I<sub>L(avg)</sub>, A (можно ввести или нажать "Вычислить")</label>
+      <input id="il_calc" type="number" step="0.001" value="0">
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="calc_il_btn">Вычислить I<sub>L</sub></button>
+        <button id="fill_defaults">Заполнить разумные значения по умолчанию</button>
+      </div>
+
+      <label style="margin-top:12px">Рекомендованная индуктивность, L, мкГн</label>
+      <input id="Lrec" type="number" step="0.01" value="0">
+
+      <label style="margin-top:10px">Частота переключения, f<sub>sw</sub>, Гц (TPS61165 ≈ 1.2 MHz)</label>
+      <input id="fsw" type="number" step="1" value="1200000">
+    </div>
+
+    <div class="card full">
+      <h3>Параметры диода B560 (редактируемые)</h3>
+      <div class="grid">
+        <div>
+          <label>Прямое напряжение диода B560 (V<sub>f_diode</sub>), В (default 0.60 В)</label>
+          <input id="vf_diode" type="number" step="0.01" value="0.6">
+        </div>
+        <div>
+          <label>Термическое сопротивление диода RθJA, °C/Вт (default 50 °C/Вт)</label>
+          <input id="rth_diode" type="number" step="0.1" value="50">
+        </div>
+        <div>
+          <label>DCR катушки, Ом (собственное сопротивление провода)</label>
+          <input id="dcr" type="number" step="0.0001" value="0.08">
+        </div>
+        <div>
+          <label>Термическое сопротивление катушки к окружающей среде Rth (°C/Вт) — если неизвестно оставьте 0</label>
+          <input id="rth_inductor" type="number" step="0.1" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="card full">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <label>Дополнительные установки</label>
+          <div class="muted">ΔI (допуск пульсации тока через катушку) — часть среднего тока (по умолчанию 0.3)</div>
+        </div>
+        <div style="width:160px">
+          <input id="dIL_frac" type="number" step="0.01" value="0.3">
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="row">
+        <button id="run">Рассчитать</button>
+        <button id="reset">Сброс</button>
+      </div>
+    </div>
+
+    <div class="card full" id="results_card" style="display:none">
+      <h3>Результаты</h3>
+      <table>
+        <tbody>
+          <tr><th>Напряжение на подсветке (V<sub>led</sub>)</th><td id="v_led">-</td></tr>
+          <tr><th>Мощность подсветки, P<sub>led</sub></th><td id="p_led">-</td></tr>
+          <tr><th>Расчетный средний ток катушки (I<sub>L(avg)</sub>, вычисленный)</th><td id="il_avg">-</td></tr>
+          <tr><th>Рекомендованная индуктивность L</th><td id="l_rec_out">-</td></tr>
+          <tr><th>Потери на диоде B560 (P<sub>diode</sub>=Vf_diode·I<sub>L</sub>)</th><td id="p_diode">-</td></tr>
+          <tr><th>Потери в катушке (P<sub>L</sub>=I<sub>rms</sub>²·DCR)</th><td id="p_ind">-</td></tr>
+          <tr><th>Оценка потерь в чипе (P<sub>chip</sub>) — оценка через эффективность</th><td id="p_chip">-</td></tr>
+          <tr><th>Общая потребляемая мощность (P<sub>in</sub>)</th><td id="p_in">-</td></tr>
+          <tr><th>Оценочная эффективность (η)</th><td id="eff">-</td></tr>
+          <tr><th>Рассеяние тепла (мощность) — на чипе</th><td id="heat_chip">-</td></tr>
+          <tr><th>Рассеяние тепла — на диоде</th><td id="heat_diode">-</td></tr>
+          <tr><th>Рассеяние тепла — на катушке</th><td id="heat_ind">-</td></tr>
+        </tbody>
+      </table>
+
+      <p class="muted">Примечание: калькулятор даёт инженерную оценку. Значения термических сопротивлений и прямых напряжений зависят от конкретных корпусов, режимов, и PCB. Для проектирования тепла пользуйтесь расчетами на основе реальных datasheet и тепловой развёртки платы.</p>
+    </div>
+  </div>
+
+  <script>
+    // Constants taken from TPS61165 datasheet: switching frequency ~1.2MHz; typical RθJA for QFN/WSON ~80.7 °C/W, SOT-23 ~210 °C/W.
+    const TPS_FSW_DEFAULT = 1200000;
+    const TPS_RTHJA_DEFAULT = 80.7; // QFN/WSON typical (user must consider layout)
+
+    function fillDefaults(){
+      document.getElementById('vf_diode').value = 0.6; // conservative typical for B560 at moderate current
+      document.getElementById('rth_diode').value = 50; // from B560 datasheet (junction-to-ambient typical)
+      document.getElementById('dcr').value = 0.08; // typical SMD power inductor DCR default
+      document.getElementById('rth_inductor').value = 0; // unknown by default
+      document.getElementById('fsw').value = TPS_FSW_DEFAULT;
+    }
+
+    document.getElementById('fill_defaults').addEventListener('click', fillDefaults);
+
+    document.getElementById('calc_il_btn').addEventListener('click', ()=>{
+      // Compute input current (average through inductor) assuming 100% ideal converter first and a guessed efficiency
+      const vin = parseFloat(document.getElementById('vin').value);
+      const i_led = parseFloat(document.getElementById('iled').value);
+      const nled = parseInt(document.getElementById('nled').value);
+      const vf_led = parseFloat(document.getElementById('vf_led').value);
+      const v_led = nled * vf_led;
+      const p_led = v_led * i_led;
+      const eta_guess = 0.9; // typical mid-load efficiency for TPS61165 (engineering estimate)
+      const p_in = p_led / eta_guess;
+      const i_in = p_in / vin; // average inductor/input current
+      document.getElementById('il_calc').value = i_in.toFixed(4);
+    });
+
+    function compute(){
+      const vin = parseFloat(document.getElementById('vin').value);
+      const i_led = parseFloat(document.getElementById('iled').value);
+      const nled = parseInt(document.getElementById('nled').value);
+      const vf_led = parseFloat(document.getElementById('vf_led').value);
+      const vf_diode = parseFloat(document.getElementById('vf_diode').value);
+      const rth_diode = parseFloat(document.getElementById('rth_diode').value);
+      const dcr = parseFloat(document.getElementById('dcr').value);
+      const rth_ind = parseFloat(document.getElementById('rth_inductor').value);
+      const fsw = parseFloat(document.getElementById('fsw').value) || TPS_FSW_DEFAULT;
+      const dIL_frac = parseFloat(document.getElementById('dIL_frac').value) || 0.3;
+
+      const v_led = nled * vf_led;
+      const p_led = v_led * i_led; // output power to LEDs
+
+      // If user provided IL average, use it; otherwise compute from power and vin with efficiency guess
+      let il_user = parseFloat(document.getElementById('il_calc').value);
+      if (!il_user || il_user <= 0){
+        // estimate efficiency first to compute input current
+        var eta_guess = 0.9; // default efficiency guess (see datasheet for curves)
+        var p_in_est = p_led / eta_guess;
+        var il_avg = p_in_est / vin;
+      } else {
+        var il_avg = il_user;
+      }
+
+      // Inductor ripple and recommended inductance (continuous conduction)
+      const D = (v_led - vin) / v_led; // duty cycle for ideal boost
+      const deltaI = Math.max(0.01, dIL_frac * il_avg); // avoid zero
+      const L = (vin * D) / (deltaI * fsw); // Henries
+      const L_uH = L * 1e6;
+
+      // Diode losses (approx): P = Vf_diode * Iavg (average diode current ~ inductor average for boost)
+      const p_diode = vf_diode * il_avg;
+
+      // Inductor conduction losses: assume I_rms ≈ sqrt(Iavg^2 + (ΔI^2)/12)
+      const Irms = Math.sqrt(il_avg*il_avg + (deltaI*deltaI)/12);
+      const p_ind = Irms*Irms * dcr;
+
+      // Estimate chip losses via efficiency approach. We will estimate efficiency by accounting for diode and inductor losses
+      // and assume the remaining losses are in the IC (switch + internal dissipation + control). Start with a base efficiency and
+      // reduce by extra losses normalized by P_led.
+      const base_eff = 0.92; // optimistic base efficiency at moderate load (engineering estimate)
+      const losses_known = p_diode + p_ind;
+      // crude efficiency estimate: eta = P_led / (P_led + known losses + est_internal_loss)
+      // assume internal loss baseline is 3% of P_led (switching, Rds(on), quiescent) — this is an estimate
+      const internal_baseline = 0.03 * p_led;
+      const p_in = p_led + losses_known + internal_baseline;
+      const eta = p_led / p_in;
+      const p_chip = internal_baseline; // report internal baseline as chip dissipation estimate
+
+      // For a slightly different presentation, also compute P_in using a simple efficiency guess if user prefers
+      const p_in_guess = p_led / 0.9;
+
+      // Thermal: report power (dissipation) per element. If thermal resistances provided, also estimate deltaT
+      const heat_chip = p_chip; // W
+      const heat_diode = p_diode; // W
+      const heat_ind = p_ind; // W
+
+      const temp_chip_rise = heat_chip * TPS_RTHJA_DEFAULT; // ΔT junction->ambient approx for QFN
+      const temp_diode_rise = rth_diode > 0 ? (heat_diode * rth_diode) : null;
+      const temp_ind_rise = (rth_ind>0 ? (heat_ind * rth_ind) : null);
+
+      // Fill outputs
+      document.getElementById('results_card').style.display = 'block';
+      document.getElementById('v_led').innerText = v_led.toFixed(3) + ' В';
+      document.getElementById('p_led').innerText = p_led.toFixed(4) + ' Вт';
+      document.getElementById('il_avg').innerText = il_avg.toFixed(4) + ' A';
+      document.getElementById('l_rec_out').innerText = L_uH.toFixed(2) + ' µH';
+      document.getElementById('p_diode').innerText = p_diode.toFixed(4) + ' Вт (Vf=' + vf_diode.toFixed(3) + ' В)';
+      document.getElementById('p_ind').innerText = p_ind.toFixed(5) + ' Вт (DCR=' + dcr.toFixed(4) + ' Ω, Irms=' + Irms.toFixed(4) + ' A)';
+      document.getElementById('p_chip').innerText = p_chip.toFixed(4) + ' Вт (оценка внутреннего рассеяния)';
+      document.getElementById('p_in').innerText = p_in.toFixed(4) + ' Вт';
+      document.getElementById('eff').innerText = (eta*100).toFixed(1) + ' %';
+
+      document.getElementById('heat_chip').innerText = heat_chip.toFixed(4) + ' Вт';
+      document.getElementById('heat_diode').innerText = heat_diode.toFixed(4) + ' Вт' + (temp_diode_rise!==null? (', ΔT≈' + temp_diode_rise.toFixed(1) + ' °C') : '');
+      document.getElementById('heat_ind').innerText = heat_ind.toFixed(4) + ' Вт' + (temp_ind_rise!==null? (', ΔT≈' + temp_ind_rise.toFixed(1) + ' °C') : '');
+
+      // populate recommended/filled fields
+      document.getElementById('Lrec').value = L_uH.toFixed(2);
+
+    }
+
+    document.getElementById('run').addEventListener('click', compute);
+    document.getElementById('reset').addEventListener('click', ()=>{location.reload()});
+
+    // initial fill
+    fillDefaults();
+  </script>
+</body>
+</html>

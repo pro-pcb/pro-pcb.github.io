@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Калькулятор рычагов джойстика</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;max-width:980px;margin:18px auto;padding:12px}
+    label{display:block;margin-top:8px}
+    input[type=number]{width:140px}
+    .row{display:flex;gap:12px;align-items:center}
+    .card{border:1px solid #e0e0e0;border-radius:8px;padding:12px;margin-top:12px}
+    canvas{border:1px solid #ddd;margin-top:12px}
+    .small{font-size:0.9em;color:#555}
+    .out{margin-top:12px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    button{margin-top:8px;padding:8px 12px}
+    footer{margin-top:12px;font-size:0.85em;color:#444}
+  </style>
+</head>
+<body>
+  <h1>Калькулятор рычагов джойстика авиасимулятора</h1>
+  <p class="small">Исходные данные: длина рычага, усилие на ручку при отклонении на 5 см (используется только основная пружина) и усилие на ручку при отклонении на 10 см (используется основная + дополнительная пружина), а также усилие сжатия (моменты) пружин (кг·см). Максимальное отклонение разумно ограничить значением 12,5 см, то есть ход ручки с влева вправо максимум 25 см, дальше мешают колени. Используется стандартная пружина сжатия 14,3 кгс/см 2,0-16-22,7-4-6 покрытие цинк,  p/n 1086-0808 ГОСТ18793-80, арт. ОЗОН 1878157483</p>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>Длина основного рычага L (см):
+          <input id="L" type="number" step="0.1" value="65" />
+        </label>
+        <label>Усилие на ручку при отклонении на 5 см (только основная пружина), (кг):
+          <input id="F5_main" type="number" step="0.01" value="5" />
+        </label>
+        <label>Усилие на ручку при отклонении на 10 см (основная + доп. пружина), (кг):
+          <input id="F10_total" type="number" step="0.01" value="12.5" />
+        </label>
+        <label>Усилие сжатия основной пружины Mt_main (кг·см):
+          <input id="Mt_main" type="number" step="0.1" value="14.3" />
+        </label>
+        <label>Усилие сжатия дополнительной пружины Mt_add (кг·см):
+          <input id="Mt_add" type="number" step="0.1" value="14.3" />
+        </label>
+      </div>
+
+      <div>
+        <label>Порог включения дополнительной пружины (см):
+          <input id="threshold" type="number" step="0.1" value="7" />
+        </label>
+        <label>Максимальное отклонение для графика (см):
+          <input id="maxPlot" type="number" step="0.1" value="12.5" />
+        </label>
+        <label>Точек в графике:
+          <input id="points" type="number" step="1" value="20" />
+        </label>
+        <div style="margin-top:10px"><button id="calc">Вычислить и построить график</button></div>
+      </div>
+    </div>
+
+    <div class="out" id="results"></div>
+  </div>
+
+  <div class="card">
+    <h3>График: нагрузка на ручку (кг) от линейного отклонения (см)</h3>
+    <canvas id="chart" width="820" height="320"></canvas>
+  </div>
+
+  <div class="card small" id="assumptions">
+    <h4>Допущения</h4>
+    <ul>
+      <li>Основная пружина считается линейной: F_main(x) = (F5_main/5) * x.</li>
+      <li>При 10 см общая сила: F10_total. Из неё вычисляется сила от доп. пружины: F_add(10) = F10_total - F_main(10).</li>
+      <li>Доп. пружина моделируется как линейная, начиная с порога включения, так чтобы при 10 см её значение совпало с F_add(10).</li>
+      <li>Плечо крепления пружины r = Mt / F (берём силу на ручке при 5 см для основной и при 10 см для дополнительной).</li>
+      <li>Люфт: slack = (threshold * r_add / L), переводится в мм.</li>
+      <li><b>Тип пружины: сжатия, линейная</b></li>
+      <li> -- Диаметр проволоки (мм): 2,00</li>
+      <li> -- Наружный диаметр (мм): 16</li>
+      <li> -- Внутренний диаметр (мм): 12</li>
+      <li> -- Длина в свободном состоянии (мм): 22,7</li>
+      <li> -- Рабочее число витков (шт): 6</li>
+      <li> -- Полное число витков (шт): 4</li>
+      <li> -- Покрытие: Цинк</li>
+      <li> -- Усилие (кгс/мм): 1,43 (каждый миллиметр сжатия пружины дает усилие 1,43 кг)</li>
+    </ul>
+  </div>
+
+  <footer>Измените входные данные и нажмите "Вычислить".</footer>
+
+<script>
+function compute() {
+  const L = parseFloat(document.getElementById('L').value) || 0.0;
+  const F5_main = parseFloat(document.getElementById('F5_main').value) || 0.0;
+  const F10_total = parseFloat(document.getElementById('F10_total').value) || 0.0;
+  const Mt_main = parseFloat(document.getElementById('Mt_main').value) || 0.0;
+  const Mt_add = parseFloat(document.getElementById('Mt_add').value) || 0.0;
+  const threshold = parseFloat(document.getElementById('threshold').value) || 20.0;
+  const maxPlot = parseFloat(document.getElementById('maxPlot').value) || 40.0;
+  const points = parseInt(document.getElementById('points').value) || 200;
+
+  // Основная пружина
+  const k_main = (F5_main / 5.0);
+  const F10_main = k_main * 10;
+
+  // Доп. пружина при 10 см
+  const F10_add = Math.max(0, F10_total - F10_main);
+
+  // Линейная зависимость доп. пружины от threshold до 10 см
+  let k_add = 0;
+  if (10 > threshold) {
+    k_add = F10_add / (10 - threshold);
+  }
+
+  // Плечи крепления
+  const r_main = (F5_main !== 0) ? (Mt_main / F5_main) : NaN;
+  const r_add = (F10_add !== 0) ? (Mt_add / F10_add) : NaN;
+
+  // Расчёт графика
+  const xs = [];
+  const ys = [];
+  const Ms = [];
+  for (let i=0; i<=points; i++) {
+    const x = maxPlot * i / points;
+    const F_main = k_main * x;
+    let F_add = 0;
+    if (x > threshold) {
+      F_add = k_add * (x - threshold);
+    }
+    const F_total = F_main + F_add;
+    const M_bend = F_total * L;
+    xs.push(x);
+    ys.push(F_total);
+    Ms.push(M_bend);
+  }
+
+  // Люфт в мм
+  let slack_mm = NaN;
+  if (!isNaN(r_add) && L > 0) {
+    slack_mm = (threshold * r_add / L) * 10.0;
+  }
+
+  // Макс значения
+  let maxF = Math.max(...ys);
+  let maxF_x = xs[ys.indexOf(maxF)];
+  let maxM = Math.max(...Ms);
+
+  // Вывод
+  const res = document.getElementById('results');
+  let html = '';
+  html += '<div class="grid">';
+  html += '<div><strong>Плечо крепления основной пружины:</strong> ' + (isFinite(r_main) ? r_main.toFixed(2)+' см' : '—') + '</div>';
+  html += '<div><strong>Плечо крепления доп. пружины:</strong> ' + (isFinite(r_add) ? r_add.toFixed(2)+' см' : '—') + '</div>';
+  html += '</div>';
+  html += '<div class="grid" style="margin-top:8px">';
+  html += '<div><strong>Люфт в точке крепления доп. пружины:</strong> ' + (isFinite(slack_mm)?slack_mm.toFixed(1)+' мм':'—') + '</div>';
+  html += '<div><strong>Макс. нагрузка на ручку:</strong> ' + maxF.toFixed(3)+' кг при '+maxF_x.toFixed(2)+' см</div>';
+  html += '</div>';
+  html += '<div style="margin-top:8px"><strong>Макс. момент изгиба:</strong> ' + maxM.toFixed(3)+' кг·см ('+(maxM*98.0665).toFixed(0)+' Н·мм)</div>';
+  res.innerHTML = html;
+
+  // График
+  const c = document.getElementById('chart');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  const pad = 40;
+  const w = c.width - pad*2, h = c.height - pad*2;
+  ctx.beginPath();ctx.moveTo(pad,pad+h);ctx.lineTo(pad+w,pad+h);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad,pad+h);ctx.lineTo(pad,pad);ctx.stroke();
+  const maxY = Math.max(1, maxF);
+  ctx.fillStyle = '#000';ctx.font = '12px sans-serif';
+  ctx.textAlign='center';
+  for(let i=0;i<=10;i++){
+    const xx = pad+w*i/10;
+    const xval=(maxPlot*i/10).toFixed(0);
+    ctx.moveTo(xx,pad+h);ctx.lineTo(xx,pad+h+6);ctx.stroke();
+    ctx.fillText(xval,xx,pad+h+20);
+  }
+  ctx.textAlign='right';
+  for(let i=0;i<=6;i++){
+    const yy=pad+h*i/6;
+    const yval=(maxY*(1-i/6)).toFixed(2);
+    ctx.moveTo(pad-6,yy);ctx.lineTo(pad,yy);ctx.stroke();
+    ctx.fillText(yval,pad-10,yy+4);
+  }
+  ctx.beginPath();
+  for(let i=0;i<xs.length;i++){
+    const xpx=pad+w*xs[i]/maxPlot;
+    const ypx=pad+h*(1-ys[i]/maxY);
+    if(i===0)ctx.moveTo(xpx,ypx);else ctx.lineTo(xpx,ypx);
+  }
+  ctx.strokeStyle='#0066cc';ctx.lineWidth=2;ctx.stroke();
+  if (threshold <= maxPlot){
+    const tx = pad + (w * (threshold / maxPlot));
+    ctx.beginPath();ctx.setLineDash([4,4]);ctx.moveTo(tx,pad);ctx.lineTo(tx,pad+h);ctx.strokeStyle='#cc0000';ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#cc0000';ctx.textAlign='left';ctx.fillText('порог '+threshold.toFixed(1)+' см',tx+4,pad+12);
+  }
+}
+
+document.getElementById('calc').addEventListener('click', compute);
+compute();
+</script>
+</body>
+</html>

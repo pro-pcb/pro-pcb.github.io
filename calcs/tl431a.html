@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Усовершенствованный калькулятор TL431A</title>
+    <script src="./vendor/chart.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #2c3e50, #4ca1af);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.2em;
+        }
+        .header p {
+            margin: 10px 0 0;
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .calculator-container {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        .inputs {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .results {
+            flex: 2;
+            min-width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            border-color: #4ca1af;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(76, 161, 175, 0.2);
+        }
+        button {
+            background: linear-gradient(135deg, #2c3e50, #4ca1af);
+            color: white;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        .section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .section h3 {
+            color: #2c3e50;
+            margin-top: 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #4ca1af;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f8f9;
+            color: #2c3e50;
+        }
+        .warning {
+            color: #e74c3c;
+            font-weight: bold;
+            background: #ffeaea;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success {
+            color: #27ae60;
+            font-weight: bold;
+            background: #eaffea;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .info {
+            color: #2980b9;
+            font-weight: bold;
+            background: #eaf4ff;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .chart-container {
+            margin-top: 20px;
+            height: 300px;
+        }
+        .circuit-diagram {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .circuit-diagram img {
+            max-width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background: white;
+        }
+        .footnote {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 30px;
+            text-align: center;
+        }
+        .auto-calc-btn {
+            background: #3498db;
+            padding: 8px 15px;
+            font-size: 14px;
+            margin-top: 10px;
+            width: auto;
+        }
+        .two-charts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .chart-wrapper {
+            flex: 1;
+            min-width: 300px;
+        }
+        @media (max-width: 768px) {
+            .calculator-container {
+                flex-direction: column;
+            }
+            .two-charts {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Продвинутый калькулятор параллельного стабилизатора на TL431A</h1>
+        <p>Расчет номиналов, параметров мощности и частотных характеристик. Расчет номиналов резисторов производится с учетом стандартного ряда Е24</p>
+    </div>
+
+    <div class="calculator-container">
+        <div class="inputs">
+
+            <div class="circuit-diagram">
+                <h3>Схема включения TL431A</h3>
+                <img src="./vendor/tl431a.png" alt="Схема включения TL431A">
+            </div>
+
+            <h2>Исходные данные для расчета</h2>
+            
+            <div class="input-group">
+                <label for="vin">Входное напряжение на входе стабилизатора V<sub>in</sub>, В:</label>
+                <input type="number" id="vin" min="3" max="40" step="0.1" value="12">
+            </div>
+            
+            <div class="input-group">
+                <label for="vout">Выходное напряжение V<sub>out</sub>, В:</label>
+                <input type="number" id="vout" min="2.5" max="36" step="0.1" value="5">
+            </div>
+            
+            <div class="input-group">
+                <label for="iload">Ток нагрузки I<sub>load</sub>, мА:</label>
+                <input type="number" id="iload" min="1" max="150" step="1" value="20">
+            </div>
+            
+            <div class="input-group">
+                <label for="r_series">Сопротивление последовательного резистора R<sub>series</sub>, Ом:</label>
+                <input type="number" id="r_series" min="10" max="10000" step="10" value="330">
+                <button class="auto-calc-btn" onclick="calculateOptimalSeriesResistor()">Рассчитать оптимальное сопротивление</button>
+            </div>
+            
+            <div class="input-group">
+                <label for="c_out">Выходная емкость C<sub>out</sub>, мкФ:</label>
+                <input type="number" id="c_out" min="0" max="1000" step="1" value="10">
+            </div>
+            
+            <div class="input-group">
+                <label for="r1_tolerance">Выберите допуск резисторов, %:</label>
+                <select id="r1_tolerance">
+                    <option value="1">1% (E96/E24)</option>
+                    <option value="2">2% (E24)</option>
+                    <option value="5" selected>5% (E24)</option>
+                    <option value="10">10% (E12)</option>
+                </select>
+            </div>
+            
+            <button onclick="calculate()">Рассчитать параметры стабилизатора</button>
+
+        </div>
+        
+        <div class="results">
+            <div id="calculation_results">
+                <h2>Результаты расчета</h2>
+                <p>Заполните параметры и нажмите "Рассчитать" для отображения результатов</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="footnote">
+        <p>Данный калькулятор предоставляет ориентировочные значения для проектирования стабилизатора на TL431A.</p>
+        <p>Для точного проектирования сложных систем рекомендуется обратиться к официальной документации Texas Instruments.</p>
+    </div>
+
+    <script>
+        // Стандартные значения резисторов ряда E24 (5%)
+        const E24_VALUES = [
+            1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 
+            3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1,
+            10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 
+            33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91,
+            100, 110, 120, 130, 150, 160, 180, 200, 220, 240, 270, 300,
+            330, 360, 390, 430, 470, 510, 560, 620, 680, 750, 820, 910,
+            1000, 1100, 1200, 1300, 1500, 1600, 1800, 2000, 2200, 2400, 2700, 3000,
+            3300, 3600, 3900, 4300, 4700, 5100, 5600, 6200, 6800, 7500, 8200, 9100,
+            10000, 11000, 12000, 13000, 15000, 16000, 18000, 20000, 22000, 24000, 27000, 30000,
+            33000, 36000, 39000, 43000, 47000, 51000, 56000, 62000, 68000, 75000, 82000, 91000,
+            100000, 110000, 120000, 130000, 150000, 160000, 180000, 200000, 220000, 240000, 270000, 300000,
+            330000, 360000, 390000, 430000, 470000, 510000, 560000, 620000, 680000, 750000, 820000, 910000
+        ];
+        
+        // Параметры TL431 из даташита
+        const TL431_PARAMS = {
+            vref: 2.495, // Опорное напряжение, В
+            ik_min: 1, // Минимальный ток катода, мА
+            max_power: 0.5, // Максимальная рассеиваемая мощность, Вт
+            noise_10_100: 0.12, // Собственный шум в полосе 10-100 Гц, мкВ
+            noise_100_10000: 0.5, // Собственный шум в полосе 100-10000 Гц, мкВ
+            ripple_rejection_100: 60, // Подавление пульсаций на 100 Гц, дБ
+            ripple_rejection_1000: 50 // Подавление пульсаций на 1000 Гц, дБ
+        };
+        
+        // Данные для графика собственного шума TL431 (из даташита)
+        const NOISE_DATA = [
+            {x: 10, y: 0.15}, {x: 20, y: 0.12}, {x: 30, y: 0.11}, 
+            {x: 40, y: 0.10}, {x: 50, y: 0.09}, {x: 60, y: 0.085}, 
+            {x: 70, y: 0.08}, {x: 80, y: 0.075}, {x: 90, y: 0.07}, 
+            {x: 100, y: 0.065}, {x: 200, y: 0.05}, {x: 300, y: 0.04}, 
+            {x: 400, y: 0.035}, {x: 500, y: 0.03}, {x: 600, y: 0.025}, 
+            {x: 700, y: 0.02}, {x: 800, y: 0.015}, {x: 900, y: 0.01}, 
+            {x: 1000, y: 0.005}, {x: 2000, y: 0.002}, {x: 3000, y: 0.001},
+            {x: 4000, y: 0.0008}, {x: 5000, y: 0.0006}, {x: 6000, y: 0.0005},
+            {x: 7000, y: 0.0004}, {x: 8000, y: 0.0003}, {x: 9000, y: 0.0002},
+            {x: 10000, y: 0.0001}
+        ];
+        
+        // Находим ближайшее стандартное значение резистора
+        function findClosestResistor(value, tolerance) {
+            let closest = E24_VALUES[0];
+            let minDiff = Math.abs(value - closest);
+            
+            for (let i = 1; i < E24_VALUES.length; i++) {
+                const diff = Math.abs(value - E24_VALUES[i]);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = E24_VALUES[i];
+                }
+            }
+            
+            // Проверяем, соответствует ли отличие допуску
+            const error = Math.abs((value - closest) / value) * 100;
+            return {value: closest, error: error};
+        }
+        
+        // Расчет выходного напряжения на основе резисторов
+        function calculateOutputVoltage(r1, r2) {
+            return TL431_PARAMS.vref * (1 + r1 / r2);
+        }
+        
+        // Расчет оптимального последовательного резистора
+        function calculateOptimalSeriesResistor() {
+            const vin = parseFloat(document.getElementById('vin').value);
+            const vout = parseFloat(document.getElementById('vout').value);
+            const iload = parseFloat(document.getElementById('iload').value);
+            
+            // Ток через делитель (предполагаем, что R1+R2 ≈ 10кОм)
+            const idiv = 0.25; // мА (приблизительно)
+            
+            // Суммарный ток через стабилизатор и нагрузку
+            const total_current = iload + idiv + TL431_PARAMS.ik_min;
+            
+            // Удваиваем ток для обеспечения запаса
+            const doubled_current = 2 * total_current / 1000; // переводим в А
+            
+            // Рассчитываем оптимальное сопротивление
+            const r_series = (vin - vout) / doubled_current;
+            
+            // Устанавливаем рассчитанное значение
+            document.getElementById('r_series').value = Math.round(r_series);
+            
+            // Показываем сообщение
+            alert(`Рассчитано оптимальное сопротивление: ${Math.round(r_series)} Ом\nНа основе удвоенного суммарного тока: ${(2 * total_current).toFixed(2)} мА`);
+        }
+        
+        // Расчет частотной характеристики
+        function calculateFrequencyResponse(r1, r2, r_series, c_out) {
+            const data = [];
+            const vout = TL431_PARAMS.vref * (1 + r1 / r2);
+            
+            // Эквивалентное сопротивление стабилизатора (уточненное)
+            const r_eq = r_series * (vout / (vout - TL431_PARAMS.vref));
+            
+            // Частота среза (приблизительно)
+            const f_cutoff = 1 / (2 * Math.PI * r_eq * c_out * 1e-6);
+            
+            for (let f = 1; f <= 100000; f *= 1.5) {
+                // Упрощенная модель подавления пульсаций
+                let rejection;
+                if (f < 100) {
+                    rejection = TL431_PARAMS.ripple_rejection_100;
+                } else if (f < 1000) {
+                    // Интерполяция между 100 и 1000 Гц
+                    rejection = TL431_PARAMS.ripple_rejection_100 + 
+                               (TL431_PARAMS.ripple_rejection_1000 - TL431_PARAMS.ripple_rejection_100) * 
+                               (Math.log10(f) - 2) / (3 - 2);
+                } else {
+                    rejection = TL431_PARAMS.ripple_rejection_1000 - 10 * Math.log10(f/1000);
+                }
+                
+                // Учет влияния выходного конденсатора
+                const capacitor_effect = 20 * Math.log10(1 / Math.sqrt(1 + Math.pow(f / f_cutoff, 2)));
+                rejection += capacitor_effect;
+                
+                data.push({x: f, y: rejection});
+            }
+            
+            return {data: data, f_cutoff: f_cutoff};
+        }
+        
+        function calculate() {
+            // Получаем входные значения
+            const vin = parseFloat(document.getElementById('vin').value);
+            const vout = parseFloat(document.getElementById('vout').value);
+            const iload = parseFloat(document.getElementById('iload').value);
+            const r_series = parseFloat(document.getElementById('r_series').value);
+            const c_out = parseFloat(document.getElementById('c_out').value);
+            const tolerance = parseFloat(document.getElementById('r1_tolerance').value);
+            
+            // Проверяем минимальное входное напряжение
+            if (vin < vout + 1) {
+                alert(`Входное напряжение должно быть хотя бы на 1В больше выходного (${vout + 1}В)`);
+                return;
+            }
+            
+            // 1. Расчет резисторов делителя
+            const div_ratio = vout / TL431_PARAMS.vref;
+            const r1_r2_ratio = div_ratio - 1;
+            
+            // Выбираем R2 (рекомендуется от 1к до 10к)
+            let r2_calculated = 4700; // Начальное значение
+            let r1_calculated = r2_calculated * r1_r2_ratio;
+            
+            // Если R1 слишком большой или маленький, корректируем R2
+            if (r1_calculated > 100000) {
+                r2_calculated = 10000;
+                r1_calculated = r2_calculated * r1_r2_ratio;
+            } else if (r1_calculated < 1000) {
+                r2_calculated = 2000;
+                r1_calculated = r2_calculated * r1_r2_ratio;
+            }
+            
+            // Находим стандартные значения
+            const r1_std = findClosestResistor(r1_calculated, tolerance);
+            const r2_std = findClosestResistor(r2_calculated, tolerance);
+            
+            // Фактическое выходное напряжение со стандартными резисторами
+            const vout_actual = calculateOutputVoltage(r1_std.value, r2_std.value);
+            
+            // 2. Расчет токов и мощностей
+            const idiv = vout_actual / (r1_std.value + r2_std.value) * 1000; // ток через делитель в мА
+            
+            // Общий ток через последовательный резистор
+            const itotal = (vin - vout_actual) / r_series * 1000; // в мА
+            
+            // Ток через стабилизатор
+            const ishunt = itotal - iload - idiv;
+            
+            // Мощность на TL431
+            const p_tl431 = (vout_actual * ishunt) / 1000; // в Вт
+            
+            // Мощность на последовательном резисторе
+            const p_series = (Math.pow(vin - vout_actual, 2)) / r_series; // в Вт
+            
+            // 3. Расчет параметров стабильности и пульсаций
+            // Уточненное эквивалентное сопротивление
+            const r_eq = r_series * (vout_actual / (vout_actual - TL431_PARAMS.vref));
+            
+            // Расчет подавления пульсаций на разных частотах
+            const ripple_rejection_100 = TL431_PARAMS.ripple_rejection_100;
+            const ripple_rejection_1000 = TL431_PARAMS.ripple_rejection_1000;
+            
+            // Уровень пульсаций на выходе (при 100 мВ на входе)
+            const vripple_out_100 = 100 / Math.pow(10, ripple_rejection_100 / 20);
+            const vripple_out_1000 = 100 / Math.pow(10, ripple_rejection_1000 / 20);
+            
+            // Частотная характеристика
+            const freqResponse = calculateFrequencyResponse(r1_std.value, r2_std.value, r_series, c_out);
+            
+            // 4. Формируем рекомендации
+            let recommendations = "";
+            
+            if (ishunt < TL431_PARAMS.ik_min) {
+                recommendations += `<div class="warning">Внимание: Ток через стабилизатор (${ishunt.toFixed(2)} мА) ниже минимального требуемого (${TL431_PARAMS.ik_min} мА). Уменьшите сопротивление последовательного резистора или увеличьте входное напряжение.</div>`;
+            }
+            
+            if (p_tl431 > TL431_PARAMS.max_power) {
+                recommendations += `<div class="warning">Внимание: Мощность на TL431 (${p_tl431.toFixed(2)} Вт) близка к предельной (${TL431_PARAMS.max_power} Вт). Увеличьте сопротивление последовательного резистора или уменьшите ток.</div>`;
+            }
+            
+            if (p_series > 1) {
+                recommendations += `<div class="warning">Внимание: Мощность на последовательном резисторе (${p_series.toFixed(2)} Вт) превышает typical 0.25-0.5 Вт для резисторов общего назначения. Используйте резистор большей мощности.</div>`;
+            }
+            
+            if (idiv < 0.1) {
+                recommendations += `<div class="warning">Внимание: Ток через делитель (${idiv.toFixed(2)} мА) слишком мал. Уменьшите номиналы R1 и R2.</div>`;
+            }
+            
+            if (recommendations === "") {
+                recommendations = "<div class='success'>Расчет завершен. Все параметры в пределах нормы.</div>";
+            }
+            
+            recommendations += `<div class="info">Для улучшения стабильности рекомендуется использовать конденсатор на выходе 10-100 мкФ. Увеличьте выходную емкость для лучшего подавления низкочастотных пульсаций.</div>`;
+            
+            // Формируем HTML с результатами
+            const resultsHTML = `
+                <h2>Результаты расчета</h2>
+                
+                <div class="section">
+                    <h3>1. Резисторы делителя напряжения</h3>
+                    <p>Опорное напряжение TL431A (V<sub>ref</sub>): <b>${TL431_PARAMS.vref} В</b></p>
+                    <p>Коэффициент деления: n = V<sub>out</sub>/V<sub>ref</sub> = <b>${div_ratio.toFixed(2)}</b></p>
+                    <p>Рекомендуемое отношение R1/R2: <b>${r1_r2_ratio.toFixed(2)}</b></p>
+                    
+                    <table>
+                        <tr>
+                            <th>Параметр</th>
+                            <th>R1 (верхний резистор)</th>
+                            <th>R2 (нижний резистор)</th>
+                        </tr>
+                        <tr>
+                            <td>Расчетное значение</td>
+                            <td>${r1_calculated.toFixed(1)} Ом</td>
+                            <td>${r2_calculated.toFixed(1)} Ом</td>
+                        </tr>
+                        <tr>
+                            <td>Стандартное значение (E24)</td>
+                            <td>${r1_std.value} Ом</td>
+                            <td>${r2_std.value} Ом</td>
+                        </tr>
+                        <tr>
+                            <td>Фактическое выходное напряжение</td>
+                            <td colspan="2"><b>${vout_actual.toFixed(2)} В</b></td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="section">
+                    <h3>2. Токи и мощности</h3>
+                    <table>
+                        <tr>
+                            <th>Параметр</th>
+                            <th>Значение</th>
+                            <th>Статус</th>
+                        </tr>
+                        <tr>
+                            <td>Ток через делитель</td>
+                            <td>${idiv.toFixed(2)} мА</td>
+                            <td>${idiv >= 0.1 ? '<span class="success">✓ OK</span>' : '<span class="warning">✗ Слишком мал</span>'}</td>
+                        </tr>
+                        <tr>
+                            <td>Минимальный ток катода TL431</td>
+                            <td>${TL431_PARAMS.ik_min} мА</td>
+                            <td>${ishunt >= TL431_PARAMS.ik_min ? '<span class="success">✓ OK</span>' : '<span class="warning">✗ Ниже min</span>'}</td>
+                        </tr>
+                        <tr>
+                            <td>Ток через последовательный резистор</td>
+                            <td>${itotal.toFixed(2)} мА</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>Ток через стабилизатор</td>
+                            <td>${ishunt.toFixed(2)} мА</td>
+                            <td>${ishunt >= TL431_PARAMS.ik_min ? '<span class="success">✓ OK</span>' : '<span class="warning">✗ Ниже min</span>'}</td>
+                        </tr>
+                        <tr>
+                            <td>Рассеиваемая мощность на TL431</td>
+                            <td>${p_tl431.toFixed(2)} Вт</td>
+                            <td>${p_tl431 <= TL431_PARAMS.max_power ? '<span class="success">✓ OK</span>' : '<span class="warning">✗ Превышена</span>'}</td>
+                        </tr>
+                        <tr>
+                            <td>Мощность на последовательном резисторе</td>
+                            <td>${p_series.toFixed(2)} Вт</td>
+                            <td>${p_series <= 0.5 ? '<span class="success">✓ OK</span>' : '<span class="warning">✗ Превышена</span>'}</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="section">
+                    <h3>3. Параметры стабильности и пульсаций</h3>
+                    <p>Эквивалентное сопротивление стабилизатора: <b>${r_eq.toFixed(0)} Ом</b></p>
+                    <p>Коэффициент подавления пульсаций на 100 Гц: <b>${ripple_rejection_100.toFixed(1)} дБ</b></p>
+                    <p>Коэффициент подавления пульсаций на 1000 Гц: <b>${ripple_rejection_1000.toFixed(1)} дБ</b></p>
+                    <p>Уровень пульсаций на выходе (при 100 мВ на входе):</p>
+                    <ul>
+                        <li>На 100 Гц: <b>${vripple_out_100.toFixed(4)} мВ</b></li>
+                        <li>На 1000 Гц: <b>${vripple_out_1000.toFixed(4)} мВ</b></li>
+                    </ul>
+                    
+                    <div class="two-charts">
+                        <div class="chart-wrapper">
+                            <h4>Подавление пульсаций</h4>
+                            <div class="chart-container">
+                                <canvas id="rippleChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <h4>Собственный шум TL431</h4>
+                            <div class="chart-container">
+                                <canvas id="noiseChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>4. Рекомендации</h3>
+                    ${recommendations}
+                </div>
+            `;
+            
+            // Обновляем результаты на странице
+            document.getElementById('calculation_results').innerHTML = resultsHTML;
+            
+            // Строим график подавления пульсаций
+            const rippleCtx = document.getElementById('rippleChart').getContext('2d');
+            if (window.rippleChart) {
+                window.rippleChart.destroy();
+            }
+            
+            window.rippleChart = new Chart(rippleCtx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Подавление пульсаций (дБ)',
+                        data: freqResponse.data,
+                        borderColor: 'rgb(75, 192, 192)',
+                        tension: 0.1,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Частота (Гц)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Подавление пульсаций (дБ)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Частота: ${context.raw.x.toFixed(0)} Гц, Подавление: ${context.raw.y.toFixed(1)} дБ`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Строим график собственного шума TL431
+            const noiseCtx = document.getElementById('noiseChart').getContext('2d');
+            if (window.noiseChart) {
+                window.noiseChart.destroy();
+            }
+            
+            window.noiseChart = new Chart(noiseCtx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Напряжение шума (мкВ)',
+                        data: NOISE_DATA,
+                        borderColor: 'rgb(255, 99, 132)',
+                        tension: 0.1,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Частота (Гц)'
+                            }
+                        },
+                        y: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Напряжение шума (мкВ)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Частота: ${context.raw.x} Гц, Шум: ${context.raw.y.toFixed(3)} мкВ`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

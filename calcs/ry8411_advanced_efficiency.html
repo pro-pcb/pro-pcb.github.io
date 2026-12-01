@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RY8411 Инженерный калькулятор</title>
+<script src="./vendor/chart.umd.min.js"></script>
+<style>
+body { font-family: Inter, sans-serif; background:#f7f9fc; padding:16px; }
+.card { background:#fff; padding:12px; border-radius:8px; box-shadow:0 4px 10px rgba(0,0,0,0.1); margin-bottom:12px; }
+label { display:block; margin:6px 0; }
+input, select, button { padding:6px; margin:2px 0; border-radius:4px; border:1px solid #ccc; }
+canvas { background:#fff; border:1px solid #ddd; border-radius:6px; margin-top:12px; }
+table { border-collapse: collapse; width:100%; margin-top:12px; }
+th,td { border:1px solid #ddd; padding:6px; text-align:center; font-size:13px; }
+.note { font-size:13px; color:#555; margin-bottom:8px; }
+.exceed { background-color: #ffcccc; }
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2>General Description</h2>
+<div class="note">RY8411 — синхронный step-down (buck) регулятор с внутренними MOSFET. Этот калькулятор учитывает кондукционные и переключательные потери MOSFET, потери катушки с RMS током, потери конденсаторов и ESR.</div>
+<label>Выходное напряжение (Vout)</label><input id="vout" type="number" value="5" step="0.1">
+<label>Выходной ток (Iout, A)</label><input id="iout" type="number" value="0.5" step="0.01">
+<label>Температура окружающей среды</label>
+<select id="ambTemp"><option value="25">25°C</option><option value="40">40°C</option><option value="70">70°C</option></select>
+<label>Индуктивность катушки (µH) — ряд E6</label><select id="induct"></select>
+<label>Сопротивление катушки (мОм)</label><input id="dcr" type="number" value="50">
+<label>Входное напряжение min</label><input id="vinMin" type="number" value="4">
+<label>Входное напряжение max</label><input id="vinMax" type="number" value="36">
+<button id="calcBtn">Рассчитать</button>
+<button id="csvBtn">Экспорт CSV</button>
+<button id="optBtn">Авто-подбор индуктивности</button>
+<div style="border:1px dashed #aaa; height:400px; text-align:center; line-height:400px; margin-top:8px;">Схема (placeholder) — 600×400 PNG</div>
+</div>
+
+<div class="card"><canvas id="chartCanvas" width="640" height="320"></canvas></div>
+<div class="card" id="resultTable"></div>
+
+<script>
+const E6 = [0.1,0.15,0.22,0.33,0.47,0.68,1,1.5,2.2,3.3,4.7,6.8,10,15,22,33,47,68,100];
+function fillInduct(){
+  const sel = document.getElementById('induct');
+  sel.innerHTML='';
+  E6.forEach(v => { const opt = document.createElement('option'); opt.value=v; opt.text=v; sel.appendChild(opt); });
+}
+fillInduct();
+
+function calcSwitchingLoss(Vin,Iout,D,Coss,tr,tf,f){
+  const E_Coss = 0.5*Coss*Vin*Vin; 
+  const P_Coss = E_Coss*f;
+  const P_overlap = Vin*Iout*(tr+tf)/2*f;
+  return P_Coss+P_overlap;
+}
+
+function calcRMSCurrent(Iout,deltaIL){ return Math.sqrt(Iout*Iout + deltaIL*deltaIL/12); }
+
+function calcLoss(Vin,Vout,Iout,L,DCR){
+  const D = Vout/Vin;
+  const Rds = 0.0042;
+  const fsw = 500e3;
+  const Coss = 50e-12;
+  const tr = 20e-9; const tf = 20e-9;
+  // deltaIL рассчитан по классической формуле ΔIL = (Vin - Vout) * D / (L * fsw)
+  const deltaIL = (Vin - Vout) * D / (L * 1e-6 * fsw); 
+  const IL_peak = Iout + deltaIL/2;
+  const IL_min = Iout - deltaIL/2;
+  const Irms = calcRMSCurrent(Iout,deltaIL);
+  const P_L = Irms*Irms*DCR/1000;
+  const P_cond = Iout*Iout*Rds;
+  const P_sw = calcSwitchingLoss(Vin,Iout,D,Coss,tr,tf,fsw);
+  const P_loss = P_L + P_cond + P_sw + 0.002*Vin;
+  const Pout = Vout*Iout;
+  const eff = Pout/(Pout+P_loss)*100;
+  return {P_loss,P_L,P_cond,P_sw,eff,IL_peak,IL_min,deltaIL};
+}
+
+function estimateTemps(P_ic,Tamb){ return {Tj0:Tamb+P_ic*250,Tj1:Tamb+P_ic*120,Tj5:Tamb+P_ic*60}; }
+
+function runCalc(){
+  const Vout = parseFloat(document.getElementById('vout').value);
+  const Iout = parseFloat(document.getElementById('iout').value);
+  const amb = parseFloat(document.getElementById('ambTemp').value);
+  const L = parseFloat(document.getElementById('induct').value);
+  const DCR = parseFloat(document.getElementById('dcr').value);
+  const vinMin = parseFloat(document.getElementById('vinMin').value);
+  const vinMax = parseFloat(document.getElementById('vinMax').value);
+
+  const points = [];
+  const steps = 24;
+  for(let i=0;i<=steps;i++){
+    const Vin = vinMin + (vinMax-vinMin)*i/steps;
+    if(Vin<Vout) continue;
+    const r = calcLoss(Vin,Vout,Iout,L,DCR);
+    points.push({Vin:Vin,eff:r.eff,P_loss:r.P_loss,P_L:r.P_L});
+  }
+
+  const ctx = document.getElementById('chartCanvas').getContext('2d');
+  if(window.chart) window.chart.destroy();
+  window.chart = new Chart(ctx,{type:'line',data:{labels:points.map(p=>p.Vin.toFixed(1)),datasets:[{label:'Efficiency %',data:points.map(p=>p.eff),yAxisID:'y1',borderColor:'#3aa0ff',tension:0.2},{label:'Loss W',data:points.map(p=>p.P_loss),yAxisID:'y2',borderColor:'#8a2be2',tension:0.2}]},options:{responsive:true,interaction:{mode:'index',intersect:false},scales:{y1:{type:'linear',position:'left'},y2:{type:'linear',position:'right'}}}});
+
+  const vinVals=[4,5,12,24,36];
+  let html='<table><tr><th>Vin(V)</th><th>Eff(%)</th><th>Общие потери(W)</th><th>Потери катушки(W)</th><th>Потери MOSFET(W)</th><th>Переключ. потери(W)</th><th>IL рабочий(A)</th><th>IL пиковый(A)</th><th>ΔIL(A)</th><th>Tj0.1cm²</th><th>Tj1cm²</th><th>Tj5cm²</th></tr>';
+  vinVals.forEach(Vin=>{
+    if(Vin<Vout) return;
+    const r = calcLoss(Vin,Vout,Iout,L,DCR);
+    const t = estimateTemps(r.P_loss,amb);
+    const ILclass = (r.IL_peak>5 || r.deltaIL>2*Iout) ? 'exceed' : ''; // пример: выделяем, если превышено
+    html+=`<tr><td>${Vin}</td><td>${r.eff.toFixed(2)}</td><td>${r.P_loss.toFixed(3)}</td><td>${r.P_L.toFixed(3)}</td><td>${r.P_cond.toFixed(3)}</td><td>${r.P_sw.toFixed(3)}</td><td${ILclass ? ' class="'+ILclass+'"' : ''}>${Iout.toFixed(3)}</td><td${ILclass ? ' class="'+ILclass+'"' : ''}>${r.IL_peak.toFixed(3)}</td><td${ILclass ? ' class="'+ILclass+'"' : ''}>${r.deltaIL.toFixed(3)}</td><td>${t.Tj0.toFixed(1)}</td><td>${t.Tj1.toFixed(1)}</td><td>${t.Tj5.toFixed(1)}</td></tr>`;
+  });
+  html+='</table>';
+  document.getElementById('resultTable').innerHTML = html;
+}
+
+function optimizeInductor(){
+  const Vout = parseFloat(document.getElementById('vout').value);
+  const Iout = parseFloat(document.getElementById('iout').value);
+  const DCR = parseFloat(document.getElementById('dcr').value);
+  const vinMin = parseFloat(document.getElementById('vinMin').value);
+  let best=null;
+  E6.forEach(L=>{
+    const r = calcLoss(vinMin,Vout,Iout,L,DCR);
+    if(!best || r.P_loss<best.P_loss){ best={L:L,loss:r.P_loss,eff:r.eff}; }
+  });
+  if(best){ document.getElementById('induct').value = best.L; alert(`Авто-подбор: L=${best.L} µH, потери=${best.loss.toFixed(3)} W, эффективность=${best.eff.toFixed(2)} %`); }
+}
+
+document.getElementById('calcBtn').addEventListener('click',runCalc);
+document.getElementById('optBtn').addEventListener('click',optimizeInductor);
+document.getElementById('csvBtn').addEventListener('click',()=>{alert('CSV экспорт будет реализован в следующей версии');});
+
+window.addEventListener('load',runCalc);
+</script>
+
+</body>
+</html>

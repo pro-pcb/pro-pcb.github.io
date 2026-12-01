@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TPS5450 Онлайн-калькулятор с графиком</title>
+<script src="./vendor/chart.umd.min.js"></script>
+<style>
+body { font-family: sans-serif; margin: 20px; }
+.card { padding: 20px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 900px; }
+label { display: block; margin-top: 12px; font-weight: bold; }
+input, select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box }
+button { margin-top: 14px; padding: 10px 16px; border: none; border-radius: 10px; background:#007bff; color:white; cursor:pointer; }
+.result { margin-top:20px; padding:15px; background:#f4f4f4; border-radius:10px; white-space:pre-wrap }
+.row { display:flex; gap:12px }
+.col { flex:1 }
+small { color:#666 }
+</style>
+</head>
+<body>
+<div class="card">
+<h2>TPS5450: расчёт с графиком эффективности и потерь</h2>
+<div class="row">
+<div class="col"><label>Vin мин (В)</label><input id="vinMin" type="number" step="0.1" value="8" /></div>
+<div class="col"><label>Vin макс (В)</label><input id="vinMax" type="number" step="0.1" value="16" /></div>
+<div class="col"><label>Vout (В)</label><input id="vout" type="number" step="0.1" value="5" /></div>
+<div class="col"><label>Iout (А)</label><input id="iout" type="number" step="0.01" value="3" /></div>
+</div>
+<div class="row">
+<div class="col"><label>Диод</label><select id="diode"><option value="SS14">SS14</option><option value="SS24">SS24</option><option value="SK34">SK34</option><option value="B560">B560</option><option value="PDS760">PDS760</option></select></div>
+<div class="col"><label>Индуктивность (µH)</label><select id="induct"><option value="10">10</option><option value="22">22</option><option value="33">33</option><option value="47">47</option><option value="68">68</option></select></div>
+<div class="col"><label>Rcoil (Ω)</label><input id="rcoil" type="number" step="0.0001" value="0.05" /></div>
+<div class="col"><label>Ipk (А)</label><input id="ipk_user" type="number" step="0.01" placeholder="Авто" /></div>
+</div>
+<button id="calcBtn">Построить график</button>
+<canvas id="chart" width="800" height="400"></canvas>
+<div id="out" class="result">Результаты появятся здесь.</div>
+</div>
+<script>
+const diodeData = {
+  'SS14': { points:[[0.01,0.28],[0.1,0.36],[1,0.50],[2,0.60]], rja:75 },
+  'SS24': { points:[[0.01,0.30],[0.1,0.38],[1,0.48],[2,0.50],[3,0.66]], rja:75 },
+  'SK34': { points:[[0.01,0.30],[0.1,0.38],[1,0.50],[3,0.58]], rja:15 },
+  'B560': { points:[[0.01,0.35],[0.1,0.45],[1,0.55],[5,0.70]], rja:12 },
+  'PDS760': { points:[[0.01,0.33],[0.1,0.42],[1,0.50],[7,0.62]], rja:12 }
+};
+
+function interpVf(points, If){
+  If=Math.max(If,points[0][0]);
+  for(let i=0;i<points.length-1;i++){
+    const [x0,y0]=points[i], [x1,y1]=points[i+1];
+    if(If<=x1){const t=(If-x0)/(x1-x0);return y0+t*(y1-y0);}
+  }
+  const [x0,y0]=points[points.length-2], [x1,y1]=points[points.length-1];
+  return y1+(If-x1)*(y1-y0)/(x1-x0);
+}
+
+function calc(){
+  const vinMin=parseFloat(document.getElementById('vinMin').value);
+  const vinMax=parseFloat(document.getElementById('vinMax').value);
+  const Vout=parseFloat(document.getElementById('vout').value);
+  const Iout=parseFloat(document.getElementById('iout').value);
+  const diode=document.getElementById('diode').value;
+  const L=parseFloat(document.getElementById('induct').value)*1e-6;
+  const Rcoil=parseFloat(document.getElementById('rcoil').value);
+  const ipk_input=document.getElementById('ipk_user').value;
+  const Ipk_user = ipk_input?parseFloat(ipk_input):NaN;
+
+  const nPoints=20;
+  const VinArray=[];
+  const EffArray=[];
+  const PlossArray=[];
+  const results=[];
+  for(let i=0;i<nPoints;i++){
+    const Vin = vinMin+i*(vinMax-vinMin)/(nPoints-1);
+    const D = Vout/Vin;
+    const deltaIL = isNaN(Ipk_user)?Vout*(1-D)/(L*500e3):2*Math.max(Ipk_user-Iout,0);
+    const Ipk = isNaN(Ipk_user)?Iout+deltaIL/2:Ipk_user;
+    const Irms = Math.sqrt(Iout*Iout + deltaIL*deltaIL/12);
+    const Pcoil = Irms*Irms*Rcoil;
+    const Id_avg = Iout*(1-D);
+    const Vf = interpVf(diodeData[diode].points,Math.max(Id_avg,0.01));
+    const Pdiode = Id_avg*Vf;
+    const Pout = Vout*Iout;
+    const PlossTotal = Pcoil + Pdiode + (Pout*(1/0.92-1));
+    const Eff = 100*Pout/(Pout + PlossTotal);
+
+    VinArray.push(Vin.toFixed(2));
+    EffArray.push(Eff);
+    PlossArray.push(PlossTotal);
+
+    if(i===0 || i===nPoints-1){
+      results.push({Vin:Vin.toFixed(2), Pcoil:Pcoil.toFixed(3), Pdiode:Pdiode.toFixed(3), PlossTotal:PlossTotal.toFixed(3), Eff:Eff.toFixed(2)});
+    }
+  }
+
+  const ctx=document.getElementById('chart').getContext('2d');
+  if(window.chartInstance) window.chartInstance.destroy();
+  window.chartInstance=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:VinArray,
+      datasets:[
+        {label:'Эффективность %',data:EffArray,yAxisID:'y1',borderColor:'blue',fill:false},
+        {label:'Потери W',data:PlossArray,yAxisID:'y2',borderColor:'red',fill:false}
+      ]
+    },
+    options:{
+      responsive:true,
+      interaction:{mode:'index',intersect:false},
+      scales:{
+        y1:{type:'linear',position:'left',title:{display:true,text:'Эффективность %'}},
+        y2:{type:'linear',position:'right',title:{display:true,text:'Потери W'},grid:{drawOnChartArea:false}}
+      }
+    }
+  });
+
+  let outText='Результаты для крайних Vin:\n';
+  results.forEach(r=>{
+    outText += `Vin=${r.Vin}V: Pcoil=${r.Pcoil}W, Pdiode=${r.Pdiode}W, Ptotal=${r.PlossTotal}W, Eff=${r.Eff}%\n`;
+  });
+  document.getElementById('out').innerText = outText;
+}
+
+document.getElementById('calcBtn').onclick=calc;
+</script>
+</body>
+</html>

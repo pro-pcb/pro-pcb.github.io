@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JWQM93905 — DC-DC калькулятор</title>
+  <style>
+    body{font-family:Inter,Segoe UI,Arial;margin:18px;background:#f6f8fa;color:#0b1226}
+    .card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06);max-width:1200px;margin:12px auto}
+    h1{font-size:20px;margin:0 0 8px}
+    label{display:block;font-size:13px;margin:8px 0 4px}
+    input,select,button{width:100%;padding:8px;border:1px solid #d6dbe6;border-radius:6px}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .action-btn{width:auto;background:#0b75ff;color:white;padding:10px 14px;border-radius:8px;border:none;margin-top:12px;cursor:pointer}
+    .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+    .panel{background:#fbfdff;border:1px solid #e6eef8;padding:12px;border-radius:8px}
+    .worst{color:#bf1e2e;font-weight:bold}
+    table{width:100%;border-collapse:collapse}
+    td,th{padding:6px;border-bottom:1px solid #eef3fb;text-align:left}
+    canvas{max-width:100%;background:#fff;border:1px solid #e6eef8;border-radius:6px}
+    #status{margin-top:12px;padding:8px;border-radius:6px;font-size:13px;white-space:pre-wrap}
+    #status.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+    #status.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+    table.vinTable{font-size:13px;margin-top:12px}
+    table.vinTable th{background:#f1f5f9}
+    .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+    .chart-box{text-align:center}
+    .chart-box h4{margin:6px 0;font-size:14px;color:#374151}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>JWQM93905 — DC-DC калькулятор</h1>
+
+<p class="aligncenter">
+    <img src="./vendor/jwqm95903sch.png" loading="lazy" width="500" height="350" alt="Схема включения" />
+</p>
+
+<style>
+.aligncenter {
+    text-align: center;
+}
+</style>
+
+    <!-- Входные данные -->
+    <div class="row">
+      <div class="col"><label>V<sub>IN</sub> min (V)</label><input id="vinMin" type="number" value="10" step="0.1"></div>
+      <div class="col"><label>V<sub>IN</sub> max (V)</label><input id="vinMax" type="number" value="14" step="0.1"></div>
+      <div class="col"><label>V<sub>OUT</sub> (V)</label><input id="vout" type="number" value="5" step="0.1"></div>
+      <div class="col"><label>I<sub>OUT</sub> (A)</label><input id="iout" type="number" value="5" step="0.1"></div>
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <div class="col"><label>Fsw (kHz)</label><input id="fsw" type="number" value="2000" step="1"></div>
+      <div class="col"><label>R<sub>T</sub> (kΩ)</label><input id="rt" type="number" placeholder="5.76" step="0.01"></div>
+      <div class="col"><label>ΔV<sub>IN</sub> (V)</label><input id="dvin" type="number" value="0.1" step="0.01"></div>
+      <div class="col"><label>ΔV<sub>OUT</sub> (mV)</label><input id="dvout" type="number" value="30" step="1"></div>
+    </div>
+
+    <h3>Параметры потерь</h3>
+    <div class="row">
+      <div class="col"><label>R<sub>DC</sub>(on) HS (мΩ)</label><input id="rdsHs" type="number" value="20" step="1"></div>
+      <div class="col"><label>R<sub>DC</sub>(on) LS (мΩ)</label><input id="rdsLs" type="number" value="20" step="1"></div>
+      <div class="col"><label>tr/tf (ns)</label><input id="trtf" type="number" value="20" step="1"></div>
+      <div class="col"><label>P<sub>DRV</sub> (W)</label><input id="pDriver" type="number" value="0.05" step="0.01"></div>
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <div class="col"><label>R<sub>DC</sub> L (мΩ)</label><input id="rdcL" type="number" value="15" step="1"></div>
+      <div class="col"><label>ESR C<sub>OUT</sub> (мΩ)</label><input id="esrSingle" type="number" value="18" step="1"></div>
+      <div class="col"><label>Кол-во C<sub>OUT</sub> (N)</label><input id="nCout" type="number" value="2" step="1"></div>
+      <div class="col"><label>Порог потерь (W)</label><input id="powerWarn" type="number" value="2.0" step="0.1"></div>
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <div class="col"><label>Потери на переключение силовых ключей (Switch losses)</label><select id="swLossEnable"><option value="1">On</option><option value="0">Off</option></select></div>
+      <div class="col"><label>Максимальное колитчество конденсаторов C<sub>OUT</sub>, N (график)</label><input id="plotMaxN" type="number" value="10" step="1"></div>
+      <div class="col"><label>Сколько конденсаторов C<sub>OUT</sub>прибавлять при расчете, N</label><input id="stepN" type="number" value="1" step="1"></div>
+    </div>
+
+    <h3>Расчет делителя V<sub>FB</sub> (E24)</h3>
+    <div class="row">
+      <div class="col"><label>Vref (V)</label><input id="vref" type="number" value="0.8" step="0.01"></div>
+      <div class="col"><label>R<sub>DN</sub> нижний (кОм, E24)</label><input id="r1" type="number" value="10" step="0.1"></div>
+      <div class="col"><label>Макс номинал R<sub>UP</sub> (кОм)</label><input id="r2max" type="number" value="200" step="1"></div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:12px">
+      <button id="btnCalc" class="action-btn">Рассчитать</button>
+      <button id="btnBOM" class="action-btn" style="background:#10b981">Копировать BOM</button>
+      <button id="btnExport" class="action-btn" style="background:#f59e0b">Экспорт графиков + CSV</button>
+    </div>
+
+    <div id="status" class="ok">Готов к расчёту</div>
+    <div class="result-grid" id="results"></div>
+
+    <div class="panel">
+      <h3>Графики</h3>
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h4>Распределение потерь на компонентах</h4>
+          <canvas id="chartLosses" height="220"></canvas>
+        </div>
+        <div class="chart-box">
+          <h4>КПД от числа конденсаторов N</h4>
+          <canvas id="chartEffN" height="220"></canvas>
+        </div>
+        <div class="chart-box">
+          <h4>КПД от входного напряжения V<sub>IN</sub></h4>
+          <canvas id="chartEffVin" height="220"></canvas>
+        </div>
+        <div class="chart-box">
+          <h4>Общие потери P<sub>LOSS</sub> от V<sub>IN</sub></h4>
+          <canvas id="chartPlossVin" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="tablePanel" style="display:none">
+      <h3>Таблица КПД и потерь от V</sub>IN</sub></h3>
+      <div id="vinTableWrap"></div>
+    </div>
+  </div>
+
+  <script src="./vendor/chart.umd.min.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const CHARTS = {};
+    const statusEl=document.getElementById('status');
+    const resultsEl=document.getElementById('results');
+    const vinTableWrap=document.getElementById('vinTableWrap');
+    const tablePanel=document.getElementById('tablePanel');
+
+    function setStatus(msg,ok=true){statusEl.textContent=msg;statusEl.className=ok?'ok':'err';}
+    function readNum(id,fallback=0){const el=document.getElementById(id);const v=parseFloat(el.value);return isFinite(v)?v:fallback;}
+
+    // Основные расчёты (сокращённая версия)
+    function calcSingle(vin,nCout,p){
+      const D = p.vout / vin;
+      const deltaIL = ((vin - p.vout) * D) / (p.L * p.Fs);
+      const Pcond = Math.pow(p.iout,2) * (p.rdsHs * D + p.rdsLs * (1 - D));
+      const Psw = p.swEnable ? 0.5 * vin * p.iout * p.trtf * p.Fs : 0;
+      const Pldc = Math.pow(p.iout,2) * p.rdcL;
+      const Iripple_rms = deltaIL / (2 * Math.sqrt(3));
+      const ESR_total = p.esrSingle / nCout;
+      const Pc_total = Math.pow(Iripple_rms,2) * ESR_total;
+      const Ploss = Pcond + Psw + p.pDriver + Pldc + Pc_total;
+      const Pout = p.vout * p.iout;
+      const eff = Pout/(Pout+Ploss);
+      return {vin,Ploss,Pout,eff,Pcond,Psw,Pldc,Pc_total};
+    }
+
+    function destroyChart(id){if(CHARTS[id]){CHARTS[id].destroy();CHARTS[id]=null;}}
+    function drawChart(id,type,labels,data,label){
+      const ctx=document.getElementById(id).getContext('2d');
+      destroyChart(id);
+      CHARTS[id]=new Chart(ctx,{type:type,data:{labels:labels,datasets:[{label:label,data:data,borderColor:'#2563eb',backgroundColor:'#60a5fa88'}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+    }
+
+    function calc(){
+      try{
+        setStatus('Расчёт...');
+        const vinMin=readNum('vinMin',10),vinMax=readNum('vinMax',14),vout=readNum('vout',5),iout=readNum('iout',5);
+        let fsw=readNum('fsw',2000);const rtStr=document.getElementById('rt').value;if(rtStr){const rtv=parseFloat(rtStr);if(isFinite(rtv))fsw=15350/(rtv+1.9);}
+        const Fs=fsw*1000;
+        const p={vout,iout,Fs,L:1e-6,rdsHs:readNum('rdsHs',20)/1000,rdsLs:readNum('rdsLs',20)/1000,trtf:readNum('trtf',20)*1e-9,pDriver:readNum('pDriver',0.05),rdcL:readNum('rdcL',15)/1000,esrSingle:readNum('esrSingle',10)/1000,swEnable:document.getElementById('swLossEnable').value==='1'};
+        const nCout=Math.max(1,Math.round(readNum('nCout',4)));
+
+        const rMin=calcSingle(vinMin,nCout,p);
+        const rMax=calcSingle(vinMax,nCout,p);
+        const worst=rMin.Ploss>rMax.Ploss?rMin:rMax;
+
+        resultsEl.innerHTML=`<div class='panel'><strong>Худший случай</strong><ul><li>VIN=${worst.vin.toFixed(2)} V</li><li>Pout=${worst.Pout.toFixed(2)} W</li><li>Ploss=${worst.Ploss.toFixed(3)} W</li><li>КПД=${(worst.eff*100).toFixed(2)}%</li></ul></div>`;
+
+        // Графики
+        drawChart('chartLosses','bar',['Pcond','Psw','Pdrv','Pldc','Pc'],[worst.Pcond,worst.Psw,p.pDriver,worst.Pldc,worst.Pc_total],'Losses');
+        const Ns=[],effs=[];for(let N=1;N<=10;N++){const r=calcSingle(vinMax,N,p);Ns.push(N);effs.push(r.eff*100);}drawChart('chartEffN','line',Ns,effs,'Eff vs N');
+        const vins=[],effVin=[],plVin=[];for(let v=vinMin;v<=vinMax;v+=(vinMax-vinMin)/20){const r=calcSingle(v,nCout,p);vins.push(v.toFixed(2));effVin.push(r.eff*100);plVin.push(r.Ploss);}drawChart('chartEffVin','line',vins,effVin,'Eff vs Vin');drawChart('chartPlossVin','line',vins,plVin,'Ploss vs Vin');
+
+        setStatus('Расчёт завершён',true);
+      }catch(e){setStatus('Ошибка: '+e,false);}
+    }
+
+    document.getElementById('btnCalc').addEventListener('click',calc);
+    calc();
+  });
+  </script>
+
+<p class="aligncenter">
+    <img src="./vendor/jwqm95903topo.png" loading="lazy" width="1022" height="462" alt="Рекомендуемая топология печатной платы" />
+</p>
+
+<style>
+.aligncenter {
+    text-align: center;
+}
+</style>
+      
+	body {
+	 background-image: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.5)),
+	   url("./vendor/vintage.jpg");
+	 background-size: cover;
+	 background-position: center;
+	 background-repeat: no-repeat;
+	}
+</body>
+</html>

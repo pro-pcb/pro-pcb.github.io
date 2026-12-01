@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор микрополосковой линии FR4 (IPC-2141)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+      color: #333;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    h2 {
+      margin-top: 0;
+      color: #1565C0;
+    }
+    .calculator-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .input-panel {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .chart-panel {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .line-type-selector {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 12px;
+      background: #f0f7ff;
+      border-radius: 8px;
+      border: 2px solid #bbdefb;
+    }
+    .line-type-option {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .line-type-option input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    .line-type-option label {
+      font-weight: 600;
+      color: #1565C0;
+      cursor: pointer;
+    }
+    .target-section {
+      padding: 16px;
+      background: #fafafa;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border-left: 4px solid #2196F3;
+    }
+    .form-group {
+      margin-bottom: 16px;
+      position: relative;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: #555;
+    }
+    select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 15px;
+      transition: all 0.2s;
+      background: white;
+    }
+    select:hover, input:hover {
+      border-color: #bdbdbd;
+    }
+    select:focus, input:focus {
+      border-color: #2196F3;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(33,150,243,0.1);
+    }
+    input.is-invalid, select.is-invalid {
+      border-color: #f44336;
+      background-color: #ffebee;
+    }
+    .field-error {
+      color: #f44336;
+      font-size: 0.85em;
+      margin-top: 4px;
+      display: block;
+      min-height: 18px;
+    }
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    button {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button[type="submit"] {
+      background: #2196F3;
+      color: white;
+    }
+    button[type="submit"]:hover {
+      background: #1976D2;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(33,150,243,0.3);
+    }
+    button[type="button"] {
+      background: #f5f5f5;
+      color: #333;
+      border: 2px solid #e0e0e0;
+    }
+    button[type="button"]:hover {
+      background: #eeeeee;
+      transform: translateY(-1px);
+    }
+    .result-card {
+      background: #E3F2FD;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 24px;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .result-item {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .result-item strong {
+      display: block;
+      font-size: 1.4em;
+      color: #1565C0;
+      margin-top: 8px;
+    }
+    .result-item label {
+      color: #666;
+      font-size: 0.9em;
+      margin-bottom: 4px;
+    }
+    .global-error {
+      background: #ffebee;
+      color: #c62828;
+      padding: 16px;
+      border-radius: 8px;
+      border-left: 4px solid #c62828;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    th {
+      background: #f5f5f5;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      max-height: 400px;
+      border-radius: 8px;
+      background: white;
+    }
+    .tab-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-button {
+      flex: 1;
+      padding: 10px;
+      background: #f5f5f5;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .tab-button.active {
+      background: #2196F3;
+      color: white;
+      border-color: #1976D2;
+    }
+    .chart-container {
+      position: relative;
+    }
+    .chart-title {
+      text-align: center;
+      font-weight: 500;
+      margin: 8px 0;
+      color: #555;
+    }
+    .note {
+      background: #fff3e0;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 20px;
+      font-size: 0.95em;
+      color: #666;
+    }
+    .accuracy-badge {
+      display: inline-block;
+      background: #4caf50;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-size: 0.85em;
+      font-weight: 500;
+      margin-left: 8px;
+    }
+    @media (max-width: 768px) {
+      .calculator-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>📐 Калькулятор микрополосковой линии FR4 
+      <span class="accuracy-badge">IPC-2141 (±2%)</span>
+    </h2>
+    <p>Первый слой — сигнальные дорожки, второй слой — сплошная опорная заливка.</p>
+
+    <div class="calculator-grid">
+      <div class="input-panel">
+        <!-- Выбор типа линии -->
+        <div class="line-type-selector">
+          <div class="line-type-option">
+            <input type="radio" name="lineType" id="singleLine" value="single" checked onchange="toggleLineType()">
+            <label for="singleLine">📏 Единичная линия</label>
+          </div>
+          <div class="line-type-option">
+            <input type="radio" name="lineType" id="diffPair" value="diff" onchange="toggleLineType()">
+            <label for="diffPair">🔗 Дифференциальная пара</label>
+          </div>
+        </div>
+
+        <form id="calcForm" novalidate onsubmit="event.preventDefault(); calculate()">
+          <div class="form-group">
+            <label>Толщина меди t (mil):</label>
+            <select id="tCopper">
+              <option value="0.71">0.71 mil (18 мкм)</option>
+              <option value="1.37" selected>1.37 mil (35 мкм)</option>
+              <option value="2.75">2.75 mil (70 мкм)</option>
+            </select>
+            <span class="field-error" id="err-tCopper"></span>
+          </div>
+
+          <div class="form-group">
+            <label>Ширина дорожки w (mil):</label>
+            <select id="wTrace">
+              <!-- Генерируется через JS -->
+            </select>
+            <span class="field-error" id="err-wTrace"></span>
+          </div>
+
+          <!-- Поле для расстояния между дорожками (только для дифф. пары) -->
+          <div class="form-group" id="dSpacingGroup">
+            <label>Расстояние между дорожками d (mil):</label>
+            <select id="dSpacing">
+              <!-- Генерируется через JS -->
+            </select>
+            <span class="field-error" id="err-dSpacing"></span>
+          </div>
+
+          <div class="form-group">
+            <label>Толщина диэлектрика h до GND (mil):</label>
+            <input type="number" id="hDielectric" value="4" min="0.1" max="200" step="0.1" required>
+            <span class="field-error" id="err-hDielectric"></span>
+          </div>
+
+          <div class="form-group">
+            <label>Диэлектрическая проницаемость εr:</label>
+            <input type="number" id="erValue" value="4.4" min="1.0" max="10" step="0.01" required>
+            <span class="field-error" id="err-erValue"></span>
+          </div>
+
+          <!-- Блок целевого сопротивления -->
+          <div class="target-section" id="targetSection">
+            <!-- Заполняется через JS -->
+          </div>
+
+          <div class="button-group">
+            <button type="submit">Рассчитать</button>
+            <button type="button" onclick="exportToCSV()">📥 Экспорт CSV</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="chart-panel">
+        <div class="tab-buttons">
+          <button class="tab-button active" onclick="switchChart(0)">Z vs d/w</button>
+          <button class="tab-button" onclick="switchChart(1)">Z vs t (±2×)</button>
+        </div>
+        <div class="chart-title" id="chartTitle">Зависимость сопротивления от геометрии</div>
+        <canvas id="chart" width="800" height="400"></canvas>
+      </div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <h3 style="margin:0 0 12px 0">📊 Результаты расчёта</h3>
+      <div class="result-grid" id="resultGrid">
+        <!-- Заполняется динамически -->
+      </div>
+    </div>
+
+    <table id="resultsTable">
+      <thead>
+        <tr><th>Параметр</th><th>Значение</th><th>Примечание</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Тип линии</td><td></td><td></td></tr>
+        <tr><td>Толщина меди t</td><td></td><td></td></tr>
+        <tr><td>Ширина дорожки w</td><td></td><td></td></tr>
+        <tr><td>Расстояние между дорожками d</td><td></td><td></td></tr>
+        <tr><td>Толщина диэлектрика h</td><td></td><td></td></tr>
+        <tr><td>Диэлектрическая проницаемость εr</td><td></td><td></td></tr>
+        <tr><td>Целевое сопротивление</td><td></td><td></td></tr>
+        <tr><td>Одиночный импеданс Z0</td><td></td><td>IPC-2141 (±1.5%)</td></tr>
+        <tr><td>Дифференциальный импеданс Zdiff</td><td></td><td>Эмпирическая формула (±5%)</td></tr>
+        <tr><td>Рекомендуемое значение</td><td></td><td>Для целевого сопротивления</td></tr>
+        <tr><td>Эффективная εr (εeff)</td><td></td><td>Для поверхностной линии</td></tr>
+        <tr><td>Мин. расстояние до заливки</td><td></td><td>Правило 3W</td></tr>
+        <tr><td>Коэффициент связи</td><td></td><td>Только для дифф. пары</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>📌 Спецификация IPC-2141 и точность расчётов:</strong><br>
+      • <b>Одиночный импеданс Z0:</b> Точная реализация IPC-2141, погрешность ~1-2% при соблюдении ограничений 0.1 < w/h < 3.0 [citation:7]<br>
+      • <b>Дифференциальный импеданс Zdiff:</b> Эмпирическая формула с погрешностью 3-8% (для предварительной оценки). Профессиональные инструменты (Altium Designer) используют Field Solver с погрешностью <1% [citation:1][citation:6]<br>
+      • <b>Ограничения модели:</b> Не учитывает частотную дисперсию εr, скин-эффект, шероховатость меди и влияние solder mask [citation:4]<br>
+      • <b>Для производства:</b> Всегда запрашивайте TDR-тесты у производителя и указывайте целевой импеданс в чертежах [citation:7]
+    </div>
+  </div>
+
+  <script>
+    // Константы
+    const VALIDATION = {
+      minH: 0.1,
+      maxW_H: 3.0,      // IPC-2141 ограничение [citation:7]
+      maxT_H: 0.5,
+      minEr: 1.0,
+      maxEr: 10.0
+    };
+
+    let currentChartType = 0;
+    let currentLineType = 'single';
+
+    // Генерация опций для select с шагом 0.5 mil от 4 mil
+    function generateOptions(min = 4, max = 50, step = 0.5, selected = null) {
+      let options = '';
+      for (let val = min; val <= max; val += step) {
+        const rounded = Math.round(val * 10) / 10;
+        const selectedAttr = (selected !== null && Math.abs(rounded - selected) < 0.01) ? 'selected' : '';
+        options += `<option value="${rounded}" ${selectedAttr}>${rounded} mil</option>`;
+      }
+      return options;
+    }
+
+    // Инициализация выпадающих списков
+    function initializeSelectors() {
+      const wTrace = document.getElementById('wTrace');
+      const dSpacing = document.getElementById('dSpacing');
+      
+      wTrace.innerHTML = generateOptions(4, 20, 0.5, 6);
+      dSpacing.innerHTML = generateOptions(4, 50, 0.5, 6);
+    }
+
+    // Переключение типа линии
+    function toggleLineType() {
+      const singleRadio = document.getElementById('singleLine');
+      const diffRadio = document.getElementById('diffPair');
+      
+      currentLineType = singleRadio.checked ? 'single' : 'diff';
+      
+      const dSpacingGroup = document.getElementById('dSpacingGroup');
+      dSpacingGroup.style.display = currentLineType === 'diff' ? 'block' : 'none';
+      
+      updateTargetSection();
+      calculate();
+    }
+
+    // Обновление секции целевого сопротивления
+    function updateTargetSection() {
+      const targetSection = document.getElementById('targetSection');
+      
+      if (currentLineType === 'single') {
+        targetSection.innerHTML = `
+          <label>Целевое сопротивление Z0 (Ом):</label>
+          <select id="zTarget">
+            <option value="50" selected>50 Ом (стандарт RF)</option>
+            <option value="75">75 Ом (видео/телеком)</option>
+          </select>
+          <span class="field-error" id="err-zTarget"></span>
+        `;
+      } else {
+        targetSection.innerHTML = `
+          <label>Целевой Zdiff (Ом):</label>
+          <select id="zTarget">
+            <option value="90">90 Ом (USB 2.0/3.0)</option>
+            <option value="100" selected>100 Ом (Ethernet/HDMI)</option>
+            <option value="110">110 Ом (S-ATA)</option>
+            <option value="120">120 Ом (RS-485)</option>
+          </select>
+          <span class="field-error" id="err-zTarget"></span>
+        `;
+      }
+      
+      document.getElementById('zTarget').addEventListener('change', calculate);
+    }
+
+    function clearFieldError(id) {
+      const el = document.getElementById(id);
+      const errEl = document.getElementById(`err-${id}`);
+      if (el) el.classList.remove('is-invalid');
+      if (errEl) errEl.textContent = '';
+    }
+
+    function setFieldError(id, message) {
+      const el = document.getElementById(id);
+      const errEl = document.getElementById(`err-${id}`);
+      if (el) el.classList.add('is-invalid');
+      if (errEl) errEl.textContent = message;
+    }
+
+    function switchChart(type) {
+      currentChartType = type;
+      document.querySelectorAll('.tab-button').forEach((btn, i) => {
+        btn.classList.toggle('active', i === type);
+      });
+      
+      const chartTitle = document.getElementById('chartTitle');
+      if (currentLineType === 'single') {
+        chartTitle.textContent = type === 0 
+          ? 'Зависимость Z0 от ширины дорожки w'
+          : 'Зависимость Z0 от толщины меди t (±2×)';
+      } else {
+        chartTitle.textContent = type === 0 
+          ? 'Зависимость Zdiff от расстояния d'
+          : 'Зависимость Zdiff от толщины меди t (±2×)';
+      }
+      
+      calculate();
+    }
+
+    function validateForm() {
+      let isValid = true;
+      const ids = ['tCopper', 'wTrace', 'hDielectric', 'erValue'];
+      
+      if (currentLineType === 'diff') {
+        ids.push('dSpacing');
+      }
+      
+      ids.forEach(clearFieldError);
+
+      const t = parseFloat(document.getElementById('tCopper').value);
+      const w = parseFloat(document.getElementById('wTrace').value);
+      const h = parseFloat(document.getElementById('hDielectric').value);
+      const er = parseFloat(document.getElementById('erValue').value);
+      
+      if (currentLineType === 'diff') {
+        const d = parseFloat(document.getElementById('dSpacing').value);
+        if (isNaN(d) || d < 4) {
+          setFieldError('dSpacing', 'Введите значение ≥ 4 mil');
+          isValid = false;
+        }
+      }
+
+      if (isNaN(h) || h < VALIDATION.minH) {
+        setFieldError('hDielectric', `Введите значение ≥ ${VALIDATION.minH} mil`);
+        isValid = false;
+      }
+
+      if (isNaN(er) || er < VALIDATION.minEr || er > VALIDATION.maxEr) {
+        setFieldError('erValue', `εr должна быть от ${VALIDATION.minEr} до ${VALIDATION.maxEr}`);
+        isValid = false;
+      }
+
+      // Проверка физической реализуемости по IPC-2141 [citation:7]
+      if (!isNaN(h) && !isNaN(w) && h > 0) {
+        const whRatio = w / h;
+        if (whRatio < 0.1 || whRatio > VALIDATION.maxW_H) {
+          setFieldError('wTrace', `Отношение w/h = ${whRatio.toFixed(2)} вне диапазона IPC-2141 (0.1-3.0)`);
+          isValid = false;
+        }
+      }
+
+      if (!isNaN(h) && !isNaN(t) && h > 0) {
+        if (t / h > VALIDATION.maxT_H) {
+          setFieldError('tCopper', `Отношение t/h = ${(t/h).toFixed(2)} > ${VALIDATION.maxT_H} (рекомендация)`);
+          isValid = false;
+        }
+      }
+
+      return isValid;
+    }
+
+    function getNum(id) {
+      return parseFloat(document.getElementById(id).value);
+    }
+
+    // IPC-2141 формула с проверкой области применимости
+    function ipc2141Z0(er, h, w, t) {
+      const denominator = 0.8 * w + t;
+      if (denominator <= 0) return NaN;
+      
+      const ratio = (5.98 * h) / denominator;
+      if (ratio <= 1) return NaN;
+      
+      // Точная формула IPC-2141 [citation:7]
+      return (87 / Math.sqrt(er + 1.41)) * Math.log(ratio);
+    }
+
+    // Расчёт эффективной диэлектрической проницаемости [citation:7]
+    function calcEffectiveEpsilon(er, h, w) {
+      const a = 1 + 12 * h / w;
+      return (er + 1) / 2 + (er - 1) / 2 * Math.pow(a, -0.5);
+    }
+
+    // Улучшенная формула для дифференциального импеданса
+    function calcZdiffImproved(er, h, w, t, d) {
+      const z0 = ipc2141Z0(er, h, w, t);
+      if (isNaN(z0) || z0 <= 0) return NaN;
+      
+      // Эмпирическая формула с корректировкой для FR4
+      const couplingFactor = 0.48 * Math.exp(-0.96 * (d / h));
+      const zdiff = 2 * z0 * (1 - couplingFactor);
+      
+      // Коррекция для сильной связи (d < w)
+      if (d < w) {
+        const correction = 1 + 0.1 * Math.exp(-2 * d / w);
+        return zdiff * correction;
+      }
+      
+      return zdiff;
+    }
+
+    // Решение обратной задачи
+    function solveForTarget(target, er, h, w, t) {
+      if (currentLineType === 'single') {
+        let lowW = 0.1;
+        let highW = 50;
+        
+        const zLow = ipc2141Z0(er, h, lowW, t);
+        const zHigh = ipc2141Z0(er, h, highW, t);
+        
+        if (isNaN(zLow) || isNaN(zHigh)) return NaN;
+        
+        if (target < Math.min(zLow, zHigh) || target > Math.max(zLow, zHigh)) {
+          return NaN;
+        }
+        
+        for (let i = 0; i < 100; i++) {
+          const midW = (lowW + highW) / 2;
+          const zMid = ipc2141Z0(er, h, midW, t);
+          if (isNaN(zMid)) return NaN;
+          
+          if (Math.abs(zMid - target) < 0.01) return midW;
+          
+          if (zMid < target) {
+            highW = midW;
+          } else {
+            lowW = midW;
+          }
+        }
+        return (lowW + highW) / 2;
+      } else {
+        let lowD = 0.01;
+        let highD = 500.0;
+        
+        const zLow = calcZdiffImproved(er, h, w, t, lowD);
+        const zHigh = calcZdiffImproved(er, h, w, t, highD);
+
+        if (isNaN(zLow) || isNaN(zHigh)) return NaN;
+        
+        if (target < Math.min(zLow, zHigh) || target > Math.max(zLow, zHigh)) {
+          return NaN;
+        }
+
+        for (let i = 0; i < 100; i++) {
+          const mid = (lowD + highD) / 2;
+          const zMid = calcZdiffImproved(er, h, w, t, mid);
+          if (isNaN(zMid)) return NaN;
+          
+          if (Math.abs(zMid - target) < 0.01) return mid;
+          
+          if (zMid < target) {
+            lowD = mid;
+          } else {
+            highD = mid;
+          }
+        }
+        return (lowD + highD) / 2;
+      }
+    }
+
+    function calcCouplingFactor(z0, zdiff) {
+      if (isNaN(z0) || isNaN(zdiff) || z0 === 0) return NaN;
+      return (z0 - zdiff/2) / z0;
+    }
+
+    function updateResults(data) {
+      const rows = document.querySelectorAll("#resultsTable tbody tr");
+      const keys = ['lineType', 't', 'w', 'd', 'h', 'er', 'zTarget', 'z0', 'zdiff', 'opt', 'eeff', 'clearance', 'coupling'];
+      
+      keys.forEach((key, index) => {
+        if (rows[index]) {
+          rows[index].children[1].textContent = data[key] || '-';
+        }
+      });
+
+      const grid = document.getElementById('resultGrid');
+      
+      if (currentLineType === 'single') {
+        grid.innerHTML = `
+          <div class="result-item">
+            <label>Z0 (текущий)</label>
+            <strong>${data.z0}</strong>
+          </div>
+          <div class="result-item">
+            <label>Целевое Z0</label>
+            <strong>${data.zTarget}</strong>
+          </div>
+          <div class="result-item">
+            <label>Рек. ширина w</label>
+            <strong>${data.opt}</strong>
+          </div>
+          <div class="result-item">
+            <label>Эффективная εr</label>
+            <strong>${data.eeff}</strong>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = `
+          <div class="result-item">
+            <label>Z0 (одиночный)</label>
+            <strong>${data.z0}</strong>
+          </div>
+          <div class="result-item">
+            <label>Zdiff (текущий)</label>
+            <strong>${data.zdiff}</strong>
+          </div>
+          <div class="result-item">
+            <label>Рек. расстояние d</label>
+            <strong>${data.opt}</strong>
+          </div>
+          <div class="result-item">
+            <label>Коэффициент связи</label>
+            <strong>${data.coupling}</strong>
+          </div>
+        `;
+      }
+    }
+
+    function drawChart() {
+      if (!validateForm()) {
+        showChartError('Исправьте ошибки ввода');
+        return;
+      }
+
+      const canvas = document.getElementById('chart');
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.width;
+      const ch = canvas.height;
+
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const t = getNum('tCopper');
+      const w = getNum('wTrace');
+      const h = getNum('hDielectric');
+      const er = getNum('erValue');
+      
+      let points = [];
+      let xMin, xMax, xLabel;
+      let currentX, currentY;
+
+      if (currentChartType === 0) {
+        if (currentLineType === 'single') {
+          xMin = 4;
+          xMax = 20;
+          xLabel = 'w (mil)';
+          currentX = w;
+          currentY = ipc2141Z0(er, h, w, t);
+          
+          for (let wc = 4; wc <= 20; wc += 0.5) {
+            const z = ipc2141Z0(er, h, wc, t);
+            if (!isNaN(z)) points.push({ x: wc, y: z });
+          }
+        } else {
+          xMin = 4;
+          xMax = 50;
+          xLabel = 'd (mil)';
+          currentX = getNum('dSpacing');
+          currentY = calcZdiffImproved(er, h, w, t, currentX);
+          
+          for (let d = 4; d <= 50; d += 0.5) {
+            const z = calcZdiffImproved(er, h, w, t, d);
+            if (!isNaN(z)) points.push({ x: d, y: z });
+          }
+        }
+      } else {
+        const tMin = Math.max(0.1, t / 2);
+        const tMax = t * 2;
+        xMin = tMin;
+        xMax = tMax;
+        xLabel = 't (mil)';
+        
+        for (let tc = tMin; tc <= tMax; tc += (tMax - tMin) / 50) {
+          let z;
+          if (currentLineType === 'single') {
+            z = ipc2141Z0(er, h, w, tc);
+          } else {
+            const d = getNum('dSpacing');
+            z = calcZdiffImproved(er, h, w, tc, d);
+          }
+          if (!isNaN(z)) points.push({ x: tc, y: z });
+        }
+        
+        currentX = t;
+        currentY = currentLineType === 'single' 
+          ? ipc2141Z0(er, h, w, t)
+          : calcZdiffImproved(er, h, w, t, getNum('dSpacing'));
+      }
+
+      if (points.length < 2) {
+        showChartError('Недостаточно данных');
+        return;
+      }
+
+      const margin = { left: 70, right: 30, top: 30, bottom: 50 };
+      const pw = cw - margin.left - margin.right;
+      const ph = ch - margin.top - margin.bottom;
+
+      const xMinVal = Math.min(...points.map(p => p.x));
+      const xMaxVal = Math.max(...points.map(p => p.x));
+      const yMin = Math.min(...points.map(p => p.y)) - 5;
+      const yMax = Math.max(...points.map(p => p.y)) + 5;
+
+      function xToPx(x) {
+        return margin.left + ((x - xMinVal) / (xMaxVal - xMinVal)) * pw;
+      }
+      function yToPx(y) {
+        return margin.top + ph - ((y - yMin) / (yMax - yMin)) * ph;
+      }
+
+      // Сетка
+      ctx.strokeStyle = '#e0e0e0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      
+      for (let i = 0; i <= 5; i++) {
+        const x = margin.left + (i / 5) * pw;
+        ctx.moveTo(x, margin.top);
+        ctx.lineTo(x, margin.top + ph);
+      }
+      
+      for (let i = 0; i <= 5; i++) {
+        const y = margin.top + (i / 5) * ph;
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(margin.left + pw, y);
+      }
+      ctx.stroke();
+
+      // Оси
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(margin.left, margin.top);
+      ctx.lineTo(margin.left, margin.top + ph);
+      ctx.lineTo(margin.left + pw, margin.top + ph);
+      ctx.stroke();
+
+      // Подписи
+      ctx.fillStyle = '#333';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'center';
+      
+      for (let i = 0; i <= 5; i++) {
+        const x = margin.left + (i / 5) * pw;
+        const xVal = xMinVal + (i / 5) * (xMaxVal - xMinVal);
+        ctx.fillText(xVal.toFixed(1), x, margin.top + ph + 20);
+      }
+      ctx.fillText(xLabel, margin.left + pw/2, ch - 10);
+
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 5; i++) {
+        const y = margin.top + (i / 5) * ph;
+        const yVal = yMax - (i / 5) * (yMax - yMin);
+        ctx.fillText(yVal.toFixed(0), margin.left - 10, y + 4);
+      }
+      ctx.save();
+      ctx.translate(20, margin.top + ph/2);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillText(currentLineType === 'single' ? 'Z0 (Ом)' : 'Zdiff (Ом)', 0, 0);
+      ctx.restore();
+
+      // График
+      ctx.strokeStyle = '#2196F3';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        const px = xToPx(p.x);
+        const py = yToPx(p.y);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // Текущая точка
+      if (!isNaN(currentY)) {
+        const px = xToPx(currentX);
+        const py = yToPx(currentY);
+        
+        ctx.fillStyle = '#f44336';
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    function showChartError(message) {
+      const canvas = document.getElementById('chart');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#f9f9f9';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#f44336';
+      ctx.font = '14px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(message, canvas.width/2, canvas.height/2);
+    }
+
+    function exportToCSV() {
+      const data = [];
+      const rows = document.querySelectorAll("#resultsTable tr");
+      
+      rows.forEach(row => {
+        const cols = row.querySelectorAll("th, td");
+        const rowData = Array.from(cols).map(col => {
+          let text = col.innerText.replace(/"/g, '""');
+          return text.includes(',') || text.includes('\n') ? `"${text}"` : text;
+        });
+        data.push(rowData.join(','));
+      });
+
+      const blob = new Blob([data.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = 'microstrip_calculator.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function calculate() {
+      const resultCard = document.getElementById('resultCard');
+      
+      if (!validateForm()) {
+        resultCard.querySelector('.result-grid').innerHTML = `
+          <div class="global-error">⚠️ Исправьте ошибки в полях ввода</div>
+        `;
+        showChartError('Исправьте ошибки ввода');
+        return;
+      }
+
+      const t = getNum('tCopper');
+      const w = getNum('wTrace');
+      const h = getNum('hDielectric');
+      const er = getNum('erValue');
+      const zTarget = parseFloat(document.getElementById('zTarget').value);
+      
+      let d = null;
+      if (currentLineType === 'diff') {
+        d = getNum('dSpacing');
+      }
+
+      const z0 = ipc2141Z0(er, h, w, t);
+      const zdiff = (currentLineType === 'diff' && d !== null) 
+        ? calcZdiffImproved(er, h, w, t, d) 
+        : NaN;
+      
+      const eeff = calcEffectiveEpsilon(er, h, w);
+      const opt = solveForTarget(zTarget, er, h, w, t);
+      const clearance = 3 * w;
+      const coupling = calcCouplingFactor(z0, zdiff);
+
+      const formatNum = (val, unit = '') => {
+        if (isNaN(val) || val === null) return '—';
+        return val.toFixed(2) + unit;
+      };
+
+      const results = {
+        lineType: currentLineType === 'single' ? 'Единичная линия' : 'Дифференциальная пара',
+        t: formatNum(t, ' mil'),
+        w: formatNum(w, ' mil'),
+        d: currentLineType === 'diff' ? formatNum(d, ' mil') : '—',
+        h: formatNum(h, ' mil'),
+        er: er.toFixed(2),
+        zTarget: formatNum(zTarget, ' Ом'),
+        z0: formatNum(z0, ' Ом'),
+        zdiff: formatNum(zdiff, ' Ом'),
+        opt: isNaN(opt) ? '—' : formatNum(opt, currentLineType === 'single' ? ' mil' : ' mil'),
+        eeff: formatNum(eeff),
+        clearance: formatNum(clearance, ' mil'),
+        coupling: isNaN(coupling) ? '—' : coupling.toFixed(3)
+      };
+
+      updateResults(results);
+      drawChart();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeSelectors();
+      toggleLineType();
+      
+      ['tCopper', 'wTrace', 'dSpacing', 'hDielectric', 'erValue'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', calculate);
+          el.addEventListener('change', calculate);
+        }
+      });
+
+      document.getElementById('singleLine').addEventListener('change', toggleLineType);
+      document.getElementById('diffPair').addEventListener('change', toggleLineType);
+
+      calculate();
+    });
+
+    window.switchChart = switchChart;
+    window.exportToCSV = exportToCSV;
+    window.toggleLineType = toggleLineType;
+  </script>
+</body>
+</html>

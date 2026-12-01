@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TPS54561: делитель обратной связи и мощность</title>
+  <style>
+    body{font:1rem/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}
+    h1{line-height:1.2}
+    form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}
+    label{display:grid;gap:.3rem}
+    input,button{box-sizing:border-box;font:inherit;padding:.45rem}
+    input{width:100%}
+    button{align-self:end;cursor:pointer}
+    dt{margin-top:.65rem}
+    dd{margin:0;font-weight:650}
+  </style>
+</head>
+<body>
+  <h1>TPS54561: делитель обратной связи и мощность</h1>
+  <p>Подбор верхнего резистора по заданному нижнему плечу, расчёт тока и мощности делителя, оценка мощности нагрузки. Это не расчёт компенсации петли и не оценка потерь микросхемы.</p>
+  <form id="calc">
+    <label>Выходное напряжение, В <input id="vout" type="number" step="any" min="0.001" value="5" required></label>
+    <label>Ток нагрузки, А <input id="iout" type="number" step="any" min="0" value="2" required></label>
+    <label>Опорное напряжение FB, В <input id="vfb" type="number" step="any" min="0.001" value="0.8" required></label>
+    <label>Нижний резистор R2, кОм <input id="r2" type="number" step="any" min="0.001" value="8" required></label>
+    <button type="submit">Рассчитать</button>
+  </form>
+  <section id="results" aria-live="polite">
+    <p id="message"></p>
+    <dl id="values" hidden>
+      <dt>Верхний резистор R1</dt><dd id="r1"></dd>
+      <dt>Ток делителя</dt><dd id="idiv"></dd>
+      <dt>Мощность на R1</dt><dd id="p1"></dd>
+      <dt>Мощность на R2</dt><dd id="p2"></dd>
+      <dt>Мощность нагрузки</dt><dd id="pout"></dd>
+    </dl>
+  </section>
+  <script>
+    const form = document.getElementById('calc');
+    const put = (id, value) => { document.getElementById(id).textContent = value; };
+    const num = id => document.getElementById(id).valueAsNumber;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const [vout, iout, vfb, r2] = ['vout', 'iout', 'vfb', 'r2'].map(num);
+      const values = document.getElementById('values');
+      values.hidden = vout <= vfb;
+      put('message', values.hidden ? 'Для делителя с двумя положительными сопротивлениями выходное напряжение должно быть выше VFB.' : '');
+      if (values.hidden) return;
+      const r1 = r2 * (vout / vfb - 1);
+      const idiv = vfb / r2; // мА, поскольку сопротивление задано в кОм
+      put('r1', r1.toFixed(3) + ' кОм');
+      put('idiv', idiv.toFixed(3) + ' мА');
+      put('p1', ((vout - vfb) * idiv).toFixed(3) + ' мВт');
+      put('p2', (vfb * idiv).toFixed(3) + ' мВт');
+      put('pout', (vout * iout).toFixed(3) + ' Вт');
+    });
+  </script>
+</body>
+</html>

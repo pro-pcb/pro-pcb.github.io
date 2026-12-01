@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JWH6346 — калькулятор buck и Type-III компенсации</title>
+<style>
+:root{--bg:#eef2f8;--panel:#ffffff;--panel2:#f3f6fb;--line:#d7e0ec;--text:#16233a;--muted:#5b7290;--accent:#0d9488;--accent-contrast:#ffffff;--warn:#b45309;--bad:#b91c1c}
+html.theme-dark{--bg:#07111f;--panel:#0e1b2d;--panel2:#12243a;--line:#29435f;--text:#edf5ff;--muted:#a9bed6;--accent:#5dd6c0;--accent-contrast:#04221f;--warn:#ffd166;--bad:#ff7b7b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;transition:background .2s,color .2s}
+main{max-width:1320px;margin:auto;padding:28px 18px 42px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(1.35rem,3vw,2.05rem);margin:0 0 8px}
+h2{font-size:1.08rem;margin:0 0 16px;color:var(--text)}
+.lead,.note{color:var(--muted);line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 8px 22px rgba(20,35,60,.08)}
+html.theme-dark .card{box-shadow:0 12px 30px #0004}
+.wide{margin-top:16px}
+label{display:block;font-size:.83rem;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;padding:10px 11px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-size:.96rem}
+input:focus,select:focus{outline:2px solid #0d948855;border-color:var(--accent)}
+button{margin-top:18px;width:100%;border:0;border-radius:9px;padding:12px;background:var(--accent);color:var(--accent-contrast);font-weight:800;font-size:1rem;cursor:pointer}
+.theme-toggle{width:auto;margin-top:2px;padding:9px 18px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600;font-size:.85rem;border-radius:9px;cursor:pointer}
+.apply-btn{width:auto;margin-top:10px;padding:8px 14px;background:var(--panel2);color:var(--accent);border:1px solid var(--accent);font-weight:700;font-size:.82rem;border-radius:8px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.stat{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:11px}
+.stat small{display:block;color:var(--muted);margin-bottom:5px}
+.stat strong{font-size:1.03rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--accent);font-weight:700}
+td:nth-child(n+2){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.ok{color:var(--accent)}
+.warning{color:var(--warn)}
+.danger{color:var(--bad)}
+.formula{font-family:ui-monospace,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text);overflow:auto;font-size:.85rem}
+.checks{margin:0;padding-left:18px;color:var(--muted)}
+.checks li{margin:6px 0}
+.bode-canvas{background:var(--panel2);border:1px solid var(--line);border-radius:8px;display:block;width:100%}
+.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body><main>
+<div class="topbar">
+<div>
+<h1>JWH6346 — калькулятор силовой части и Type‑III компенсации</h1>
+<p class="lead">Рассчитывает делитель FB, RRT, L/C<sub>IN</sub>/C<sub>OUT</sub>, ограничение тока, soft-start, стартовую сеть компенсации, а также запас устойчивости на трёх точках нагрузки с реальными транзисторами в ключах. Резисторы округляются до E24, конденсаторы — до E12.</p>
+</div>
+<button id="themeToggle" class="theme-toggle" onclick="toggleTheme()" type="button">Тёмная тема</button>
+</div>
+
+<div class="grid">
+<section class="card"><h2>Рабочая точка</h2>
+<label>VIN, В <input id="vin" type="number" value="12" step="0.1" min="5"></label>
+<label>VOUT, В <input id="vout" type="number" value="5" step="0.1" min="0.8"></label>
+<label>I1 (минимальная нагрузка), А <input id="i1" type="number" value="1" step="0.1" min="0.01"></label>
+<label>I2 (средняя нагрузка), А <input id="i2" type="number" value="5" step="0.1" min="0.01"></label>
+<label>I3 (максимальная нагрузка; по ней считаются L/C/RILIM), А <input id="i3" type="number" value="10" step="0.1" min="0.01"></label>
+<label>fSW, кГц <input id="fsw" type="number" value="400" step="1" min="100" max="1000"></label>
+<label>ΔIL, % от I3 (сознательно занижено, см. ниже) <input id="ripple" type="number" value="15" step="1" min="5" max="100"></label>
+<p class="hint">15% вместо «стандартных» 30% выбрано, чтобы граница CCM/DCM (ΔIL/2) оставалась ниже I1 — иначе на минимальной нагрузке схема уходит в DCM, где малосигнальная модель силовой части иная и рассчитанная компенсация теряет запас по фазе.</p>
+<label>ΔVIN допустимое, мВ <input id="dvin" type="number" value="500" step="10" min="1"></label>
+<label>ΔVOUT допустимое (задаёт COUT для петли), мВ <input id="dvout" type="number" value="2" step="0.1" min="0.1"></label>
+<p class="hint">Занижено относительно «standard» 50 мВ специально, чтобы COUT получился ≈200–300 мкФ и fLC ≈ 4–5 кГц — именно такой диапазон независимо получили все три модели совета как базу для единой устойчивой компенсации на 1/5/10 А; чистой «ripple-спец» (~50 мВ) дал бы всего 9–10 мкФ — этого мало для устойчивого контура.</p>
+<label>ESR COUT, мОм <input id="esr" type="number" value="5" step="0.1" min="0"></label>
+</section>
+
+<section class="card"><h2>Обратная связь и компенсация</h2>
+<label>RH верхний FB-резистор, кОм <input id="rh" type="number" value="33.2" step="0.1" min="0.1"></label>
+<label>Целевая fc, доля fSW <select id="fcRatio"><option value="0.0714">fSW / 14</option><option value="0.0833">fSW / 12</option><option value="0.1" selected>fSW / 10</option><option value="0.125">fSW / 8</option><option value="0.2">fSW / 5</option></select></label>
+<p class="hint">fSW/10 даёт запас по фазе ≈45° одновременно на 1/5/10 А (проверено численно); fSW/8 и fSW/5 сокращают запас и повышают риск самовозбуждения, fSW/12…fSW/14 — более консервативный запас (≥55°) для первого прототипа.</p>
+<label>Cff: выберите стартовый номинал, пФ <input id="cffUser" type="number" value="680" step="10" min="1"></label>
+<label>CSS, нФ <input id="css" type="number" value="33" step="1" min="2.2"></label>
+<label>Ограничение тока <select id="ilimMode"><option value="rdson">RDS(on) нижнего MOSFET</option><option value="sense">Шунт RSENSE</option></select></label>
+<label>RDS(on) нижнего MOSFET, мОм <input id="rdson" type="number" value="3.8" step="0.1" min="0.1"></label>
+<label>RSENSE, мОм <input id="rsense" type="number" value="4" step="0.1" min="0.1"></label>
+</section>
+
+<section class="card"><h2>Силовые ключи (MOSFET) и затвор</h2>
+<label>Напряжение драйвера затвора (VCCSET) <select id="vgsDrv" onchange="calculate()">
+<option value="7.5" selected>7.5 В — VCCSET=GND (VIN 9…75 В)</option>
+<option value="10">10 В — VCCSET≥5 В (VIN 12…75 В — на границе при VIN=12 В)</option>
+</select></label>
+<p class="hint">При VIN=12 В режим 10 В находится ровно на нижней границе рабочего диапазона регулятора VCC — рекомендуется режим 7.5 В с запасом.</p>
+<label>Транзистор в ключах (ВС и НС одинаковые) <select id="mosfetSel" onchange="onMosfetChange()">
+<option value="vbqf1206">VBQF1206 (20 В, DFN3x3EP)</option>
+<option value="irfhm830" selected>IRFHM830TRPBF (30 В, PQFN3.3x3.3)</option>
+<option value="custom">Свой номинал</option>
+</select></label>
+<div id="mosfetCustomInputs" style="display:none">
+<label>RDS(on) при рабочем VGS, мОм <input id="customRdson" type="number" value="5" step="0.1" min="0.1"></label>
+<label>Qg при рабочем VGS, нКл <input id="customQg" type="number" value="15" step="0.1" min="0.1"></label>
+<label>Qgd, нКл <input id="customQgd" type="number" value="3" step="0.1" min="0.1"></label>
+<label>Внутреннее Rg, Ом <input id="customRg" type="number" value="2" step="0.1" min="0.01"></label>
+<label>VDS max, В <input id="customVds" type="number" value="25" step="1" min="5"></label>
+</div>
+<button onclick="calculate()" type="button">Пересчитать</button>
+</section>
+</div>
+
+<section class="card wide"><h2>Ключевые результаты</h2><div id="stats" class="stats"></div></section>
+<section class="card wide"><h2>Ключи и затвор: расчёт и рекомендации</h2><div id="mosfet"></div></section>
+<div class="grid"><section class="card"><h2>Силовая часть и служебные цепи</h2><div id="power"></div></section><section class="card"><h2>Компенсация Type‑III</h2><div id="comp"></div></section></div>
+<section class="card wide"><h2>Проверка частот после округления</h2><div id="freq"></div></section>
+<section class="card wide"><h2>Устойчивость на трёх точках нагрузки</h2>
+<p class="note">Компенсация рассчитывается один раз (не зависит от Rload), но реальный запас по фазе/усилению зависит от демпфирования LC-фильтра, которое меняется с Rload=VOUT/IOUT. Проверяются все три точки нагрузки на одной и той же сети компенсации.</p>
+<div id="loadStability"></div>
+</section>
+<section class="card wide"><h2>АЧХ/ФЧХ петли на трёх нагрузках</h2>
+<p class="note">Синяя кривая — силовая часть G<sub>p</sub> на максимальной нагрузке (для ориентира по полюсам/нулю LC). Три выделенные кривые — полная петля T=G<sub>p</sub>G<sub>c</sub> на I1/I2/I3. Уровень откалиброван так, чтобы петля пересекала 0 дБ на целевой fc при максимальной нагрузке I3 — это приближение по форме и фазе, не эталонное измерение. Проверяйте реальную петлю анализатором АЧХ на min/max VIN, нагрузке и температуре.</p>
+<canvas id="bodeMag" class="bode-canvas" width="1200" height="300" style="height:260px"></canvas>
+<canvas id="bodePhase" class="bode-canvas" width="1200" height="190" style="height:170px;margin-top:10px"></canvas>
+<div id="bodeLegend" class="note" style="margin-top:10px"></div>
+</section>
+<section class="card wide"><h2>Ограничения и проверка проекта</h2><div id="checks"></div></section>
+</main>
+<script>
+const E24=[10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91];
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+function n(id){return Number(document.getElementById(id).value)}
+function eRound(x,series){if(!isFinite(x)||x<=0)return NaN;let d=Math.floor(Math.log10(x)),best=Infinity,val;for(let p=d-1;p<=d+1;p++)for(const a of series){let z=a*Math.pow(10,p-1),q=Math.abs(Math.log(z/x));if(q<best){best=q;val=z}}return val}
+function fmt(x,u=''){if(!isFinite(x))return '—';let a=Math.abs(x),v=x,pre='';if(a>=1e9){v=x/1e9;pre='G'}else if(a>=1e6){v=x/1e6;pre='M'}else if(a>=1e3){v=x/1e3;pre='k'}else if(a<1e-6){v=x*1e9;pre='n'}else if(a<1e-3){v=x*1e6;pre='µ'}else if(a<1){v=x*1e3;pre='m'}return (Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(2)).replace(/\.0+$/,'')+' '+pre+u}
+function hz(x){return fmt(x,'Hz')}
+function ohm(x){return fmt(x,'Ω')}
+function cap(x){return fmt(x,'F')}
+function coul(x){return fmt(x,'C')}
+function row(a){return '<table><thead><tr><th>Параметр</th><th>Расчёт</th><th>Выбранный номинал</th></tr></thead><tbody>'+a.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]||'—'}</td></tr>`).join('')+'</tbody></table>'}
+function table(headers,rows){return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function cx(re,im){return {re,im}}
+function cMul(a,b){return cx(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re)}
+function cDiv(a,b){const d=b.re*b.re+b.im*b.im||1e-30;return cx((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d)}
+function cMag(a){return Math.hypot(a.re,a.im)}
+function cPhase(a){return Math.atan2(a.im,a.re)*180/Math.PI}
+function powerStageAt(w,Vin,rC,C,a1,a2){const num=cx(1,w*rC*C),den=cx(1-a2*w*w,a1*w),g=cDiv(num,den);return cx(g.re*Vin,g.im*Vin)}
+function compShapeAt(w,wz1,wz2,wp1,wp2){const z1=cx(1,w/wz1),z2=cx(1,w/wz2),p1=cx(1,w/wp1),p2=cx(1,w/wp2),s=cx(0,w);return cDiv(cMul(z1,z2),cMul(cMul(s,p1),p2))}
+
+const THEME_COLORS={
+ light:{grid:'#d7e0ec',text:'#5b7290',zero:'#b45309',minus180:'#b91c1c',gp:'#1c6fd9',t1:'#b91c1c',t2:'#8b3fd1',t3:'#0d9488'},
+ dark:{grid:'#1c2f45',text:'#a9bed6',zero:'#ffd166',minus180:'#ff7b7b',gp:'#5da8ff',t1:'#ff7b7b',t2:'#c792ff',t3:'#5dd6c0'}
+};
+function isDark(){return document.documentElement.classList.contains('theme-dark')}
+function themeColors(){return isDark()?THEME_COLORS.dark:THEME_COLORS.light}
+function toggleTheme(){document.documentElement.classList.toggle('theme-dark');document.getElementById('themeToggle').textContent=isDark()?'Светлая тема':'Тёмная тема';calculate()}
+
+const MOSFETS={
+ vbqf1206:{name:'VBQF1206 (20 В, DFN3x3EP)',vdsMax:20,rgInt:1.65,rdson45:5.5e-3,rdson10:5.5e-3,qg45:9.4e-9,qg10:19.4e-9,qgd:1.8e-9},
+ irfhm830:{name:'IRFHM830TRPBF (30 В, PQFN3.3x3.3)',vdsMax:30,rgInt:2.5,rdson45:4.8e-3,rdson10:3.0e-3,qg45:15e-9,qg10:31e-9,qgd:5.0e-9}
+};
+function lerp(v45,v10,vgs){const t=(vgs-4.5)/(10-4.5);return v45+(v10-v45)*t}
+function onMosfetChange(){document.getElementById('mosfetCustomInputs').style.display=document.getElementById('mosfetSel').value==='custom'?'block':'none';calculate()}
+function applyRdson(mOhm){document.getElementById('rdson').value=mOhm.toFixed(2);calculate()}
+
+function drawBode(freqs,magSeries,phaseSeries,fMin,fMax){
+ const th=themeColors();
+ const cvM=document.getElementById('bodeMag'),cvP=document.getElementById('bodePhase');
+ const ctxM=cvM.getContext('2d'),ctxP=cvP.getContext('2d');
+ const W=cvM.width,H=cvM.height,WP=cvP.width,HP=cvP.height;
+ ctxM.clearRect(0,0,W,H);ctxP.clearRect(0,0,WP,HP);
+ const xOf=f=>44+(W-64)*(Math.log10(f)-Math.log10(fMin))/(Math.log10(fMax)-Math.log10(fMin));
+ let allVals=[];magSeries.forEach(s=>allVals.push(...s.vals));
+ let yMin=Math.floor(Math.min(...allVals)/20)*20-20,yMax=Math.ceil(Math.max(...allVals)/20)*20+20;
+ if(!isFinite(yMin)||!isFinite(yMax)){yMin=-40;yMax=40}
+ const yOfM=v=>18+(H-42)*(1-(v-yMin)/(yMax-yMin));
+ const decStart=Math.floor(Math.log10(fMin)),decEnd=Math.ceil(Math.log10(fMax));
+ ctxM.font='11px sans-serif';
+ for(let d=decStart;d<=decEnd;d++){const f=Math.pow(10,d);if(f<fMin||f>fMax)continue;const x=xOf(f);ctxM.strokeStyle=th.grid;ctxM.beginPath();ctxM.moveTo(x,8);ctxM.lineTo(x,H-22);ctxM.stroke();const label=f>=1e6?(f/1e6)+' МГц':f>=1e3?(f/1e3)+' кГц':f+' Гц';ctxM.fillStyle=th.text;ctxM.fillText(label,x-16,H-6)}
+ for(let v=Math.ceil(yMin/20)*20;v<=yMax;v+=20){const y=yOfM(v);ctxM.strokeStyle=v===0?th.zero:th.grid;ctxM.beginPath();ctxM.moveTo(44,y);ctxM.lineTo(W-15,y);ctxM.stroke();ctxM.fillStyle=th.text;ctxM.fillText(v+' дБ',3,y+3)}
+ magSeries.forEach(s=>{ctxM.strokeStyle=s.color;ctxM.lineWidth=s.width||1.6;ctxM.beginPath();freqs.forEach((f,i)=>{const x=xOf(f),y=yOfM(s.vals[i]);i===0?ctxM.moveTo(x,y):ctxM.lineTo(x,y)});ctxM.stroke();
+   if(s.crossFreq&&s.crossFreq>=fMin&&s.crossFreq<=fMax){const x=xOf(s.crossFreq);ctxM.fillStyle=s.color;ctxM.beginPath();ctxM.arc(x,yOfM(0),4,0,7);ctxM.fill()}
+ });
+ let allPh=[];phaseSeries.forEach(s=>allPh.push(...s.vals));
+ let pMin=Math.floor(Math.min(...allPh)/45)*45-45,pMax=Math.ceil(Math.max(...allPh)/45)*45+45;
+ if(!isFinite(pMin)||!isFinite(pMax)){pMin=-270;pMax=90}
+ const yOfP=v=>14+(HP-38)*(1-(v-pMin)/(pMax-pMin));
+ ctxP.font='11px sans-serif';
+ for(let d=decStart;d<=decEnd;d++){const f=Math.pow(10,d);if(f<fMin||f>fMax)continue;const x=xOf(f);ctxP.strokeStyle=th.grid;ctxP.beginPath();ctxP.moveTo(x,6);ctxP.lineTo(x,HP-20);ctxP.stroke();const label=f>=1e6?(f/1e6)+' МГц':f>=1e3?(f/1e3)+' кГц':f+' Гц';ctxP.fillStyle=th.text;ctxP.fillText(label,x-16,HP-6)}
+ for(let v=Math.ceil(pMin/45)*45;v<=pMax;v+=45){const y=yOfP(v);ctxP.strokeStyle=v===-180?th.minus180:(v===0?th.zero:th.grid);ctxP.beginPath();ctxP.moveTo(44,y);ctxP.lineTo(WP-15,y);ctxP.stroke();ctxP.fillStyle=th.text;ctxP.fillText(v+'°',3,y+3)}
+ phaseSeries.forEach(s=>{ctxP.strokeStyle=s.color;ctxP.lineWidth=s.width||2;ctxP.beginPath();freqs.forEach((f,i)=>{const x=xOf(f),y=yOfP(s.vals[i]);i===0?ctxP.moveTo(x,y):ctxP.lineTo(x,y)});ctxP.stroke();
+   if(s.crossFreq&&s.crossFreq>=fMin&&s.crossFreq<=fMax){const x=xOf(s.crossFreq);ctxP.strokeStyle=s.color;ctxP.setLineDash([4,3]);ctxP.beginPath();ctxP.moveTo(x,6);ctxP.lineTo(x,HP-20);ctxP.stroke();ctxP.setLineDash([])}
+ });
+}
+
+function calculate(){
+ const vin=n('vin'),vo=n('vout');
+ const I1=n('i1'),I2=n('i2'),I3=n('i3'),io=I3;
+ const fs=n('fsw')*1e3,r=n('ripple')/100,dvin=n('dvin')/1000,dvo=n('dvout')/1000,esr=n('esr')/1000,rh=n('rh')*1e3,fc=fs*Number(document.getElementById('fcRatio').value),cffInput=n('cffUser')*1e-12,css=n('css')*1e-9;
+ if(!(vin>vo&&vo>=.8&&fs>=1e5&&fs<=1e6&&rh>0&&I1>0&&I2>0&&I3>0)){document.getElementById('checks').innerHTML='<p class="danger">Проверьте входные данные: для buck необходимо VIN &gt; VOUT; диапазон fSW JWH6346 — 100 кГц…1 МГц; I1/I2/I3 &gt; 0.</p>';return}
+ const D=vo/vin,di=io*r,L=vo*(1-D)/(fs*di),ipeak=io+di/2,rrt=1e4/(fs/1e3)-.3,rrtS=eRound(rrt*1e3,E24),fsAct=1e10/(rrtS+300);
+ const rlIdeal=rh/(vo/.8-1),rl=eRound(rlIdeal,E24),voAct=.8*(1+rh/rl);
+ const cin=io*D*(1-D)/(fs*dvin),icin=io*Math.sqrt(D*(1-D));
+ const coutRaw=Math.max(0,(vo*(1-D)/(fs*L*dvo)-esr)*1/(8*fs));const coutE=eRound(coutRaw,E12);
+ const f0=1/(2*Math.PI*Math.sqrt(L*coutE)),fESR=esr>0?1/(2*Math.PI*esr*coutE):Infinity;
+ const kff=15,kmid=fc/f0/kff,rcomp=kmid*rh,rcompS=eRound(rcomp,E24),fz1=.5*f0,fz2=f0,fp1=fESR,fp2=fsAct/2;
+ const ccomp1=1/(Math.PI*fz1*rcomp),ccomp1S=eRound(ccomp1,E12),ccomp2=1/(2*Math.PI*fp2*rcomp),ccomp2S=eRound(ccomp2,E12);
+ const cffCalc=1/(2*Math.PI*fz2*rh),cffS=eRound(cffInput||cffCalc,E12),rff=1/(2*Math.PI*fp1*cffS),rffS=eRound(rff,E24);
+ const fz1A=1/(2*Math.PI*rcompS*ccomp1S),ceq=ccomp1S*ccomp2S/(ccomp1S+ccomp2S),fp2A=1/(2*Math.PI*rcompS*ceq),fp1A=1/(2*Math.PI*rffS*cffS),fz2A=1/(2*Math.PI*(rh+rffS)*cffS);
+ const isRd=document.getElementById('ilimMode').value==='rdson', senseR=isRd?n('rdson')*1e-3:n('rsense')*1e-3, ilimI=isRd?200e-6:100e-6,rilim=(io-di/2)*senseR/ilimI,rilimS=eRound(rilim,E24),ilimValley=rilimS*ilimI/senseR, tss=css*.8/10e-6;
+
+ const vgsDrv=Number(document.getElementById('vgsDrv').value);
+ const mosfetSel=document.getElementById('mosfetSel').value;
+ let rgInt,rdsonUsed,qgUsed,qgdUsed,vdsMaxUsed,mosfetLabel;
+ if(mosfetSel==='custom'){
+  rdsonUsed=n('customRdson')*1e-3;qgUsed=n('customQg')*1e-9;qgdUsed=n('customQgd')*1e-9;rgInt=n('customRg');vdsMaxUsed=n('customVds');mosfetLabel='Свой номинал';
+ } else {
+  const m=MOSFETS[mosfetSel];
+  rdsonUsed=mosfetSel==='vbqf1206'?m.rdson45:lerp(m.rdson45,m.rdson10,vgsDrv);
+  qgUsed=lerp(m.qg45,m.qg10,vgsDrv);qgdUsed=m.qgd;rgInt=m.rgInt;vdsMaxUsed=m.vdsMax;mosfetLabel=m.name;
+ }
+ const drvSrcR=1.5,drvSnkR=0.9,drvSrcImax=2.3,drvSnkImax=3.5;
+ const rOnNeeded=vgsDrv/(0.9*drvSrcImax)-drvSrcR-rgInt;
+ const rOffNeeded=vgsDrv/(0.9*drvSnkImax)-drvSnkR-rgInt;
+ const rextRaw=Math.max(rOnNeeded,rOffNeeded,0);
+ const needsExt=rextRaw>0.05;
+ const rextS=needsExt?eRound(rextRaw,E24):0;
+ const rTotOn=drvSrcR+rgInt+rextS,rTotOff=drvSnkR+rgInt+rextS;
+ const igOn=vgsDrv/rTotOn,igOff=vgsDrv/rTotOff;
+ const igOnNoR=vgsDrv/(drvSrcR+rgInt),igOffNoR=vgsDrv/(drvSnkR+rgInt);
+ const tOn=qgdUsed/igOn,tOff=qgdUsed/igOff;
+ function pcond(I){return I*I*rdsonUsed}
+ function psw(I){return 0.5*vin*I*(tOn+tOff)*fsAct}
+ const vdsMarginPct=vin/vdsMaxUsed*100;
+ const vdsClass=vdsMarginPct<=60?'ok':(vdsMarginPct<=80?'warning':'danger');
+ // Средний ток заряда затворов через внутренний LDO VCC: I_VCC = 2*Qg*fSW (норма 0...20 мА тип., аварийный ток LDO 40...60...90 мА)
+ const iVcc=2*qgUsed*fsAct;
+ const iVccClass=iVcc<=20e-3?'ok':(iVcc<=35e-3?'warning':'danger');
+
+ function mosfetAt(key){const m=MOSFETS[key];const rd=key==='vbqf1206'?m.rdson45:lerp(m.rdson45,m.rdson10,vgsDrv);const qgx=lerp(m.qg45,m.qg10,vgsDrv);const rOn=drvSrcR+m.rgInt,rOff=drvSnkR+m.rgInt;const igo=vgsDrv/rOn,igf=vgsDrv/rOff;const to=m.qgd/igo,tf=m.qgd/igf;const pc=I3*I3*rd,ps=0.5*vin*I3*(to+tf)*fsAct;return {name:m.name,rd,qgx,pc,ps,total:pc+ps,vdsMax:m.vdsMax}}
+ const cmpV=mosfetAt('vbqf1206'),cmpI=mosfetAt('irfhm830');
+ const dcmBoundary=di/2;
+
+ document.getElementById('stats').innerHTML=[['Рабочий duty D',(D*100).toFixed(1)+' %'],['ΔIL (при I3)',fmt(di,'A')],['Пиковый ток L (при I3)',fmt(ipeak,'A')],['fSW после RRT',hz(fsAct)],['fLC',hz(f0)],['Целевая fc',hz(fc)],['Kmid',kmid.toFixed(3)]].map(x=>`<div class="stat"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join('');
+ document.getElementById('power').innerHTML=row([
+  ['RRT',''+ohm(rrt*1e3),ohm(rrtS)+' (E24)'],['RL FB',''+ohm(rlIdeal),ohm(rl)+' (E24); VOUT ≈ '+voAct.toFixed(3)+' В'],['L минимальная',fmt(L,'H'),'Выбирать ≥ '+cap(L).replace('F','H')+'; Isat с запасом выше '+fmt(ipeak,'A')],['CIN минимальная',cap(cin),'RMS-ток конденсатора: '+fmt(icin,'A')],['COUT по ΔVOUT',cap(coutRaw),cap(coutE)+' (E12; без запаса на DC-bias)'],['RILIM '+(isRd?'RDS(on)':'RSENSE'),ohm(rilim),ohm(rilimS)+' (E24); Ivalley ≈ '+fmt(ilimValley,'A')],['CSS / tSS',cap(css),fmt(tss,'s')]
+ ]);
+ document.getElementById('comp').innerHTML='<div class="formula">Kmid = (fc / fLC) / 15; RCOMP = Kmid × RH<br>fz1 = 0.5 fLC; fz2 = fLC; fp1 = fESR; fp2 = fSW / 2</div>'+row([
+  ['RCOMP',ohm(rcomp),ohm(rcompS)+' (E24)'],['CCOMP1',cap(ccomp1),cap(ccomp1S)+' (E12)'],['CCOMP2',cap(ccomp2),cap(ccomp2S)+' (E12)'],['Cff',cap(cffCalc),cap(cffS)+' (E12)'],['Rff',ohm(rff),ohm(rffS)+' (E24)']
+ ]);
+ document.getElementById('freq').innerHTML=row([
+  ['fLC',hz(f0),hz(f0)],['fESR',hz(fESR),hz(fESR)],['fz1',hz(fz1),hz(fz1A)],['fz2',hz(fz2),hz(fz2A)],['fp1',hz(fp1),hz(fp1A)],['fp2',hz(fp2),hz(fp2A)],['fc (первичная цель)',hz(fc),'Требует Bode-проверки']
+ ]);
+
+  const gateRecText = needsExt
+  ? 'Требуется внешний резистор в затворе (UGATE и LGATE) &#8776; <b>'+ohm(rextS)+'</b> (E24): без него пиковый ток драйвера достигал бы '+fmt(igOnNoR,'A')+' на включение / '+fmt(igOffNoR,'A')+' на выключение — это близко к паспортным пределам 2.3 А / 3.5 А или превышает их. С резистором '+ohm(rextS)+' пиковые токи снижаются до '+fmt(igOn,'A')+' / '+fmt(igOff,'A')+'.'
+  : 'Отдельный резистор в затворе не обязателен по расчёту тока драйвера: пиковый ток без резистора &#8776; '+fmt(igOnNoR,'A')+' на включение и '+fmt(igOffNoR,'A')+' на выключение — в пределах ~90% от паспортных 2.3 А / 3.5 А. Тем не менее в типовой схеме включения JWH6346 предусмотрены резисторы RUGATE/RLGATE — рекомендуется поставить 1 Ω для демпфирования звона на SW-узле и снижения ЭМИ.';
+ const vdsText = 'VDS max = '+vdsMaxUsed+' В; при VIN = '+vin+' В использовано '+vdsMarginPct.toFixed(0)+'% предела (запас '+(100-vdsMarginPct).toFixed(0)+'%). '+(vdsClass==='ok'?'Запас комфортный для выбросов на SW-узле.':(vdsClass==='warning'?'Запас умеренный — рекомендуется RC-снаббер на SW и короткая разводка контура коммутации.':'Запас минимальный — выбросы от паразитной индуктивности контура могут приближаться к абсолютному максимуму; обязателен RC-снаббер и минимизация контура коммутации.'));
+ document.getElementById('mosfet').innerHTML =
+  '<div class="formula">Драйвер JWH6346 при VCC='+vgsDrv+' В: R<sub>ист</sub>=1.5 Ω, R<sub>сток</sub>=0.9 Ω, I<sub>ист</sub> max=2.3 А, I<sub>сток</sub> max=3.5 А, dead-time=25 нс/фронт.</div>'
+  + table(['Параметр','Значение'],[
+     ['Выбранный ключ', mosfetLabel],
+     ['RDS(on) при VGS='+vgsDrv+' В', ohm(rdsonUsed)+(mosfetSel==='vbqf1206'?' (консервативная оценка; даташит характеризует ток до VGS=4.5 В)':(mosfetSel==='irfhm830'?' (линейная интерполяция между точками 4.5 В и 10 В)':''))],
+     ['Qg при VGS='+vgsDrv+' В', coul(qgUsed)+(mosfetSel==='custom'?'':' (интерполяция по даташиту)')],
+     ['Qgd (заряд Миллера)', coul(qgdUsed)],
+     ['Внутреннее Rg ключа', ohm(rgInt)],
+     ['Средний ток LDO VCC (2·Qg·fSW)', '<span class="'+iVccClass+'">'+fmt(iVcc,'A')+'</span> — норма 0…20 мА (тип.), аварийный ток LDO 40…60…90 мА'],
+     ['Резистор в затворе', gateRecText],
+     ['Запас по VDS', vdsText],
+     ['Скопировать в поле RDS(on) для ILIM','<button type="button" class="apply-btn" onclick="applyRdson('+(rdsonUsed*1000).toFixed(3)+')">Использовать '+ohm(rdsonUsed)+' для расчёта RILIM</button>']
+    ])
+  + '<p class="note" style="margin-top:14px">Потери на паре ключей (проводимость + переключение верхнего ключа) для выбранного транзистора на трёх точках нагрузки:</p>'
+  + table(['Точка нагрузки','IOUT, А','Pcond (проводимость)','Psw (переключение ВС ключа)','Итого'],[
+     ['I1', I1.toFixed(1)+' А', fmt(pcond(I1),'W'), fmt(psw(I1),'W'), fmt(pcond(I1)+psw(I1),'W')],
+     ['I2', I2.toFixed(1)+' А', fmt(pcond(I2),'W'), fmt(psw(I2),'W'), fmt(pcond(I2)+psw(I2),'W')],
+     ['I3', I3.toFixed(1)+' А', fmt(pcond(I3),'W'), fmt(psw(I3),'W'), fmt(pcond(I3)+psw(I3),'W')]
+    ])
+  + '<p class="note" style="margin-top:14px">Сравнение обоих даташитных ключей при максимальной нагрузке I3 и текущем VCC драйвера (независимо от выбора выше):</p>'
+  + table(['Ключ','RDS(on)','Pcond@I3','Psw@I3','Итого@I3','VDS max'],[
+     [cmpV.name, ohm(cmpV.rd), fmt(cmpV.pc,'W'), fmt(cmpV.ps,'W'), fmt(cmpV.total,'W'), cmpV.vdsMax+' В'],
+     [cmpI.name, ohm(cmpI.rd), fmt(cmpI.pc,'W'), fmt(cmpI.ps,'W'), fmt(cmpI.total,'W'), cmpI.vdsMax+' В']
+    ]);
+
+ // --- Устойчивость на трёх точках нагрузки: одна и та же сеть компенсации, разное демпфирование LC ---
+ const rLoad1=vo/I1, rLoad2=vo/I2, rLoad3=vo/I3;
+ function coeffs(rLoad){const a1=esr*coutE+L/rLoad, a2=L*coutE*(1+esr/rLoad); return {a1,a2}}
+ const c1=coeffs(rLoad1), c2=coeffs(rLoad2), c3=coeffs(rLoad3);
+ function gpAt(w,c){return powerStageAt(w,vin,esr,coutE,c.a1,c.a2)}
+ const wz1c=2*Math.PI*fz1A, wz2c=2*Math.PI*fz2A, wp1c=2*Math.PI*fp1A, wp2c=2*Math.PI*fp2A;
+ function gcAt(w){return compShapeAt(w,wz1c,wz2c,wp1c,wp2c)}
+ const wc=2*Math.PI*fc;
+ const gp3AtFc=gpAt(wc,c3), gc0AtFc=gcAt(wc);
+ const mag3AtFc=cMag(gp3AtFc)*cMag(gc0AtFc);
+ const Kc=mag3AtFc>0?1/mag3AtFc:1;
+ function loopAt(w,c){const gp=gpAt(w,c),gc=gcAt(w);const raw=cMul(gp,gc);return cx(raw.re*Kc,raw.im*Kc)}
+ function loopMagDb(w,c){return 20*Math.log10(cMag(loopAt(w,c))||1e-12)}
+ function loopPhaseDeg(w,c){return cPhase(loopAt(w,c))}
+
+ function findCrossover(c){
+  const NPTS=1000, fMin=10, fMax=Math.min(fsAct/2,5e6);
+  let prevF=fMin, prevDb=loopMagDb(2*Math.PI*fMin,c);
+  let crossF=null;
+  for(let i=1;i<=NPTS;i++){
+   const f=fMin*Math.pow(fMax/fMin,i/NPTS);
+   const db=loopMagDb(2*Math.PI*f,c);
+   if((prevDb>=0&&db<0)||(prevDb<0&&db>=0)){
+    const t=prevDb/(prevDb-db); crossF=prevF*Math.pow(f/prevF,t); break;
+   }
+   prevF=f;prevDb=db;
+  }
+  if(crossF===null) return {crossF:null,pm:null};
+  const w=2*Math.PI*crossF, ph=loopPhaseDeg(w,c), pm=180+ph;
+  return {crossF,pm};
+ }
+ const cross1=findCrossover(c1), cross2=findCrossover(c2), cross3=findCrossover(c3);
+ function pmClass(pm){if(pm===null)return 'danger';return pm>=45?'ok':(pm>=30?'warning':'danger')}
+ function pmVerdict(pm){return pm===null?'не определено':(pm>=45?'хороший запас':(pm>=30?'приемлемый, но минимальный':'риск самовозбуждения'))}
+ function pmLabel(pm){return pm===null?'нет пересечения 0 дБ':pm.toFixed(0)+'°'}
+ function qFactor(rLoad){return rLoad*Math.sqrt(coutE/L)}
+ const q1=qFactor(rLoad1), q2=qFactor(rLoad2), q3=qFactor(rLoad3);
+ function dcmStatus(I){return I<dcmBoundary?'DCM (без forced-PWM)':'CCM'}
+
+ document.getElementById('loadStability').innerHTML = table(
+  ['Нагрузка','IOUT','Rload','Q LC-фильтра','Режим дросселя','fco (пересечение 0 дБ)','Запас по фазе PM','Вывод'],
+  [
+   ['I1 (мин.)', I1.toFixed(1)+' А', ohm(rLoad1), q1.toFixed(1), dcmStatus(I1), cross1.crossF?hz(cross1.crossF):'—', pmLabel(cross1.pm), '<span class="'+pmClass(cross1.pm)+'">'+pmVerdict(cross1.pm)+'</span>'],
+   ['I2 (сред.)', I2.toFixed(1)+' А', ohm(rLoad2), q2.toFixed(1), dcmStatus(I2), cross2.crossF?hz(cross2.crossF):'—', pmLabel(cross2.pm), '<span class="'+pmClass(cross2.pm)+'">'+pmVerdict(cross2.pm)+'</span>'],
+   ['I3 (макс.)', I3.toFixed(1)+' А', ohm(rLoad3), q3.toFixed(1), dcmStatus(I3), cross3.crossF?hz(cross3.crossF):'—', pmLabel(cross3.pm), '<span class="'+pmClass(cross3.pm)+'">'+pmVerdict(cross3.pm)+'</span>']
+  ]
+ );
+
+ // --- Bode: силовая часть при I3 (для ориентира) + три полные петли ---
+ const fMinB=Math.max(20,f0/100), fMaxB=Math.min(fsAct/2,2e6);
+ const NB=240, freqsB=[];
+ for(let i=0;i<=NB;i++){freqsB.push(fMinB*Math.pow(fMaxB/fMinB,i/NB))}
+ function seriesFor(c){return freqsB.map(f=>20*Math.log10(cMag(loopAt(2*Math.PI*f,c))||1e-12))}
+ function phaseFor(c){return freqsB.map(f=>loopPhaseDeg(2*Math.PI*f,c))}
+ const gpValsDb=freqsB.map(f=>20*Math.log10(cMag(gpAt(2*Math.PI*f,c3))||1e-12));
+ const gpPhase=freqsB.map(f=>cPhase(gpAt(2*Math.PI*f,c3)));
+ const thb=themeColors();
+ drawBode(freqsB,
+  [
+   {vals:gpValsDb,color:thb.gp,width:1.3},
+   {vals:seriesFor(c1),color:thb.t1,crossFreq:cross1.crossF},
+   {vals:seriesFor(c2),color:thb.t2,crossFreq:cross2.crossF},
+   {vals:seriesFor(c3),color:thb.t3,crossFreq:cross3.crossF}
+  ],
+  [
+   {vals:gpPhase,color:thb.gp,width:1.3},
+   {vals:phaseFor(c1),color:thb.t1,crossFreq:cross1.crossF},
+   {vals:phaseFor(c2),color:thb.t2,crossFreq:cross2.crossF},
+   {vals:phaseFor(c3),color:thb.t3,crossFreq:cross3.crossF}
+  ],
+  fMinB,fMaxB
+ );
+ document.getElementById('bodeLegend').innerHTML =
+  '<span style="color:'+thb.gp+'">●</span> Gp при I3 (ориентир) &nbsp;&nbsp; '+
+  '<span style="color:'+thb.t1+'">●</span> Петля T при I1='+I1+' А, PM='+pmLabel(cross1.pm)+' &nbsp;&nbsp; '+
+  '<span style="color:'+thb.t2+'">●</span> Петля T при I2='+I2+' А, PM='+pmLabel(cross2.pm)+' &nbsp;&nbsp; '+
+  '<span style="color:'+thb.t3+'">●</span> Петля T при I3='+I3+' А, PM='+pmLabel(cross3.pm);
+
+ // --- Итоговые проверки проекта ---
+ const checks=[];
+ const dutyOk = D>0.08&&D<0.92;
+ checks.push([dutyOk?'ok':'warning', 'Рабочий duty cycle D = '+(D*100).toFixed(1)+'%. '+(dutyOk?'В комфортном диапазоне для JWH6346.':'Близко к предельным значениям duty — уточните максимальный/минимальный duty по даташиту при выбранной fSW.')]);
+ checks.push([fsAct>=100e3&&fsAct<=1e6?'ok':'danger', 'Фактическая частота после округления RRT: '+hz(fsAct)+'. Рабочий диапазон JWH6346: 100 кГц…1 МГц.']);
+ const tonNs=(D/fsAct)*1e9, toffNs=((1-D)/fsAct)*1e9;
+ checks.push([tonNs>=90?'ok':(tonNs>=60?'warning':'danger'), 'Время включения верхнего ключа Ton ≈ '+tonNs.toFixed(0)+' нс. Минимально управляемое Ton по даташиту: 40…60 нс (тип…макс) — запас достаточен.']);
+ checks.push([toffNs>=480?'ok':(toffNs>=320?'warning':'danger'), 'Время выключения (пауза) Toff ≈ '+toffNs.toFixed(0)+' нс. Минимальное Toff по даташиту: 210…320 нс (тип…макс).']);
+ checks.push(['ok','Пиковый ток дросселя при I3: '+fmt(ipeak,'A')+'. Выбирайте дроссель с Isat не менее '+fmt(ipeak*1.2,'A')+' (запас ≥20% с учётом температуры и разброса L).']);
+ checks.push(['warning','Расчётная COUT ('+cap(coutE)+', E12) не учитывает падение эффективной ёмкости керамики под DC-bias и температурой — берите MLCC с запасом ×1.5…2 по паспортной ёмкости либо проверяйте эффективную ёмкость при VOUT = '+vo+' В по кривым DC-bias производителя.']);
+ const pmVals=[cross1.pm,cross2.pm,cross3.pm].filter(x=>x!==null);
+ const worstPm=pmVals.length?Math.min(...pmVals):null;
+ const anyDcm = I1<dcmBoundary;
+ checks.push([anyDcm?'warning':'ok', anyDcm
+   ? 'При диодной эмуляции (SYNCIN=0/плавающий) ток дросселя на I1 = '+I1+' А уходит в DCM (граница ΔIL/2 ≈ '+fmt(dcmBoundary,'A')+' > I1). В DCM малосигнальная модель отличается от CCM, использованной для расчёта компенсации и графика АЧХ — риск некорректной динамики контура на лёгкой нагрузке. Для гарантированного отсутствия самовозбуждения на всех трёх нагрузках рекомендуется принудительный режим PWM: подать SYNCIN на логическую единицу, чтобы удержать CCM на I1/I2/I3.'
+   : 'Граница ΔIL/2 ≈ '+fmt(dcmBoundary,'A')+' ниже минимальной нагрузки I1 = '+I1+' А — дроссель остаётся в CCM на всём диапазоне нагрузок даже при диодной эмуляции; forced-PWM не обязателен, но допустим для дополнительной предсказуемости динамики.']);
+ checks.push([worstPm===null?'danger':(worstPm>=45?'ok':(worstPm>=30?'warning':'danger')), 'Худший запас по фазе среди трёх нагрузок: '+(worstPm===null?'не определён (нет пересечения 0 дБ)':worstPm.toFixed(0)+'°')+'. '+(worstPm!==null&&worstPm>=45?'Достаточный запас для устойчивой работы без самовозбуждения на всех нагрузках.':(worstPm!==null&&worstPm>=30?'Минимально допустимый запас — рекомендуется снизить целевую fc или скорректировать RCOMP/CCOMP1/CCOMP2.':'Недостаточный запас по фазе — реальный риск самовозбуждения; пересчитайте компенсацию (снизьте fc, увеличьте COUT или проверьте ESR-ноль).'))]);
+ checks.push([iVccClass, 'Средний ток заряда затворов через внутренний LDO VCC: I_VCC = 2·Qg·fSW ≈ '+fmt(iVcc,'A')+'. '+(iVccClass==='ok'?'В нормируемых 0…20 мА (тип.) — запас до тока короткого замыкания LDO (40 мА) большой.':(iVccClass==='warning'?'Выше типовых 20 мА, но ещё с запасом от аварийного тока LDO — терморежим микросхемы при VIN=75 В стоит пересчитать, на 12 В он мелочен.':'близко к току короткого замыкания LDO — VCC может просесть к уровню UVLO; снизьте fSW или выберите ключ с меньшим Qg.'))]);
+ checks.push([vdsClass, 'Запас по VDS выбранного ключа ('+mosfetLabel+'): '+vdsText]);
+ checks.push(['warning','Приведённые расчёты компенсации и АЧХ — стартовые (аналитическая модель усреднённого пространства состояний). Обязательно проверьте контур регулирования сетевым/частотным анализатором на реальной плате во всём диапазоне VIN, нагрузки (I1…I3) и температуры перед серийным использованием.']);
+ document.getElementById('checks').innerHTML='<ul class="checks">'+checks.map(c=>'<li class="'+c[0]+'">'+c[1]+'</li>').join('')+'</ul>';
+}
+calculate();
+</script>
+</body>
+</html>

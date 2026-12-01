@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JWH6346 — Type-III Compensation Calculator</title>
+
+<style>
+:root {
+  color-scheme: dark;
+
+  --bg: #09111e;
+  --bg-gradient: #102544;
+  --panel: #132037;
+  --panel2: #091422;
+  --input: #08111e;
+  --line: #2f4566;
+
+  --text: #e9f1fb;
+  --muted: #9eafc8;
+  --blue: #65adff;
+  --green: #58db94;
+  --yellow: #ffca62;
+  --red: #ff7489;
+
+  --svg-bg: #07101c;
+  --svg-wire: #bfcee2;
+  --svg-component: #64adff;
+  --svg-component-bg: #10223a;
+  --svg-node: #56da93;
+  --svg-label: #edf5ff;
+  --svg-sub: #a8b9d0;
+  --svg-value: #56da93;
+
+  --shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+
+body.light {
+  color-scheme: light;
+
+  --bg: #eaf2fc;
+  --bg-gradient: #d5e8ff;
+  --panel: #ffffff;
+  --panel2: #f4f8fd;
+  --input: #ffffff;
+  --line: #b7c9e1;
+
+  --text: #15243a;
+  --muted: #536985;
+  --blue: #176fd3;
+  --green: #087d45;
+  --yellow: #966000;
+  --red: #b61f3b;
+
+  --svg-bg: #f9fcff;
+  --svg-wire: #334e70;
+  --svg-component: #176fd3;
+  --svg-component-bg: #e8f2ff;
+  --svg-node: #0a8a4a;
+  --svg-label: #142640;
+  --svg-sub: #506681;
+  --svg-value: #087c43;
+
+  --shadow: 0 10px 25px rgba(27, 61, 104, .11);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--text);
+  font: 15px/1.45 Inter, "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(circle at 18% 0%, var(--bg-gradient) 0, transparent 36%),
+    linear-gradient(135deg, var(--bg), var(--panel2));
+  transition: background .2s ease, color .2s ease;
+}
+
+main {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 22px 0 44px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.theme-btn {
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.theme-btn:hover {
+  background: var(--panel2);
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.15;
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+h3 {
+  margin: 20px 0 9px;
+  font-size: 15px;
+}
+
+p {
+  color: var(--muted);
+}
+
+.subtitle {
+  max-width: 900px;
+  margin: 0 0 22px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: var(--text);
+}
+
+input,
+select {
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.calc-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 16px;
+  color: #062312;
+  background: var(--green);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.calc-btn:hover {
+  filter: brightness(1.08);
+}
+
+.small,
+small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+code {
+  padding: 2px 5px;
+  color: var(--blue);
+  background: var(--panel2);
+  border-radius: 4px;
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.note,
+.warning {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+}
+
+.note {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 13%, var(--panel));
+  border-left: 3px solid var(--blue);
+}
+
+.warning {
+  color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 13%, var(--panel));
+  border-left: 3px solid var(--yellow);
+}
+
+.error {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 13%, var(--panel));
+  border-left-color: var(--red);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 10px;
+}
+
+.result {
+  min-height: 82px;
+  padding: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.result-name {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.result-value {
+  color: var(--green);
+  font-size: 17px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.result-value small {
+  display: inline-block;
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  color: var(--text);
+  background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+  font-size: 13px;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.svg-wrap {
+  overflow-x: auto;
+  margin: 12px 0 14px;
+}
+
+.comp-svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+  background: var(--svg-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.comp-svg .wire {
+  fill: none;
+  stroke: var(--svg-wire);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.comp-svg .component {
+  fill: var(--svg-component-bg);
+  stroke: var(--svg-component);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.comp-svg .node {
+  fill: var(--svg-node);
+  stroke: var(--svg-bg);
+  stroke-width: 2;
+}
+
+.comp-svg .label {
+  fill: var(--svg-label);
+  font: 700 16px Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.comp-svg .sub {
+  fill: var(--svg-sub);
+  font: 13px Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.comp-svg .value {
+  fill: var(--svg-value);
+  font: 700 14px Consolas, "Courier New", monospace;
+}
+
+.comp-svg .group {
+  fill: var(--svg-sub);
+  font: 700 13px Inter, "Segoe UI", Arial, sans-serif;
+  letter-spacing: .4px;
+}
+
+.footer {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 620px) {
+  main {
+    width: min(100% - 20px, 1180px);
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  label {
+    grid-template-columns: 1fr 108px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+  <div class="topbar">
+    <button id="themeBtn" class="theme-btn" type="button"
+            aria-label="Переключить светлую или тёмную тему">
+      <span id="themeIcon">☀</span>
+      <span id="themeText">Светлая тема</span>
+    </button>
+  </div>
+
+  <h1>JWH6346 — калькулятор Type-III компенсации</h1>
+
+  <p class="subtitle">
+    Стартовый расчёт сети компенсации для синхронного buck-контроллера JWH6346.
+    Резисторы округляются до ряда E24, конденсаторы — до E12. Итоговые номиналы
+    необходимо подтвердить Bode-анализом и проверкой отклика на переходную нагрузку.
+  </p>
+
+  <section class="grid">
+
+    <div class="card">
+      <h2>Силовая часть</h2>
+
+      <label>
+        <span>Vin, В</span>
+        <input id="vin" type="number" min="5" step="0.1" value="48">
+      </label>
+
+      <label>
+        <span>Vout, В</span>
+        <input id="vout" type="number" min="0.8" step="0.1" value="12">
+      </label>
+
+      <label>
+        <span>Fsw, кГц</span>
+        <input id="fsw" type="number" min="100" max="1000" step="1" value="400">
+      </label>
+
+      <label>
+        <span>L, мкГн</span>
+        <input id="inductor" type="number" min="0.01" step="0.1" value="4.5">
+      </label>
+
+      <label>
+        <span>Cout, мкФ</span>
+        <input id="cout" type="number" min="0.1" step="1" value="475">
+      </label>
+
+      <label>
+        <span>ESR Cout, мОм</span>
+        <input id="esr" type="number" min="0.001" step="0.1" value="10">
+      </label>
+
+      <label>
+        <span>Целевая fc</span>
+        <select id="fcRatio">
+          <option value="10">Fsw / 10 — консервативно</option>
+          <option value="8" selected>Fsw / 8 — стартовое значение</option>
+          <option value="5">Fsw / 5 — быстрое регулирование</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>Делитель FB</h2>
+
+      <label>
+        <span>RH: Vout → FB, кОм</span>
+        <input id="rh" type="number" min="0.1" step="0.1" value="140">
+      </label>
+
+      <label>
+        <span>RL: FB → AGND, кОм</span>
+        <input id="rl" type="number" min="0.1" step="0.1" value="10">
+      </label>
+
+      <div class="note">
+        <b>JWH6346:</b> VREF = 0.800 В.<br>
+        <code>Vout = 0.8 × (1 + RH / RL)</code>
+      </div>
+
+      <h3>Стандартные ряды</h3>
+
+      <p class="small">
+        Rcomp, Rff и RRT округляются до E24. Ccomp1, Ccomp2 и Cff округляются
+        до E12. Для MLCC вводите фактическую ёмкость при рабочем DC-bias.
+      </p>
+
+      <button id="calculateBtn" class="calc-btn" type="button">
+        Рассчитать
+      </button>
+    </div>
+
+    <div class="card wide">
+      <h2>Схема компенсации и обратной связи</h2>
+
+      <div class="svg-wrap">
+        <svg class="comp-svg"
+             viewBox="0 0 1100 430"
+             role="img"
+             aria-label="Type III compensation network for JWH6346">
+          <title>JWH6346 — сеть Type-III между COMP, FB и VOUT</title>
+
+          <text class="group" x="110" y="35">ОСНОВНАЯ ВЕТВЬ COMP → FB</text>
+          <text class="group" x="650" y="35">ВЫСОКОЧАСТОТНАЯ ВЕТВЬ VOUT → FB</text>
+
+          <!-- COMP, pin 4 -->
+          <line class="wire" x1="55" y1="170" x2="120" y2="170"/>
+          <circle class="node" cx="120" cy="170" r="6"/>
+          <text class="label" x="25" y="155">COMP</text>
+          <text class="sub" x="25" y="177">pin 4</text>
+
+          <!-- Rcomp -->
+          <line class="wire" x1="120" y1="170" x2="180" y2="170"/>
+          <path class="component"
+                d="M180 170 L192 155 L207 185 L222 155 L237 185
+                   L252 155 L267 185 L282 155 L294 170"/>
+          <line class="wire" x1="294" y1="170" x2="510" y2="170"/>
+          <text class="label" x="190" y="135">Rcomp</text>
+          <text id="svg-rcomp" class="value" x="190" y="205">—</text>
+
+          <!-- Ccomp1 -->
+          <line class="wire" x1="120" y1="170" x2="120" y2="85"/>
+          <line class="wire" x1="120" y1="85" x2="300" y2="85"/>
+          <line class="component" x1="300" y1="62" x2="300" y2="108"/>
+          <line class="component" x1="315" y1="62" x2="315" y2="108"/>
+          <line class="wire" x1="315" y1="85" x2="510" y2="85"/>
+          <line class="wire" x1="510" y1="85" x2="510" y2="170"/>
+          <text class="label" x="248" y="58">Ccomp1</text>
+          <text id="svg-ccomp1" class="value" x="248" y="128">—</text>
+
+          <!-- Ccomp2 -->
+          <line class="wire" x1="120" y1="170" x2="120" y2="275"/>
+          <line class="wire" x1="120" y1="275" x2="300" y2="275"/>
+          <line class="component" x1="300" y1="252" x2="300" y2="298"/>
+          <line class="component" x1="315" y1="252" x2="315" y2="298"/>
+          <line class="wire" x1="315" y1="275" x2="510" y2="275"/>
+          <line class="wire" x1="510" y1="275" x2="510" y2="170"/>
+          <text class="label" x="248" y="248">Ccomp2</text>
+          <text id="svg-ccomp2" class="value" x="248" y="320">—</text>
+
+          <!-- FB, pin 5 -->
+          <circle class="node" cx="510" cy="170" r="7"/>
+          <line class="wire" x1="510" y1="170" x2="585" y2="170"/>
+          <text class="label" x="530" y="150">FB</text>
+          <text class="sub" x="530" y="174">pin 5</text>
+
+          <!-- RH -->
+          <line class="wire" x1="510" y1="170" x2="510" y2="125"/>
+          <path class="component"
+                d="M510 125 L495 113 L525 98 L495 83 L525 68
+                   L495 53 L510 41"/>
+          <line class="wire" x1="510" y1="41" x2="510" y2="10"/>
+          <text class="label" x="430" y="80">RH</text>
+          <text id="svg-rh" class="value" x="425" y="102">—</text>
+
+          <!-- VOUT -->
+          <line class="wire" x1="510" y1="10" x2="600" y2="10"/>
+          <circle class="node" cx="600" cy="10" r="6"/>
+          <text class="label" x="612" y="16">VOUT</text>
+
+          <!-- RL -->
+          <line class="wire" x1="510" y1="170" x2="510" y2="230"/>
+          <path class="component"
+                d="M510 230 L495 242 L525 257 L495 272 L525 287
+                   L495 302 L510 314"/>
+          <line class="wire" x1="510" y1="314" x2="510" y2="348"/>
+          <text class="label" x="530" y="270">RL</text>
+          <text id="svg-rl" class="value" x="530" y="292">—</text>
+
+          <!-- AGND -->
+          <line class="wire" x1="480" y1="348" x2="540" y2="348"/>
+          <line class="wire" x1="489" y1="358" x2="531" y2="358"/>
+          <line class="wire" x1="498" y1="368" x2="522" y2="368"/>
+          <text class="sub" x="552" y="355">AGND</text>
+
+          <!-- Rff + Cff branch -->
+          <line class="wire" x1="600" y1="10" x2="780" y2="10"/>
+          <line class="wire" x1="780" y1="10" x2="780" y2="85"/>
+
+          <path class="component"
+                d="M780 85 L768 97 L792 112 L768 127 L792 142
+                   L768 157 L780 169"/>
+          <text class="label" x="803" y="130">Rff</text>
+          <text id="svg-rff" class="value" x="803" y="152">—</text>
+
+          <line class="wire" x1="780" y1="169" x2="780" y2="205"/>
+
+          <line class="component" x1="756" y1="205" x2="804" y2="205"/>
+          <line class="component" x1="756" y1="220" x2="804" y2="220"/>
+          <text class="label" x="818" y="218">Cff</text>
+          <text id="svg-cff" class="value" x="818" y="240">—</text>
+
+          <line class="wire" x1="780" y1="220" x2="780" y2="275"/>
+          <line class="wire" x1="780" y1="275" x2="585" y2="275"/>
+          <line class="wire" x1="585" y1="275" x2="585" y2="170"/>
+
+          <rect x="855" y="295" width="215" height="100" rx="8"
+                fill="var(--svg-component-bg)"
+                stroke="var(--line)"/>
+          <text class="label" x="875" y="324">Type-III сеть</text>
+          <text class="sub" x="875" y="348">Rcomp, Ccomp1, Ccomp2</text>
+          <text class="sub" x="875" y="369">Rff, Cff</text>
+          <text class="sub" x="875" y="388">Делитель: RH, RL</text>
+        </svg>
+      </div>
+
+      <p class="small">
+        На схеме выводятся округлённые номиналы: резисторы E24, конденсаторы E12.
+        Основная компенсирующая сеть подключается между COMP и FB; ветвь Rff–Cff —
+        от VOUT к FB.
+      </p>
+    </div>
+
+    <div class="card wide">
+      <h2>Основные результаты</h2>
+      <div id="results" class="results"></div>
+      <div id="messages"></div>
+    </div>
+
+    <div class="card wide">
+      <h2>Номиналы компенсации</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Компонент</th>
+              <th>Расчётное значение</th>
+              <th>Выбранный номинал</th>
+              <th>Ряд</th>
+              <th>Назначение</th>
+            </tr>
+          </thead>
+          <tbody id="compTable"></tbody>
+        </table>
+      </div>
+
+      <div class="warning">
+        Округление до E24/E12 меняет частоты нулей и полюсов. Перед выпуском платы
+        проверьте петлю на худшем сочетании Vin, нагрузки, температуры, L, фактического
+        Cout и ESR. Практическая цель: запас фазы не менее 45°, предпочтительно 50–60°.
+      </div>
+    </div>
+
+    <div class="card wide">
+      <h2>Полюса, нули и fc</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Параметр</th>
+              <th>Частота</th>
+              <th>Назначение</th>
+            </tr>
+          </thead>
+          <tbody id="freqTable"></tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        Стартовая расстановка Type-III: <code>fz1 = 0.5 × fLC</code>,
+        <code>fz2 = fLC</code>, <code>fp1 = fESR</code>,
+        <code>fp2 = Fsw / 2</code>. Рекомендуемая начальная fc:
+        от <code>Fsw / 10</code> до <code>Fsw / 5</code>.
+      </div>
+    </div>
+  </section>
+
+  <p class="footer">
+    JWH6346: voltage-mode control, VREF = 0.8 В, PWM feed-forward gain = 15 V/V.
+    Для измерения петли с постоянной Fsw используйте FCC-режим: SYNCIN должен быть
+    подключён к высокому логическому уровню.
+  </p>
+</main>
+
+<script>
+"use strict";
+
+/* Параметры JWH6346 */
+const VREF = 0.8;
+const KPWM = 15;
+
+/* Стандартные ряды за одну декаду */
+const E24 = [
+  1.0, 1.1, 1.2, 1.3, 1.5, 1.6,
+  1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
+  3.3, 3.6, 3.9, 4.3, 4.7, 5.1,
+  5.6, 6.2, 6.8, 7.5, 8.2, 9.1
+];
+
+const E12 = [
+  1.0, 1.2, 1.5, 1.8, 2.2, 2.7,
+  3.3, 3.9, 4.7, 5.6, 6.8, 8.2
+];
+
+function readNumber(id) {
+  return Number(document.getElementById(id).value);
+}
+
+function fmt(value, digits = 3) {
+  if (!Number.isFinite(value)) return "—";
+
+  return value.toLocaleString("ru-RU", {
+    maximumFractionDigits: digits,
+    minimumFractionDigits: 0
+  });
+}
+
+function eng(value, unit) {
+  if (!Number.isFinite(value) || value <= 0) return "—";
+
+  const prefixes = [
+    { value: 1e9, symbol: "G" },
+    { value: 1e6, symbol: "M" },
+    { value: 1e3, symbol: "k" },
+    { value: 1, symbol: "" },
+    { value: 1e-3, symbol: "m" },
+    { value: 1e-6, symbol: "µ" },
+    { value: 1e-9, symbol: "n" },
+    { value: 1e-12, symbol: "p" }
+  ];
+
+  for (const prefix of prefixes) {
+    if (value >= prefix.value) {
+      return `${fmt(value / prefix.value)} ${prefix.symbol}${unit}`;
+    }
+  }
+
+  return `${value.toExponential(3)} ${unit}`;
+}
+
+function nearestPreferred(value, series) {
+  if (!Number.isFinite(value) || value <= 0) return NaN;
+
+  const centerDecade = Math.pow(10, Math.floor(Math.log10(value)));
+  let selected = value;
+  let smallestError = Infinity;
+
+  for (
+    let decade = centerDecade / 10;
+    decade <= centerDecade * 10;
+    decade *= 10
+  ) {
+    for (const base of series) {
+      const candidate = base * decade;
+      const error = Math.abs(candidate - value);
+
+      if (error < smallestError) {
+        smallestError = error;
+        selected = candidate;
+      }
+    }
+  }
+
+  return selected;
+}
+
+function nearestE24(value) {
+  return nearestPreferred(value, E24);
+}
+
+function nearestE12(value) {
+  return nearestPreferred(value, E12);
+}
+
+function resultCard(name, value) {
+  return `
+    <div class="result">
+      <div class="result-name">${name}</div>
+      <div class="result-value">${value}</div>
+    </div>
+  `;
+}
+
+function componentRow(name, calculated, selected, series, purpose) {
+  return `
+    <tr>
+      <td>${name}</td>
+      <td>${calculated}</td>
+      <td>${selected}</td>
+      <td>${series}</td>
+      <td>${purpose}</td>
+    </tr>
+  `;
+}
+
+function frequencyRow(name, frequency, purpose) {
+  return `
+    <tr>
+      <td>${name}</td>
+      <td>${frequency}</td>
+      <td>${purpose}</td>
+    </tr>
+  `;
+}
+
+function setSvgValue(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+function calculate() {
+  const vin = readNumber("vin");
+  const voutTarget = readNumber("vout");
+  const fsw = readNumber("fsw") * 1e3;
+  const L = readNumber("inductor") * 1e-6;
+  const cout = readNumber("cout") * 1e-6;
+  const esr = readNumber("esr") * 1e-3;
+  const rh = readNumber("rh") * 1e3;
+  const rl = readNumber("rl") * 1e3;
+  const fcRatio = readNumber("fcRatio");
+
+  const results = document.getElementById("results");
+  const messages = document.getElementById("messages");
+  const compTable = document.getElementById("compTable");
+  const freqTable = document.getElementById("freqTable");
+
+  const values = [vin, voutTarget, fsw, L, cout, esr, rh, rl, fcRatio];
+
+  if (values.some(value => !Number.isFinite(value) || value <= 0)) {
+    results.innerHTML = "";
+    compTable.innerHTML = "";
+    freqTable.innerHTML = "";
+    messages.innerHTML =
+      `<div class="warning error">Введите положительные числовые значения во все поля.</div>`;
+    return;
+  }
+
+  /* Делитель обратной связи */
+  const voutDivider = VREF * (1 + rh / rl);
+  const dividerError = 100 * (voutDivider - voutTarget) / voutTarget;
+
+  /* Силовая часть */
+  const duty = voutTarget / vin;
+  const deltaIL = voutTarget * (1 - duty) / (L * fsw);
+  const fLC = 1 / (2 * Math.PI * Math.sqrt(L * cout));
+  const fESR = 1 / (2 * Math.PI * cout * esr);
+
+  /* Целевые частоты */
+  const fc = fsw / fcRatio;
+  const fz1 = fLC / 2;
+  const fz2 = fLC;
+  const fp1 = fESR;
+  const fp2 = fsw / 2;
+
+  /*
+    Упрощённый стартовый выбор Rcomp.
+    В datasheet: Kmid ≈ Rcomp / RH.
+  */
+  const w0 = 2 * Math.PI * fLC;
+  const wc = 2 * Math.PI * fc;
+  const wESR = 2 * Math.PI * fESR;
+
+  const lcDenominator = Math.sqrt(
+    Math.pow(1 - Math.pow(wc / w0, 2), 2) +
+    Math.pow(wc / w0, 2)
+  );
+
+  const powerStageMagnitude =
+    (KPWM / lcDenominator) *
+    Math.sqrt(1 + Math.pow(wc / wESR, 2));
+
+  const feedbackRatio = rl / (rh + rl);
+  const kMid = 1 / Math.max(powerStageMagnitude * feedbackRatio, 1e-12);
+
+  const rcomp = kMid * rh;
+
+  /* Начальные значения Type-III */
+  const ccomp1 = 1 / (2 * Math.PI * rcomp * fz1);
+  const ccomp2 = 1 / (2 * Math.PI * rcomp * fz2);
+
+  /*
+    Ветвь VOUT → FB:
+    Rff стартово принят равным RH,
+    Cff задаёт высокочастотный полюс около Fsw / 2.
+  */
+  const rff = rh;
+  const cff = 1 / (2 * Math.PI * rff * fp2);
+
+  /*
+    Аппроксимация RRT по типовым точкам datasheet:
+    RRT[kΩ] ≈ 10000 / Fsw[kHz].
+    При fsw в Hz: RRT[Ω] = 1e10 / fsw.
+  */
+  const rrt = 1e10 / fsw;
+
+  /* Резисторы: E24 */
+  const rcompE24 = nearestE24(rcomp);
+  const rffE24 = nearestE24(rff);
+  const rrtE24 = nearestE24(rrt);
+
+  /* Конденсаторы: E12 */
+  const ccomp1E12 = nearestE12(ccomp1);
+  const ccomp2E12 = nearestE12(ccomp2);
+  const cffE12 = nearestE12(cff);
+
+  /* Расчёт фактических частот с округлёнными номиналами */
+  const fz1Actual = 1 / (2 * Math.PI * rcompE24 * ccomp1E12);
+  const fz2Actual = 1 / (2 * Math.PI * rcompE24 * ccomp2E12);
+  const fp2Actual = 1 / (2 * Math.PI * rffE24 * cffE12);
+  const fswFromRrtE24 = 1e10 / rrtE24;
+
+  /* Номиналы в SVG */
+  setSvgValue("svg-rcomp", eng(rcompE24, "Ω"));
+  setSvgValue("svg-ccomp1", eng(ccomp1E12, "F"));
+  setSvgValue("svg-ccomp2", eng(ccomp2E12, "F"));
+  setSvgValue("svg-rff", eng(rffE24, "Ω"));
+  setSvgValue("svg-cff", eng(cffE12, "F"));
+  setSvgValue("svg-rh", eng(rh, "Ω"));
+  setSvgValue("svg-rl", eng(rl, "Ω"));
+
+  results.innerHTML =
+    resultCard("Vout по RH/RL", `${fmt(voutDivider)} В`) +
+    resultCard("Ошибка делителя", `${fmt(dividerError)} %`) +
+    resultCard("Duty cycle при Vin", `${fmt(duty * 100)} %`) +
+    resultCard("ΔIL, приближённо", eng(deltaIL, "A")) +
+    resultCard("Резонанс LC, fLC", eng(fLC, "Hz")) +
+    resultCard("ESR-ноль, fESR", eng(fESR, "Hz")) +
+    resultCard("Целевая частота fc", eng(fc, "Hz")) +
+    resultCard(
+      "RRT для Fsw",
+      `${eng(rrt, "Ω")} → ${eng(rrtE24, "Ω")}<br>` +
+      `<small>Fsw после E24: ${eng(fswFromRrtE24, "Hz")}</small>`
+    );
+
+  compTable.innerHTML =
+    componentRow(
+      "Rcomp",
+      eng(rcomp, "Ω"),
+      eng(rcompE24, "Ω"),
+      "E24",
+      "Среднечастотное усиление: Kmid ≈ Rcomp / RH"
+    ) +
+    componentRow(
+      "Ccomp1",
+      eng(ccomp1, "F"),
+      eng(ccomp1E12, "F"),
+      "E12",
+      "Первый ноль: fz1 ≈ 0.5 × fLC"
+    ) +
+    componentRow(
+      "Ccomp2",
+      eng(ccomp2, "F"),
+      eng(ccomp2E12, "F"),
+      "E12",
+      "Второй ноль: fz2 ≈ fLC"
+    ) +
+    componentRow(
+      "Rff",
+      eng(rff, "Ω"),
+      eng(rffE24, "Ω"),
+      "E24",
+      "Стартовый резистор ветви VOUT → FB"
+    ) +
+    componentRow(
+      "Cff",
+      eng(cff, "F"),
+      eng(cffE12, "F"),
+      "E12",
+      "Верхний полюс: fp2 ≈ Fsw / 2"
+    ) +
+    componentRow(
+      "RRT",
+      eng(rrt, "Ω"),
+      eng(rrtE24, "Ω"),
+      "E24",
+      "Резистор RT → AGND для номинальной Fsw"
+    );
+
+  freqTable.innerHTML =
+    frequencyRow(
+      "fLC",
+      eng(fLC, "Hz"),
+      "Двойной полюс выходного LC-фильтра"
+    ) +
+    frequencyRow(
+      "fESR",
+      eng(fESR, "Hz"),
+      "Ноль, образованный ESR выходного конденсатора"
+    ) +
+    frequencyRow(
+      "fz1, расчёт",
+      eng(fz1, "Hz"),
+      "Целевой первый ноль компенсатора"
+    ) +
+    frequencyRow(
+      "fz1, E24/E12",
+      eng(fz1Actual, "Hz"),
+      "Первый ноль после округления Rcomp и Ccomp1"
+    ) +
+    frequencyRow(
+      "fz2, расчёт",
+      eng(fz2, "Hz"),
+      "Целевой второй ноль компенсатора"
+    ) +
+    frequencyRow(
+      "fz2, E24/E12",
+      eng(fz2Actual, "Hz"),
+      "Второй ноль после округления Rcomp и Ccomp2"
+    ) +
+    frequencyRow(
+      "fp1",
+      eng(fp1, "Hz"),
+      "Ориентир для компенсации ESR-ноля"
+    ) +
+    frequencyRow(
+      "fp2, расчёт",
+      eng(fp2, "Hz"),
+      "Целевой высокочастотный полюс: Fsw / 2"
+    ) +
+    frequencyRow(
+      "fp2, E24/E12",
+      eng(fp2Actual, "Hz"),
+      "Полюс ветви Rff–Cff после округления"
+    ) +
+    frequencyRow(
+      "fc",
+      eng(fc, "Hz"),
+      `Выбрано: Fsw / ${fcRatio}`
+    );
+
+  const warnings = [];
+
+  if (fsw < 100e3 || fsw > 1e6) {
+    warnings.push(
+      "JWH6346 допускает настройку Fsw резистором RT в диапазоне 100 кГц … 1 МГц."
+    );
+  }
+
+  if (voutTarget >= vin) {
+    warnings.push(
+      "Для понижающего преобразователя требуется Vin > Vout."
+    );
+  }
+
+  if (Math.abs(dividerError) > 1) {
+    warnings.push(
+      `Делитель FB не соответствует заданному Vout: получается ${fmt(voutDivider)} В вместо ${fmt(voutTarget)} В.`
+    );
+  }
+
+  if (fc > fsw / 5) {
+    warnings.push(
+      "fc выше Fsw/5: это слишком агрессивно для стартовой настройки."
+    );
+  }
+
+  if (fc >= fESR) {
+    warnings.push(
+      "fc находится около ESR-ноля или выше него: обязательно проверьте фазовый запас."
+    );
+  }
+
+  if (fESR > fp2) {
+    warnings.push(
+      "ESR-ноль расположен выше Fsw/2. Это возможно для MLCC, но требует проверки Bode plot."
+    );
+  }
+
+  if (rcomp < 1e3 || rcomp > 1e6) {
+    warnings.push(
+      "Rcomp выходит за типичный диапазон. Проверьте L, Cout, ESR, fc и делитель FB."
+    );
+  }
+
+  const rrtError = Math.abs(fswFromRrtE24 - fsw) / fsw * 100;
+
+  if (rrtError > 5) {
+    warnings.push(
+      `Округление RRT до E24 меняет расчётную Fsw на ${fmt(rrtError, 1)} %. При необходимости используйте E96 только для RRT или внешний SYNCIN.`
+    );
+  }
+
+  messages.innerHTML = warnings.length
+    ? `<div class="warning">${warnings.join("<br>")}</div>`
+    : `<div class="note">Ограничений по введённым данным не обнаружено. Выполните окончательную настройку по Bode plot.</div>`;
+}
+
+/* Переключатель светлой / тёмной темы */
+const themeButton = document.getElementById("themeBtn");
+const themeIcon = document.getElementById("themeIcon");
+const themeText = document.getElementById("themeText");
+
+function setTheme(theme) {
+  const isLight = theme === "light";
+
+  document.body.classList.toggle("light", isLight);
+  themeIcon.textContent = isLight ? "☾" : "☀";
+  themeText.textContent = isLight ? "Тёмная тема" : "Светлая тема";
+
+  localStorage.setItem("jwh6346-theme", theme);
+}
+
+const savedTheme = localStorage.getItem("jwh6346-theme");
+const initialTheme = savedTheme ||
+  (window.matchMedia("(prefers-color-scheme: light)").matches
+    ? "light"
+    : "dark");
+
+setTheme(initialTheme);
+
+themeButton.addEventListener("click", () => {
+  const nextTheme = document.body.classList.contains("light")
+    ? "dark"
+    : "light";
+
+  setTheme(nextTheme);
+});
+
+/* Пересчёт */
+document.getElementById("calculateBtn").addEventListener("click", calculate);
+
+[
+  "vin", "vout", "fsw", "inductor",
+  "cout", "esr", "rh", "rl", "fcRatio"
+].forEach(id => {
+  document.getElementById(id).addEventListener("input", calculate);
+  document.getElementById(id).addEventListener("change", calculate);
+});
+
+calculate();
+</script>
+</body>
+</html>

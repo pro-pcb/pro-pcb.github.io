@@ -1,0 +1,185 @@
+<!doctype html>
+
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Калькулятор: температура по напряжению (NTC MF52A103J3950)</title>
+  <style>
+    :root{font-family:Inter, Roboto, Arial, sans-serif;color:#111;background:#f6f7fb}
+    .wrap{max-width:760px;margin:32px auto;padding:20px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(20,30,60,0.08)}
+    h1{font-size:20px;margin:0 0 8px}
+    p.lead{margin:0 0 18px;color:#444}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    label{display:block;font-size:13px;color:#333;margin-bottom:6px}
+    input[type="number"], select{width:100%;padding:8px 10px;border:1px solid #d7dbe8;border-radius:8px;font-size:14px}
+    .col{flex:1;min-width:150px}
+    .controls{margin-top:14px;display:flex;gap:10px}
+    button{background:#3751ff;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;color:#3751ff;border:1px solid #cbd6ff}
+    .result{margin-top:18px;padding:14px;border-radius:10px;background:#f1f5ff}
+    .small{font-size:13px;color:#555}
+    pre{background:#0b1220;color:#e6f0ff;padding:10px;border-radius:8px;overflow:auto}
+    footer{margin-top:18px;font-size:13px;color:#666}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Калькулятор: температура по напряжению (NTC MF52A103J3950)</h1>
+    <p class="lead">Введите измеренное напряжение на выходе делителя, нажмите <b>Рассчитать</b> — получим температуру (°C). Параметры схемы можно менять.</p><div class="row">
+  <div class="col">
+    <label><b>Напряжение на выводе делителя U<sub>meas</sub>, В</b></label>
+    <input id="u_meas" type="number" step="0.001" value="0.6" min="0" max="2">
+  </div>
+  <div class="col">
+    <label>Питание U<sub>in</sub>, В</label>
+    <input id="u_in" type="number" step="0.001" value="1.2" min="0.1" max="5">
+  </div>
+</div>
+
+<div style="height:10px"></div>
+
+<div class="row">
+  <div class="col">
+    <label>Верхний резистор R1, Ом</label>
+    <input id="r1" type="number" step="1" value="10000">
+  </div>
+  <div class="col">
+    <label>Параллельный резистор R<sub>p</sub>, Ом</label>
+    <input id="rp" type="number" step="1" value="100000">
+  </div>
+  <div class="col">
+    <label>NTC R<sub>25</sub>, Ом</label>
+    <input id="r25" type="number" step="1" value="10000">
+  </div>
+</div>
+
+<div style="height:10px"></div>
+
+<div class="row">
+  <div class="col">
+    <label>Константа B термистора, K</label>
+    <input id="beta" type="number" step="1" value="3950">
+  </div>
+  <div class="col">
+    <label>Точность метода (K)</label>
+    <input id="tol" type="number" step="0.01" value="0.01" min="0.001" max="1">
+  </div>
+  <div class="col">
+    <label>Макс итераций</label>
+    <input id="maxit" type="number" step="1" value="50" min="1" max="1000">
+  </div>
+</div>
+
+<div class="controls">
+  <button id="calc">Рассчитать</button>
+  <button id="reset" class="ghost">Сбросить</button>
+</div>
+
+<div class="result" id="result" aria-live="polite">
+  <div class="small">Результаты появятся здесь после расчёта.</div>
+</div>
+
+<footer>
+  Формулы: <br>
+  R<sub>NTC</sub>(T) = R<sub>25</sub> · exp(B · (1/T - 1/T<sub>25</sub>)), T в К. <br>
+  Нижнее плечо R2 = (R<sub>NTC</sub> · R<sub>p</sub>)/(R<sub>NTC</sub> + R<sub>p</sub>), Uout = Uin·R2/(R1+R2).
+</footer>
+
+  </div>  <script>
+    // Утилитарные функции
+    function R_ntc_from_T(Tk, R25, B){
+      return R25 * Math.exp(B * (1.0 / Tk - 1.0 / 298.15));
+    }
+
+    function Uout_from_T(Tk, params){
+      const Rntc = R_ntc_from_T(Tk, params.R25, params.B);
+      const R2 = (Rntc * params.Rp) / (Rntc + params.Rp);
+      return params.Uin * R2 / (params.R1 + R2);
+    }
+
+    // Метод Ньютона с численной производной; при неудаче — бинапс
+    function T_from_U(Umeas, params){
+      // ищем T в К
+      let T = 298.15; // начальное приближение
+      const dTnum = 0.1;
+      for (let i=0; i<params.maxit; i++){
+        const Ucalc = Uout_from_T(T, params);
+        if (Math.abs(Ucalc - Umeas) < params.tol) return T;
+        const Ucalc_d = Uout_from_T(T + dTnum, params);
+        const dUdT = (Ucalc_d - Ucalc) / dTnum;
+        if (Math.abs(dUdT) < 1e-12) break; // производная близка к нулю
+        T = T - (Ucalc - Umeas) / dUdT;
+        // защита от выхода за границы
+        if (T < 150) T = 150;
+        if (T > 600) T = 600;
+      }
+      // Если не сошлось — бинапс в диапазоне 150K..600K
+      let lo = 150, hi = 600;
+      let ulo = Uout_from_T(lo, params), uhi = Uout_from_T(hi, params);
+      // если сигнатура не меняется — вернуть NaN
+      if ((ulo - Umeas) * (uhi - Umeas) > 0) return NaN;
+      for (let i=0; i<100; i++){
+        const mid = (lo + hi)/2;
+        const um = Uout_from_T(mid, params);
+        if (Math.abs(um - Umeas) < params.tol) return mid;
+        if ((ulo - Umeas) * (um - Umeas) <= 0){ hi = mid; uhi = um; }
+        else { lo = mid; ulo = um; }
+      }
+      return (lo+hi)/2;
+    }
+
+    // Обработчики UI
+    document.getElementById('calc').addEventListener('click', function(){
+      const Umeas = parseFloat(document.getElementById('u_meas').value);
+      const params = {
+        Uin: parseFloat(document.getElementById('u_in').value),
+        R1: parseFloat(document.getElementById('r1').value),
+        Rp: parseFloat(document.getElementById('rp').value),
+        R25: parseFloat(document.getElementById('r25').value),
+        B: parseFloat(document.getElementById('beta').value),
+        tol: parseFloat(document.getElementById('tol').value),
+        maxit: parseInt(document.getElementById('maxit').value,10)
+      };
+
+      const resultBox = document.getElementById('result');
+      resultBox.innerHTML = '<div class="small">Вычисляю...</div>';
+
+      setTimeout(()=>{
+        const Tk = T_from_U(Umeas, params);
+        if (!isFinite(Tk) || isNaN(Tk)){
+          resultBox.innerHTML = '<div class="small">Ошибка: не удалось найти температуру для данного напряжения (вне диапазона или нет решения).</div>';
+          return;
+        }
+        const Tc = Tk - 273.15;
+        const Rntc = R_ntc_from_T(Tk, params.R25, params.B);
+        const R2 = (Rntc * params.Rp) / (Rntc + params.Rp);
+        const Ucalc = params.Uin * R2 / (params.R1 + R2);
+
+        resultBox.innerHTML = `
+          <div><b>Температура:</b> ${Tc.toFixed(2)} °C</div>
+          <div class="small">(T = ${Tk.toFixed(4)} K)</div>
+          <hr>
+          <div><b>R<sub>NTC</sub>:</b> ${Rntc.toFixed(1)} Ω</div>
+          <div><b>R<sub>2</sub> (эквивал.):</b> ${R2.toFixed(1)} Ω</div>
+          <div><b>U<sub>calc</sub>:</b> ${Ucalc.toFixed(6)} V</div>
+        `;
+      }, 10);
+    });
+
+    document.getElementById('reset').addEventListener('click', function(){
+      document.getElementById('u_meas').value = '0.6';
+      document.getElementById('u_in').value = '1.2';
+      document.getElementById('r1').value = '10000';
+      document.getElementById('rp').value = '100000';
+      document.getElementById('r25').value = '10000';
+      document.getElementById('beta').value = '3950';
+      document.getElementById('tol').value = '0.01';
+      document.getElementById('maxit').value = '50';
+      document.getElementById('result').innerHTML = '<div class="small">Результаты появятся здесь после расчёта.</div>';
+    });
+
+    // Enter -> calculate
+    document.getElementById('u_meas').addEventListener('keydown', function(e){ if (e.key === 'Enter') document.getElementById('calc').click(); });
+  </script></body>
+</html>
