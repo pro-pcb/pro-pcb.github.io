@@ -89,7 +89,7 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
 .about-intro .portrait { aspect-ratio: 1.1; }
 .about-intro .portrait img { display: block; object-position: 50% 30%; }
 .competencies { margin-top: clamp(24px, 4vw, 48px); }
-.competencies h3,.approach h3 { font-size: clamp(1.25rem, 1rem + .8vw, 1.65rem); line-height: 1.25; margin-bottom: 16px; }
+.competencies h3 { font-size: clamp(1.25rem, 1rem + .8vw, 1.65rem); line-height: 1.25; margin-bottom: 16px; }
 .competency-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--grid-gap); list-style: none; margin: 0; padding: 0;
@@ -101,12 +101,14 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
 .competency-grid h4 { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.3; }
 .competency-grid p { margin: 0; color: var(--muted); line-height: 1.55; }
 .approach {
-  display: grid; grid-template-columns: minmax(140px, .34fr) minmax(0, 1fr);
-  gap: var(--grid-gap); margin-top: var(--grid-gap);
-  padding: var(--panel-space); background: #edf2f4; border-radius: 12px;
+  display: grid; grid-template-columns: fit-content(11rem) minmax(0, 1fr);
+  gap: clamp(16px, 2.5vw, 36px); margin-top: var(--grid-gap);
+  padding: clamp(14px, 1.65vw, 24px);
+  background: #edf2f4; border-radius: 12px;
 }
-.approach p { color: #435b69; max-width: 68ch; margin-bottom: 12px; }
-.approach p:last-child,.approach h3 { margin-bottom: 0; }
+.approach h3 { font-size: 1.2rem; line-height: 1.3; margin: 0; }
+.approach p { color: #435b69; max-width: 88ch; margin: 0; line-height: 1.5; }
+.approach p + p { margin-top: 6px; }
 
 .timeline { margin-top: 0; }
 .step { min-height: auto; padding: clamp(16px, 2.5vw, 30px); }
@@ -150,8 +152,11 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
   .metrics,.timeline,.hobby-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .metric+.metric { border-top: 0; border-left: 1px solid var(--line); padding-left: 16px; }
 }
+@media (max-width: 799px) {
+  .approach { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 @media (max-width: 639px) {
-  .hero-grid,.mission-panel,.about-intro,.approach,.competency-grid,.timeline,
+  .hero-grid,.mission-panel,.about-intro,.competency-grid,.timeline,
   .project-box,.cards,.hobby-grid,.contact-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-photo { aspect-ratio: 1.22; justify-self: start; max-width: none; }
   .hero-photo img { object-position: center 26%; }
@@ -231,9 +236,9 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
     <div class="approach">
       <h3>Подход к работе</h3>
       <div>
-        <p>В основе работы лежат системный инженерный подход, техническая обоснованность решений и контроль качества на каждом этапе разработки.</p>
-        <p>Особое внимание уделяю качеству РКД, соблюдению технических требований и стандартов, моделированию, верификации схемотехнических решений и экспериментальной проверке характеристик изделия.</p>
-        <p>Учитываю полный жизненный цикл изделия: воспроизводимость результатов, технологичность, ремонтопригодность и независимость от конкретной компонентной базы там, где это технически возможно.</p>
+        <p>Работаю системно: обосновываю решения и контролирую качество на каждом этапе разработки.</p>
+        <p>Моделирую и проверяю схемы, подтверждаю характеристики испытаниями. Оформляю РКД по техническим требованиям и стандартам.</p>
+        <p>Учитываю весь жизненный цикл изделия: воспроизводимость, технологичность и ремонтопригодность. Где возможно, не привязываю разработку к конкретной компонентной базе.</p>
       </div>
     </div>
   </div>
