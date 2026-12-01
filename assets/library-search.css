@@ -1,0 +1,24 @@
+.library-finder{margin-top:28px}
+.library-finder [hidden],.library-finder[hidden]{display:none}
+.library-search-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,max-content);gap:12px}
+.library-query{position:relative;min-width:0}
+.library-search-controls input,.library-search-controls select{box-sizing:border-box;width:100%;min-height:49px;border:1px solid #d5dfea;border-radius:11px;background:#fff;color:var(--ink);font:inherit}
+.library-search-controls input{padding:9px 14px 9px 44px}
+.library-search-controls select{padding:9px 12px}
+.library-search-controls input::placeholder{color:var(--muted)}
+.library-search-icon{position:absolute;top:18px;left:18px;width:11px;height:11px;border:1.5px solid var(--accent2);border-radius:50%;pointer-events:none}
+.library-search-icon::after{content:"";position:absolute;width:5px;height:1px;background:var(--accent2);transform:rotate(-48deg);top:9px;left:-4px}
+.library-topic-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.library-topic-chips button,.library-more{border:1px solid #d5dfea;border-radius:22px;padding:7px 14px;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:500;line-height:1.5;cursor:pointer}
+.library-topic-chips button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.library-topic-chips button span{margin-left:5px;font-size:11px}
+.library-finder :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.library-search-status{color:var(--muted);font-size:14px;margin:12px 0}
+.library-search-status:empty,.library-search-results:empty{display:none}
+.library-search-results{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:0;margin:0 0 12px}
+.library-search-results li{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--white);overflow-wrap:anywhere}
+.library-search-results a{font-weight:700;color:var(--accent2);text-decoration:none}
+.library-search-results a:hover{text-decoration:underline}
+.library-search-results p{font-size:13px;margin:5px 0 0;color:var(--muted)}
+.library-search-results .library-result-route{font-size:12px}
+@media(max-width:560px){.library-search-controls{grid-template-columns:minmax(0,1fr)}}
