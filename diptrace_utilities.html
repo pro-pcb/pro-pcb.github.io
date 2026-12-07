@@ -573,9 +573,9 @@ footer{
       <a href="hobby-space.html">Программы для жизни и хобби</a>
     </nav>
     <div class="stats-bar" aria-label="Сводка каталога">
-      <span class="stat-pill"><strong>9</strong> инструментов (<strong>10</strong> репозиториев)</span>
-      <span class="stat-pill"><strong>8</strong> веб-версий онлайн</span>
-      <span class="stat-pill"><strong>3</strong> этапа проектирования</span>
+      <span class="stat-pill"><strong>10</strong> инструментов (<strong>11</strong> репозиториев)</span>
+      <span class="stat-pill"><strong>10</strong> веб-версий онлайн</span>
+      <span class="stat-pill"><strong>4</strong> этапа проектирования</span>
       <span class="stat-pill"><strong>4</strong> функциональные группы</span>
     </div>
   </section>
@@ -718,6 +718,22 @@ footer{
       formats: ['.elixml', '.libxml', 'models3d', '.dchxml', '.dipxml'],
       formatKeys: ['xml-lib', 'dchxml', 'dipxml'],
       desc: 'Автономный однофайловый HTML-редактор XML-библиотек DipTrace с прямым открытием и сохранением библиотек без создания промежуточного .asc. Работает с версии 5.3.5.1. Подключает через File System Access API рабочие папки lib\\ и models3d\\, индексирует 3D-модели и выполняет кросс-проверку выбранных схем и плат'
+    },
+    {
+      id: 'diptrace-lib-editor',
+      title: 'Редактор библиотек DipTrace (.asc ⇄ Excel/CSV)',
+      slug: 'wadi-li/diptrace-lib-editor',
+      version: null,
+      stage: 'stage-1',
+      fn: 'fn-lib-edit',
+      visibility: 'public',
+      onlineUrl: 'https://wadi-li.github.io/diptrace-lib-editor/dist/diptrace_lib_editor.html',
+      repos: [
+        { label: 'GitHub', url: 'https://github.com/wadi-li/diptrace-lib-editor' }
+      ],
+      formats: ['.asc', '.xlsx', '.csv'],
+      formatKeys: ['asc'],
+      desc: 'Однофайловый офлайн-инструмент для массового заполнения библиотек компонентов DipTrace через таблицу, Excel или CSV и обратной выгрузки в ASCII. Поддерживает пользовательские поля (UF:, PUF:), шаблоны подстановок, массовые правки и проверку перед сохранением без изменения геометрии.'
     },
     {
       id: 'diptrace-field-cleaner',
