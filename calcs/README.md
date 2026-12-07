@@ -1,6 +1,6 @@
 # Калькуляторы РЭА
 
-Описания, порядок карточек и ссылки редактируются в [`../calcs.html`](../calcs.html).
+Карточки калькуляторов редактируются на страницах сайта: расчёты РЭА — в [`../software-tools.html`](../software-tools.html#calcs), печатные платы и охлаждение — в [`../library-reference.html`](../library-reference.html#pcb), механика джойстика — в [`../hobby-space.html`](../hobby-space.html#project-34), диапазоны IPv4 — в [`../sysadmin-tools.html`](../sysadmin-tools.html#project-20). `../calcs.html` оставлен как перенаправление для старых ссылок.
 Калькуляторы не требуют этапа сборки на GitHub Pages. Папка `vendor/` содержит
 локальные иллюстрации и библиотеки; лицензии библиотек лежат рядом с файлами.
 
