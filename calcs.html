@@ -1,156 +1,20 @@
 <!doctype html>
-<html lang="ru" data-theme="light" data-lv-catalog>
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Инженерные калькуляторы для проектирования радиоэлектронной аппаратуры: питание, аналоговые цепи, датчики, печатные платы и охлаждение.">
+  <meta name="robots" content="noindex">
   <title>Расчеты и калькуляторы для проектирования РЭА | LV System</title>
-  <link rel="stylesheet" href="calcs/catalog.css">
-  <link rel="stylesheet" href="assets/donate.css">
-  <link rel="stylesheet" href="calcs/lv-calculator.css">
-  <script src="calcs/lv-calculator.js" defer></script>
-  <script src="assets/donate.js" defer></script>
+  <link rel="canonical" href="https://prototype-pcb.ru/software-tools.html#calcs">
+  <script>
+    (() => {
+      const map = { power: 'software-tools.html#calc-power', led: 'software-tools.html#calc-led', snubbers: 'software-tools.html#calc-snubbers', analog: 'software-tools.html#calc-analog', ntc: 'software-tools.html#calc-ntc', pcb: 'library-reference.html#pcb', tools: 'hobby-space.html#project-34' };
+      location.replace(map[location.hash.slice(1)] || 'software-tools.html#calcs');
+    })();
+  </script>
+  <meta http-equiv="refresh" content="0; url=software-tools.html#calcs">
 </head>
 <body>
-  <a class="skip" href="#catalog">К калькуляторам</a>
-  <header class="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="index.html"><img src="assets/lvsystem_logo_new.jpg" alt="" width="42" height="42"> LV System</a>
-      <button id="theme" type="button" data-lv-theme-button aria-pressed="false" hidden>Тёмная тема</button>
-    </div>
-  </header>
-  <main class="wrap" id="catalog">
-    <a class="back" href="index.html#calcs">← На главную</a>
-    <h1>Расчеты и калькуляторы для проектирования РЭА</h1>
-    <p class="lead">Калькуляторы для выбора номиналов, оценки рабочих режимов и подготовки измерений при разработке радиоэлектронной аппаратуры. Выберите раздел по задаче или найдите нужную микросхему. Перед выпуском платы сверяйте допущения модели с документацией производителя, а расчётные результаты проверяйте на прототипе.</p>
-    <nav class="topics" aria-label="Группы калькуляторов">
-      <a href="#power">Источники питания</a><a href="#led">LED-драйверы</a><a href="#snubbers">Снабберы</a><a href="#analog">Аналоговые цепи</a><a href="#ntc">NTC</a><a href="#pcb">Печатные платы и охлаждение</a><a href="#tools">Дополнительные утилиты</a>
-    </nav>
-
-    <section class="group" id="power" aria-labelledby="power-title">
-      <h2 id="power-title">Источники питания и DC/DC</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>JWH6346: buck и компенсация Type III</h3>
-          <ul class="entries">
-            <li><a href="calcs/JWH6346-kalkuliator-silovoi-chasti-i-Type-III-kompensatsii.html">Расширенный расчёт силовой части</a><p>Подбирает силовые компоненты и компенсацию Type III или проверяет уже выбранные номиналы. Оценивает потери и нагрев, нагрузку на драйвер затворов и устойчивость по диаграмме Боде.</p></li>
-            <li><a href="calcs/JWH6346-kalkuliator-buck-i-Type-III-kompensatsii.html">Buck и Type III: компактная версия</a><p>Рассчитывает дроссель, конденсаторы, делитель FB, ограничение тока и цепь компенсации. Сравнивает АЧХ, ФЧХ и запасы устойчивости для трёх токов нагрузки.</p></li>
-            <li><a href="calcs/jwh6346_compensation_calculator__claude.html">Компенсация FB–COMP и RRT</a><p>Подбирает цепь FB–COMP и резистор задания частоты переключения. Показывает, как округление номиналов до стандартных рядов сдвигает полюса и нули.</p></li>
-            <li><a href="calcs/jwh6346_compensation_calculator__perplexity.html">Компенсация Type III: полюса и нули</a><p>По параметрам силовой части и целевой частоте пересечения подбирает делитель FB и номиналы сети Type III. Показывает расчётные полюса и нули и схему подключения.</p></li>
-          </ul>
-        </article>
-        <article class="card">
-          <h3>TPS54561: понижающий преобразователь</h3>
-          <ul class="entries">
-            <li><a href="calcs/tps54561advanced.html">Расширенный расчёт TPS54561</a><p>Помимо подбора обвязки рассчитывает пиковый ток дросселя и оценивает потери, КПД и температуру перехода по упрощённой модели.</p></li>
-            <li><a href="calcs/tps54561-1.html">Базовый расчёт TPS54561</a><p>Подбирает верхний резистор FB, дроссель и резистор задания частоты. По допустимым пульсациям определяет минимальную выходную ёмкость и предельный ESR.</p></li>
-            <li><a href="calcs/tps54561-correction.html">Делитель обратной связи и мощность TPS54561</a><p>По напряжениям выхода и FB и заданному R2 рассчитывает верхнее плечо, ток делителя и мощность на каждом резисторе. Отдельно показывает мощность нагрузки; компенсацию петли не рассчитывает.</p></li>
-          </ul>
-        </article>
-        <article class="card">
-          <h3>TPS5450: понижающий преобразователь</h3>
-          <ul class="entries">
-            <li><a href="calcs/tps5450_calculator_graphics.html">КПД и потери</a><p>Строит зависимости КПД и потерь от входного напряжения при заданной нагрузке, выбранном диоде и сопротивлении обмотки дросселя.</p></li>
-            <li><a href="calcs/tps5450_calculator_-_xls.html">Расчёт с экспортом в Excel</a><p>Считает КПД и потери в одной рабочей точке, включая потери в обмотке дросселя. Выгружает результаты в XLSX.</p></li>
-          </ul>
-        </article>
-        <article class="card">
-          <h3>JWQM93905: DC/DC</h3>
-          <ul class="entries">
-            <li><a href="calcs/jwqm93905_advanced_offline.html">Версия с готовым примером</a><p>Рассчитывает делитель FB из E24, строит таблицу и графики КПД и потерь по входному напряжению. При открытии уже показывает пример расчёта.</p></li>
-            <li><a href="calcs/jwqm93905_simple_online.html">Версия без предварительного расчёта</a><p>Использует ту же модель и те же иллюстрации схемы и разводки. Результаты появляются после нажатия «Рассчитать»; доступны копирование перечня компонентов и экспорт графиков с CSV.</p></li>
-          </ul>
-        </article>
-        <article class="card">
-          <h3><a href="calcs/univ-buck-boost-sepic.html">Универсальный DC/DC: buck, boost, buck-boost, SEPIC</a></h3>
-          <p>По диапазону входного напряжения и требуемому выходу оценивает параметры силовой части, пульсации и пиковый ток ключа. Дополнительно рассчитывает делитель FB и выходной LC-фильтр.</p>
-        </article>
-        <article class="card">
-          <h3><a href="calcs/lm317_lm337_calculator.html">Линейные стабилизаторы LM317 / LM337</a></h3>
-          <p>Подбирает резисторы E24 для задания выходного напряжения и минимальной нагрузки. Проверяет запас по входному напряжению, оценивает нагрев и строит модель подавления пульсаций.</p>
-        </article>
-        <article class="card">
-          <h3><a href="calcs/tl431a.html">Параллельный стабилизатор TL431A</a></h3>
-          <p>Подбирает делитель и последовательный резистор для заданных напряжений и тока нагрузки. Рассчитывает ток катода и рассеиваемую мощность, даёт ориентир по устойчивости с выходной ёмкостью.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="group" id="led" aria-labelledby="led-title">
-      <h2 id="led-title">LED-драйверы</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>PT4110: повышающий LED-драйвер</h3>
-          <ul class="entries">
-            <li><a href="calcs/pt4110_led_driver_boost.html">Рабочие параметры</a><p>По числу светодиодов, их прямому напряжению и заданному току рассчитывает токоизмерительный резистор, рабочий цикл, пульсации и пик тока дросселя. Предлагает диод Шоттки.</p></li>
-            <li><a href="calcs/pt4110_full_power_loss_calc.html">Полные тепловые потери</a><p>Раздельно оценивает потери в ключе, диоде, дросселе и токоизмерительном резисторе. Строит графики рабочих параметров и КПД.</p></li>
-          </ul>
-        </article>
-        <article class="card"><h3><a href="calcs/apw7209_advanced_efficiency.html">APW7209: КПД и выбор дросселя</a></h3><p>Сравнивает дроссели и диоды по расчётным потерям. Строит графики КПД, пульсаций и пикового тока дросселя во всём заданном диапазоне питания.</p></article>
-        <article class="card"><h3><a href="calcs/ry8411_advanced_efficiency.html">RY8411: оценка КПД</a></h3><p>По заданным выходным параметрам рассчитывает КПД, потери и ток дросселя в диапазоне входных напряжений. Оценивает температуру перехода для нескольких площадей меди и предлагает индуктивность из ряда E6.</p></article>
-        <article class="card"><h3><a href="calcs/tps61165_calculator.html">TPS61165: потери, КПД и нагрев</a></h3><p>По параметрам светодиодной цепочки рассчитывает ток дросселя и рекомендуемую индуктивность. Отдельно оценивает потери и нагрев микросхемы, дросселя и внешнего диода.</p></article>
-      </div>
-    </section>
-
-    <section class="group" id="snubbers" aria-labelledby="snubbers-title">
-      <h2 id="snubbers-title">RC-снабберы и подавление звона</h2>
-      <div class="grid">
-        <article class="card"><h3><a href="calcs/snubber-calculator.html">Демпфирующая цепь по двум частотам</a></h3><p>По частотам звона до и после подключения известной ёмкости оценивает паразитные L и C и даёт начальные номиналы последовательной RC-цепи.</p></article>
-        <article class="card"><h3><a href="calcs/univ_snubber_calculator__claude.html">Универсальный расчёт RC-снаббера</a></h3><p>Принимает частоты или периоды звона. Дополняет расчёт с тестовым конденсатором проверкой по пробному резистору и наблюдаемому затуханию.</p></article>
-        <article class="card"><h3><a href="calcs/univ_snubber_calculator__perplexity.html">RC Snubber Lab</a></h3><p>Подсказывает точку подключения для buck, flyback или вторичного выпрямителя. Проверяет исходные измерения, предлагает несколько RC-пар и помогает оценить результат после установки.</p></article>
-      </div>
-    </section>
-
-    <section class="group" id="analog" aria-labelledby="analog-title">
-      <h2 id="analog-title">Делители, аналоговые фильтры и компоненты</h2>
-      <div class="grid">
-        <article class="card">
-          <h3><a href="calcs/voltage-divider-e24-e6-1.1.html">Расчет частотозависимого делителя напряжения E24 / E6 с учетом % допусков и ТКС/ТКЕ</a></h3>
-          <p>Подбирает резисторы E24 и конденсатор E6 для делителя сигнала или обратной связи. Учитывает нагрузку, допуски и температурный дрейф; показывает АЧХ и предельный разброс напряжения.</p>
-          <p class="related"><a href="calcs/voltage-divider-e24-e6-1.1.apk" download>Скачать APK 1.1</a><a href="https://github.com/wadi-li/scientific-voltage-divider-e24-e6" target="_blank" rel="noopener noreferrer">Исходники на GitHub</a></p>
-        </article>
-        <article class="card">
-          <h3>Делитель и неинвертирующий аттенюатор Texas Instruments</h3>
-          <p>Подбирает пары резисторов E24 или E96 по входному и требуемому выходному напряжениям. Показывает фактическое выходное напряжение и ошибку после округления номиналов.</p>
-          <p class="related"><a href="calcs/voltage_divider_ti_rus.html">Русская версия</a><a href="calcs/voltage_divider_ti_en.html" hreflang="en">Английская версия</a><a href="https://www.ti.com/download/kbase/volt/volt_div3.htm" target="_blank" rel="noopener noreferrer">Оригинал на TI.com</a></p>
-        </article>
-        <article class="card">
-          <h3><a href="calcs/mfb-opa863-calculator/index.html">Расчет каскада MFB ФНЧ 2-го порядка на OPA863 (OPA2863, OPA4863)</a></h3>
-          <p>Подбирает номиналы RC для ФНЧ с многопетлевой обратной связью. Сравнивает идеальную модель и модель OPAx863 по АЧХ, фазе и групповой задержке; показывает реакцию на сигнал во времени.</p>
-          <p class="related"><a href="https://github.com/wadi-li/mfb-opa863-calculator" target="_blank" rel="noopener noreferrer">Исходники на GitHub</a></p>
-        </article>
-        <article class="card"><h3><a href="calcs/mfb-opa863-calculator/tlv9061-lpf.html">Неинвертирующий ФНЧ первого порядка на TLV9061</a></h3><p>Подбирает стандартные номиналы по частоте среза и усилению. Показывает АЧХ, фазу и осциллограммы, чтобы проверить, укладывается ли выходной сигнал в допустимый размах.</p></article>
-        <article class="card"><h3><a href="calcs/murata-mlcc-calculator/index.html">Калькулятор кода Murata MLCC</a></h3><p>Расшифровывает каталожные номера керамических SMD-конденсаторов и подбирает существующие изделия по параметрам. Показывает варианты упаковки и позволяет сверить статус изделия на сайте Murata.</p><p class="related"><a href="https://github.com/wadi-li/murata-mlcc-calculator" target="_blank" rel="noopener noreferrer">Исходники на GitHub</a></p></article>
-      </div>
-    </section>
-
-    <section class="group" id="ntc" aria-labelledby="ntc-title">
-      <h2 id="ntc-title">NTC и измерение температуры</h2>
-      <div class="grid">
-        <article class="card"><h3><a href="calcs/ntc_bat_calc.html">NTC MF52A103J3950: температура по напряжению</a></h3><p>По измеренному напряжению рассчитывает температуру и сопротивление NTC по β-модели. Можно менять напряжение питания, верхний и параллельный резисторы, R25 и β.</p></article>
-        <article class="card"><h3><a href="calcs/csa315pa_r011a_ntc_bat_and_temperature_calculator_offline.html">NTC BAT для CSA315PA, схема R011A</a></h3><p>Определяет температуру аккумулятора по напряжению на входе NTC BAT для конкретной схемы с фиксированными номиналами. Показывает схему и интерактивный график зависимости напряжения от температуры.</p></article>
-        <article class="card"><h3><a href="calcs/rs8912xh.html">NTC-цепь RS8912XH</a></h3><p>Рассчитывает напряжение в цепи NTC и переводит температуру в сопротивление и обратно. Показывает схему подключения, таблицу и графики характеристик.</p></article>
-      </div>
-    </section>
-
-    <section class="group" id="pcb" aria-labelledby="pcb-title">
-      <h2 id="pcb-title">Печатные платы и охлаждение</h2>
-      <div class="grid">
-        <article class="card"><h3><a href="calcs/pcb_trace_width.html">Токовая нагрузка дорожки печатной платы</a></h3><p>По заданной геометрии внешней или внутренней дорожки оценивает допустимый ток при заданном перегреве и предельной температуре. Также считает сопротивление и падение напряжения.</p></article>
-        <article class="card"><h3><a href="calcs/Kalkuliator-mikropoloskovoi-linii-FR4.html">Микрополосковая линия на FR4</a></h3><p>Оценивает импеданс одиночной линии и дифференциальной пары по геометрии платы. Решает обратную задачу: подбирает ширину одиночной дорожки или зазор пары под целевой импеданс.</p></article>
-        <article class="card"><h3><a href="calcs/heatsink.html">Площадь охлаждающего радиатора</a></h3><p>Оценивает площадь радиатора по мощности, заданным температурам, материалу и условиям теплоотдачи. Строит график температуры при изменении рассеиваемой мощности.</p></article>
-      </div>
-    </section>
-
-    <section class="group" id="tools" aria-labelledby="tools-title">
-      <h2 id="tools-title">Дополнительные утилиты</h2>
-      <div class="grid">
-        <article class="card"><h3><a href="calcs/joystick_aviasim.html">Механика джойстика авиасимулятора</a></h3><p>Строит график усилия на рукоятке в зависимости от отклонения. Учитывает длину рычага и порог включения второй пружины.</p></article>
-        <article class="card"><h3><a href="calcs/Kalkuliator-diapazonov-IPv4-adresov.html">Диапазоны IPv4-адресов</a></h3><p>Определяет границы подсети по IP-адресу и маске или префиксу CIDR. По началу и концу диапазона находит охватывающую подсеть.</p></article>
-      </div>
-    </section>
-    <lv-donate id="support"></lv-donate>
-  </main>
-  <footer class="wrap footer"><a href="index.html#calcs">← На главную</a></footer>
+  <p>Каталог перенесён: <a href="software-tools.html#calcs">Расчеты и калькуляторы для проектирования РЭА</a> на странице «Инженерные и системные инструменты». Печатные платы и охлаждение — в <a href="library-reference.html#pcb">Технических справочниках</a>, механика джойстика — в <a href="hobby-space.html#project-34">Программах для жизни и хобби</a>, диапазоны IPv4 — в разделе <a href="sysadmin-tools.html#project-20">системного администрирования</a>.</p>
 </body>
 </html>

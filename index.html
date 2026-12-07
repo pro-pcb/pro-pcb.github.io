@@ -100,7 +100,7 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
 .project { padding-top: 0; }
 .project-box,.contact-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); }
 .project-img { position: relative; }
-.cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--grid-gap); }
+.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gap); }
 .card { min-height: 0; padding: clamp(18px, 2vw, 28px); }
 .library-finder { margin-top: clamp(24px, 4vw, 48px); }
 .library-topic-chips button,.library-more { min-height: 40px; }
@@ -252,8 +252,8 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
   <div class="wrap">
     <div class="section-head">
       <h2 id="calcs-title">Расчеты и калькуляторы для проектирования РЭА</h2>
-      <p class="sub">Инструменты для расчёта схем и обвязки микросхем: источники питания, LED-драйверы, аналоговые фильтры, цепи с NTC и печатные платы. В каталоге можно выбрать инструмент по задаче или по маркировке микросхемы.</p>
-      <a class="btn primary" href="calcs.html">Открыть каталог калькуляторов <span aria-hidden="true">→</span></a>
+      <p class="sub">Инструменты для расчёта схем и обвязки микросхем: источники питания, LED-драйверы, снабберы, аналоговые фильтры и цепи с NTC. Раздел входит в «Инженерные и системные инструменты»; расчёт печатных плат и радиаторов находится в технических справочниках.</p>
+      <a class="btn primary" href="software-tools.html#calcs">Открыть калькуляторы <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -261,10 +261,11 @@ h2 { font-size: clamp(1.8rem, 1.32rem + 1.8vw, 3rem); line-height: 1.12; }
   <div class="wrap">
     <div class="section-head"><h2>Библиотека программ</h2><p class="sub">Инженерные и системные инструменты, технические справочники и приложения для повседневных задач.</p><a class="btn" href="library.html">Открыть всю библиотеку <span aria-hidden="true">→</span></a></div>
     <div class="cards">
-      <article class="card"><div class="icon" aria-hidden="true">⌁</div><h3>Технические справочники</h3><p>Справочник кодов ЕСКД по ОК 012-93. Коды конденсаторов. Обозначения и синонимы корпусов JEDEC, JEITA и производителей. Поосадочные места элементов по IPC-7351-B</p><a class="arrow" href="library-reference.html">Открыть справочники →</a></article>
-      <article class="card"><div class="icon" aria-hidden="true">◫</div><h3>Инженерные и системные инструменты</h3><p>Инженерные калькуляторы и утилиты для системы и сети.</p><a class="arrow" href="software-tools.html">Открыть инструменты →</a></article>
+      <article class="card"><div class="icon" aria-hidden="true">⌁</div><h3>Технические справочники</h3><p>Справочник кодов ЕСКД по ОК 012-93. Коды конденсаторов. Обозначения и синонимы корпусов JEDEC, JEITA и производителей. Посадочные места элементов по IPC-7351B. Расчёт печатных плат и охлаждения, смешение света RGB LED.</p><a class="arrow" href="library-reference.html">Открыть справочники →</a></article>
+      <article class="card"><div class="icon" aria-hidden="true">◫</div><h3>Инженерные и системные инструменты</h3><p>Расчеты и калькуляторы для проектирования РЭА и прошивки для электроники.</p><a class="arrow" href="software-tools.html">Открыть инструменты →</a></article>
       <article class="card"><div class="icon" aria-hidden="true">⊞</div><h3>Утилиты САПР DipTrace</h3><p>Автономные HTML-утилиты для библиотек, схем, плат, оформления и выпуска КД по ЕСКД с группировкой по этапам и функциям.</p><a class="arrow" href="diptrace_utilities.html">Открыть раздел →</a></article>
       <article class="card"><div class="icon" aria-hidden="true">↗</div><h3>Программы для жизни и хобби</h3><p>Учёт, кулинария, туризм и другие повседневные задачи.</p><a class="arrow" href="hobby-space.html">Открыть приложения →</a></article>
+      <article class="card"><div class="icon" aria-hidden="true">⌘</div><h3>Программы, утилиты системного администрирования ПК и сети</h3><p>Панель команд и оптимизация Windows 11, диапазоны IPv4 и CIDR, пинг-монитор Android.</p><a class="arrow" href="sysadmin-tools.html">Открыть раздел →</a></article>
     </div>
     <div class="library-finder" id="library-search" role="search" aria-label="Поиск по библиотеке программ" hidden></div>
 </div></section>
