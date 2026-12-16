@@ -1,8 +1,8 @@
-# pro-pcb.github.io (LV System / prototype-pcb.ru)
+# pro-pcb.github.io (LV System)
 
 Статический сайт инженерной практики LV System (Вадим Лимарь): проекты по радиоэлектронике, техническая библиотека, автономные утилиты для САПР DipTrace и ЕСКД, а также любительские разделы.
 
-- **Сайт:** https://prototype-pcb.ru/
+- **Сайт:** https://lvsystem.ru/
 - **Репозиторий:** https://github.com/pro-pcb/pro-pcb.github.io
 
 ## Разделы сайта
